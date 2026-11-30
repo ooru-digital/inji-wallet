@@ -70,6 +70,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {setNfcCardInView} from '../../shared/mdoc/mdocNfcEngagement';
 
 const RAIL_CARD_WIDTH = 212;
+const RAIL_GAP = 12;
+const RAIL_PADDING = 24;
 const ALL = 'all';
 
 interface HomeEntry {
@@ -849,10 +851,19 @@ const Rail: React.FC<{
         horizontal
         data={entries}
         keyExtractor={railItemId}
+        // Fixed-width cards, so the list can place them without measuring: no blank flashes on
+        // fast scrolls.
+        getItemLayout={(_, index) => ({
+          length: RAIL_CARD_WIDTH + RAIL_GAP,
+          offset: RAIL_PADDING + index * (RAIL_CARD_WIDTH + RAIL_GAP),
+          index,
+        })}
+        // The new-card dot isn't part of `entries`, so rows must re-render when it moves.
+        extraData={newCardKey}
         initialNumToRender={3}
         windowSize={5}
         showsHorizontalScrollIndicator={false}
-        snapToInterval={RAIL_CARD_WIDTH + 12}
+        snapToInterval={RAIL_CARD_WIDTH + RAIL_GAP}
         decelerationRate="fast"
         contentContainerStyle={styles.railList}
         ListEmptyComponent={
@@ -1125,7 +1136,12 @@ const styles = StyleSheet.create({
   railTitle: {fontFamily: fonts.medium, fontSize: 18, lineHeight: 22},
   railCount: {fontFamily: fonts.regular, fontSize: 12, lineHeight: 14.4},
   // The top padding leaves room for the new-card dot, which sits over a card's top edge.
-  railList: {gap: 12, paddingTop: 8, paddingBottom: 10, paddingHorizontal: 24},
+  railList: {
+    gap: RAIL_GAP,
+    paddingTop: 8,
+    paddingBottom: 10,
+    paddingHorizontal: RAIL_PADDING,
+  },
   railCardTitle: {fontFamily: fonts.medium, fontSize: 14, lineHeight: 17},
   railHint: {
     paddingHorizontal: 24,
