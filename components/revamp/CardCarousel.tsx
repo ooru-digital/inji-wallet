@@ -322,6 +322,11 @@ const CarouselCard = React.memo(function CarouselCard({
       {scale: cardScale},
     ],
   };
+  // Cards more than 2.6 places away are fully transparent; drawing them anyway made a wallet with
+  // many cards slow to open. One spare place keeps a swipe seamless.
+  if (depth > 3) {
+    return null;
+  }
   return (
     <>
       {/* Drawn once into a texture that the transforms then move, instead of redrawing the

@@ -10,6 +10,7 @@ import {
   Animated,
   Pressable,
   RefreshControl,
+  FlatList,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -836,16 +837,25 @@ const Rail: React.FC<{
           {pluralCredentials(entries.length)}
         </ScaledText>
       </View>
-      <ScrollView
+      {/* Virtualised: with many cards, drawing every front at once made Home slow to open. */}
+      <FlatList
         horizontal
+        data={entries}
+        keyExtractor={railItemId}
+        initialNumToRender={3}
+        windowSize={5}
         showsHorizontalScrollIndicator={false}
         snapToInterval={RAIL_CARD_WIDTH + 12}
         decelerationRate="fast"
-        contentContainerStyle={styles.railList}>
-        {entries.map(e =>
+        contentContainerStyle={styles.railList}
+        ListEmptyComponent={
+          <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
+            {wt('home.noOtherMatch')}
+          </ScaledText>
+        }
+        renderItem={({item: e}) =>
           e.data ? (
             <Pressable
-              key={e.key}
               onPress={() => onOpen(e.key)}
               accessibilityLabel={wt('home.openDetails', {title: e.data.title})}
               style={({pressed}) => [
@@ -871,14 +881,9 @@ const Rail: React.FC<{
                 </ScaledText>
               </View>
             </Pressable>
-          ) : null,
-        )}
-        {entries.length === 0 ? (
-          <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
-            {wt('home.noOtherMatch')}
-          </ScaledText>
-        ) : null}
-      </ScrollView>
+          ) : null
+        }
+      />
       {entries.length > 0 ? (
         <View style={styles.railHint}>
           <ArrowRightIcon color={c.inkMuted} />
@@ -1020,6 +1025,10 @@ const Dot: React.FC<{active: boolean}> = ({active}) => {
     />
   );
 };
+
+function railItemId(entry: {key: string}) {
+  return entry.key;
+}
 
 const styles = StyleSheet.create({
   cardTourTarget: {position: 'absolute', pointerEvents: 'none'},
