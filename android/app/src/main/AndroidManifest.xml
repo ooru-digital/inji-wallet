@@ -40,6 +40,7 @@
             <data android:scheme="https" />
         </intent>
     </queries>
+    <!-- TODO: remove enableOnBackInvokedCallback="false" once React Native supports predictive back. -->
     <application
         android:name=".MainApplication"
         android:enableOnBackInvokedCallback="false"

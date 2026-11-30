@@ -195,7 +195,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
   };
 
   onBackPress.current = () => {
-    if (!controller.showLoadingScreen) {
+    if (!controller.showLoadingScreen && !controller.isSendingVP) {
       handleDismiss();
     }
   };

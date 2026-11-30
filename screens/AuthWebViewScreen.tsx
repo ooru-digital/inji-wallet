@@ -36,7 +36,13 @@ const AuthWebViewScreen: React.FC<any> = ({route, navigation}) => {
 
   const webViewCanGoBack = useRef(false);
 
+  // Android can call the alert's onDismiss after a button press too; leave sign-in only once.
+  const signInCancelled = useRef(false);
   const cancelSignIn = useCallback(() => {
+    if (signInCancelled.current) {
+      return;
+    }
+    signInCancelled.current = true;
     controller.CANCEL();
     navigation.goBack();
   }, [controller, navigation]);
@@ -79,6 +85,7 @@ const AuthWebViewScreen: React.FC<any> = ({route, navigation}) => {
     }
 
     navigation.setOptions({gestureEnabled: false});
+    signInCancelled.current = false;
 
     const backHandler = BackHandler.addEventListener(
       'hardwareBackPress',

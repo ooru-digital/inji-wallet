@@ -75,7 +75,7 @@ export const MainLayout: React.FC = () => {
         initialRouteName={mainRoutes[0].name}
         // Back returns to the tab the holder came from (Sharing history goes back to Settings),
         // and from there to Home.
-        backBehavior="history"
+        backBehavior="fullHistory"
         tabBar={props => <RevampTabBar {...props} />}
         screenOptions={({route}) => ({
           tabBarAccessibilityLabel: route.name,

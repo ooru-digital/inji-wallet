@@ -55,11 +55,13 @@ export const SendVcScreen: React.FC = () => {
     );
   }, []);
 
-  // Back cancels the share, like the Cancel button. It used to do nothing.
+  // Back cancels the share, like the Cancel button; while it's sending, it waits for the share.
   useFocusEffect(
     React.useCallback(() => {
       const onBackPress = () => {
-        controller.CANCEL();
+        if (!controller.isSendingVc) {
+          controller.CANCEL();
+        }
         return true;
       };
 
