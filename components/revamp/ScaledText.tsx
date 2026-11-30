@@ -30,9 +30,6 @@ export function fontCap(
  * `maxFontSizeMultiplier` caps the growth, as on React Native's own Text. Without one, display text
  * (titles and headings) grows to at most HEADING_MAX_SCALE: at the largest font sizes it otherwise
  * filled the screen and pushed everything else out, while body text keeps growing.
- *
- * With `adjustsFontSizeToFit`, `minimumFontScale` is also sent as `minimumFontSize`: Android's
- * renderer reads only the size, so without it the text could shrink below the intended floor.
  */
 export const ScaledText: React.FC<TextProps> = ({
   style,
@@ -48,18 +45,5 @@ export const ScaledText: React.FC<TextProps> = ({
     ...(flat.fontSize != null && {fontSize: toPixels(flat.fontSize)}),
     ...(flat.lineHeight != null && {lineHeight: toPixels(flat.lineHeight)}),
   };
-  const minimumFontSize =
-    props.adjustsFontSizeToFit &&
-    props.minimumFontScale != null &&
-    flat.fontSize != null
-      ? toPixels(flat.fontSize) * props.minimumFontScale
-      : undefined;
-  return (
-    <Text
-      {...props}
-      {...(minimumFontSize != null && {minimumFontSize})}
-      allowFontScaling={false}
-      style={[flat, scaled]}
-    />
-  );
+  return <Text {...props} allowFontScaling={false} style={[flat, scaled]} />;
 };
