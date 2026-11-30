@@ -9,18 +9,24 @@ import {StyleSheet, Text, TextProps, useWindowDimensions} from 'react-native';
  * keeps its old measured size and is cut off. Sizes here are scaled and rounded to whole device
  * pixels, which makes both settings part of the attributes, so the text is measured again.
  *
- * `maxFontSizeMultiplier` caps the growth, as on React Native's own Text.
+ * `maxFontSizeMultiplier` caps the growth, as on React Native's own Text. Without one, display text
+ * (titles and headings) grows to at most HEADING_MAX_SCALE: at the largest font sizes it otherwise
+ * filled the screen and pushed everything else out, while body text keeps growing.
  */
+const HEADING_MIN_SIZE = 22;
+const HEADING_MAX_SCALE = 1.5;
+
 export const ScaledText: React.FC<TextProps> = ({
   style,
   maxFontSizeMultiplier,
   ...props
 }) => {
   const {fontScale, scale} = useWindowDimensions();
-  const k = maxFontSizeMultiplier
-    ? Math.min(fontScale, maxFontSizeMultiplier)
-    : fontScale;
   const flat = StyleSheet.flatten(style) ?? {};
+  const cap =
+    maxFontSizeMultiplier ??
+    ((flat.fontSize ?? 0) >= HEADING_MIN_SIZE ? HEADING_MAX_SCALE : undefined);
+  const k = cap ? Math.min(fontScale, cap) : fontScale;
   const toPixels = (size: number) => Math.round(size * k * scale) / scale;
   const scaled = {
     ...(flat.fontSize != null && {fontSize: toPixels(flat.fontSize)}),

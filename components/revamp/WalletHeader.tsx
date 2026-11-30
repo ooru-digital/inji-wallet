@@ -92,7 +92,7 @@ export const WalletHeader: React.FC<{
               {wt('header.wallet')}
             </ScaledText>
             <ScaledText
-              numberOfLines={1}
+              numberOfLines={2}
               style={[styles.count, {color: c.inkMuted}]}
               accessibilityLiveRegion="polite">
               {countText}
