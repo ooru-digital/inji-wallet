@@ -270,3 +270,9 @@ export enum AuthorizationType {
   OPENID4VP_PRESENTATION,
   IMPLICIT,
 }
+
+export const DPOP_HEADER = 'DPoP';
+export const DPOP_NONCE_HEADER = 'DPoP-Nonce';
+export const USE_DPOP_NONCE_ERROR = 'use_dpop_nonce';
+
+export const WALLET_REDIRECT_URI = 'io.mosip.residentapp.inji://oauthredirect';

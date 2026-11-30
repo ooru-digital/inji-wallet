@@ -39,7 +39,7 @@ import {
   selectShowConfirmationPopup,
   selectIsVerifierRegistered,
   selectshowTrustConsentModal,
-  selectVCsMatchingAuthRequest,
+  selectMatchingVcsResult,
   selectVerifiableCredentialsData,
   selectVerifierLogoInTrustModal,
   selectVerifierNameInTrustModal,
@@ -54,7 +54,13 @@ import {RootRouteProps} from '../../routes';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
 import {formatTextWithGivenLimit} from '../../shared/Utils';
-import {VCMetadata} from '../../shared/VCMetadata';
+import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
+import {
+  MatchingVcsResult,
+  MatchResult,
+  VCInfo,
+} from '../../shared/openID4VP/openid4vp.types';
+import {VC} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {VPShareOverlayProps} from './VPShareOverlay';
 import {ActivityLogEvents} from '../../machines/activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
@@ -100,9 +106,21 @@ export function useSendVPScreen(props) {
     openID4VPService.send('DOWNLOADED_VCS', {vcs: shareableVcs});
   }
 
-  const vcsMatchingAuthRequest = useSelector(
+  // The rc.1 OpenID4VP library returns its matches as VC keys, per DCQL credential query id or
+  // presentation-definition input descriptor id. The screen works with the cards themselves, so
+  // map the keys back onto the wallet cards the match was run against.
+  const matchingVcsResult = useSelector(
     openID4VPService,
-    selectVCsMatchingAuthRequest,
+    selectMatchingVcsResult,
+  );
+  const availableWalletCredentials = useSelector(
+    openID4VPService,
+    (state: any) => state.context.availableWalletCredentials as VC[],
+  );
+  const vcsMatchingAuthRequest = useMemo(
+    () =>
+      toVcsMatchingAuthRequest(matchingVcsResult, availableWalletCredentials),
+    [matchingVcsResult, availableWalletCredentials],
   );
 
   const presentationDefinition = useSelector(
@@ -411,4 +429,27 @@ export function useSendVPScreen(props) {
     RESET_RETRY_COUNT: () =>
       openID4VPService.send(OpenID4VPEvents.RESET_RETRY_COUNT()),
   };
+}
+
+function toVcsMatchingAuthRequest(
+  matchingVcsResult: MatchingVcsResult | undefined,
+  availableWalletCredentials: VC[] | undefined,
+): Record<string, VC[]> {
+  const vcByKey: Record<string, VC> = {};
+  (availableWalletCredentials ?? []).forEach(vc => {
+    vcByKey[getVcKey(vc)] = vc;
+  });
+  const vcsMatchingAuthRequest: Record<string, VC[]> = {};
+  Object.entries(matchingVcsResult?.matchingVCs ?? {}).forEach(
+    ([requestId, match]: [string, VCInfo[] | MatchResult]) => {
+      const vcInfos = Array.isArray(match)
+        ? match
+        : (match?.matchingVcs ?? []).map(m => m.matchingVcInfo);
+      const vcs = vcInfos.map(info => vcByKey[info.vcKey]).filter(Boolean);
+      if (vcs.length > 0) {
+        vcsMatchingAuthRequest[requestId] = vcs;
+      }
+    },
+  );
+  return vcsMatchingAuthRequest;
 }

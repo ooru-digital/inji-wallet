@@ -8,6 +8,10 @@ import {
 import {AppServices} from '../../shared/GlobalContext';
 import {VCMetadata} from '../../shared/VCMetadata';
 import {IssuersEvents} from './IssuersEvents';
+import {
+  BindingMethod,
+  DEFAULT_BINDING_METHOD,
+} from '../../shared/openId4VCI/BindingMethods';
 import {issuerType} from './IssuersMachine';
 import {ActorRefFrom} from 'xstate';
 import {openID4VPMachine} from '../openID4VP/openID4VPMachine';
@@ -47,6 +51,9 @@ export const IssuersModel = createModel(
     selectedDuplicateVcKeys: [] as string[],
     keyType: 'RS256' as string,
     wellknownKeyTypes: [] as string[],
+    cryptographicBindingMethods: [] as string[],
+    proofTypesSupported: [] as string[],
+    bindingMethod: DEFAULT_BINDING_METHOD as BindingMethod,
     authEndpointToOpen: false as boolean,
     isTransactionCodeRequested: false as boolean,
     authEndpoint: '' as string,
