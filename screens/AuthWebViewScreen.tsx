@@ -157,8 +157,7 @@ const AuthWebViewScreen: React.FC<any> = ({route, navigation}) => {
       const code = new URL(url).searchParams.get('code');
 
       if (!code) {
-        controller.CANCEL();
-        navigation.goBack();
+        cancelSignIn();
         return;
       }
 
@@ -168,8 +167,7 @@ const AuthWebViewScreen: React.FC<any> = ({route, navigation}) => {
       navigation.goBack();
     } catch (err: any) {
       console.error('Error parsing redirect URL:', err);
-      controller.CANCEL();
-      navigation.goBack();
+      cancelSignIn();
     }
   };
 
