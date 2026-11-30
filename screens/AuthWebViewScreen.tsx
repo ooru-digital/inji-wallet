@@ -162,6 +162,8 @@ const AuthWebViewScreen: React.FC<any> = ({route, navigation}) => {
         return;
       }
 
+      // Handed over: a back press from here must not cancel the sign-in that just succeeded.
+      signInCancelled.current = true;
       VciClient.getInstance().sendAuthCode(code);
       navigation.goBack();
     } catch (err: any) {
