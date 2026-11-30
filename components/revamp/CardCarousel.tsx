@@ -311,9 +311,10 @@ const CarouselCard = React.memo(function CarouselCard({
 
   const placement = {
     ...slotPosition(width, scale),
-    // Android stacks by elevation before zIndex, so both follow the depth.
+    // The same elevation for every card, so Android stacks them by zIndex. Raising the front
+    // card's elevation made its shadow jump in and out as the front card changed mid-swipe.
     zIndex: 10 - depth,
-    elevation: depth === 0 ? 10 : Math.max(0, 2 - depth),
+    elevation: CARD_ELEVATION,
     transform: [
       {perspective: 1100},
       {translateX},
@@ -386,6 +387,8 @@ const CarouselCard = React.memo(function CarouselCard({
     </>
   );
 });
+
+const CARD_ELEVATION = 6;
 
 const styles = StyleSheet.create({
   slot: {
