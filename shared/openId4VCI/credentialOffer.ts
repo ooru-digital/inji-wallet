@@ -50,13 +50,17 @@ export async function withOfferInline(offer: string): Promise<string> {
   }
   // A new download asks the issuer again, in case the offer was claimed since.
   fetchedOffer = undefined;
+  const request = fetchOfferByReference(uri);
   try {
-    const offerObject = (await fetchOfferByReference(uri)) as {
+    const offerObject = (await request) as {
       credential_issuer?: unknown;
     } | null;
     if (typeof offerObject?.credential_issuer !== 'string') {
-      // Not an offer (an error answer); the consent screen must not reuse it.
-      fetchedOffer = undefined;
+      // Not an offer (an error answer); the consent screen must not reuse it. A newer download
+      // may have cached its own fetch meanwhile, which stays.
+      if (fetchedOffer?.request === request) {
+        fetchedOffer = undefined;
+      }
       return offer;
     }
     return `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(

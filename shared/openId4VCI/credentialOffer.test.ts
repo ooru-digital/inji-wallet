@@ -158,6 +158,25 @@ describe('withOfferInline', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a newer download's offer when an older fetch answers with an error", async () => {
+    let answerOlder: (value: unknown) => void = () => undefined;
+    const fetchMock = jest
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise(resolve => (answerOlder = resolve)),
+      )
+      .mockResolvedValue({json: async () => offer});
+    (global as any).fetch = fetchMock;
+
+    const older = withOfferInline(byReference);
+    await withOfferInline(byReference);
+    answerOlder({json: async () => ({error: 'temporarily_unavailable'})});
+    await older;
+    await getOfferedCredentialConfigurationIds(byReference);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves an inline offer as it is', async () => {
     const fetchMock = jest.fn();
     (global as any).fetch = fetchMock;
