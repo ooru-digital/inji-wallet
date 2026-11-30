@@ -103,7 +103,9 @@ const AppLayoutWrapper: React.FC = () => {
   );
 };
 
-const AppLoadingWrapper: React.FC = () => {
+const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
+  hasFontsLoaded,
+}) => {
   const {appService} = useContext(GlobalContext);
   const isReadError = useSelector(appService, selectIsReadError);
   const isKeyInvalidateError = useSelector(
@@ -129,7 +131,10 @@ const AppLoadingWrapper: React.FC = () => {
   }, [isKeyInvalidateError]);
   return (
     <>
-      {storageLocked && (
+      {/* Unlike AppLock's copy, this retry doesn't also unlock auto-lock: at start-up there is no
+          auto-lock yet, so a successful fingerprint just lets start-up continue. It waits for the
+          fonts, so its text doesn't first draw in a fallback font. */}
+      {storageLocked && hasFontsLoaded && (
         <StorageLockScreen
           onRetry={() => appService.send(APP_EVENTS.RETRY_BIOMETRIC())}
         />
@@ -174,7 +179,7 @@ const AppInitialization: React.FC = () => {
   return isReady && hasFontsLoaded ? (
     <AppLayoutWrapper />
   ) : (
-    <AppLoadingWrapper />
+    <AppLoadingWrapper hasFontsLoaded={hasFontsLoaded} />
   );
 };
 

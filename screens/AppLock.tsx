@@ -83,15 +83,18 @@ export const StorageLockScreen: React.FC<{onRetry: () => void}> = ({
             {biometricT('unlock')}
           </ScaledText>
         </Pressable>
-        <Pressable
-          testID="storageLockCloseApp"
-          accessibilityRole="button"
-          onPress={() => BackHandler.exitApp()}
-          style={styles.textButton}>
-          <ScaledText style={[styles.textButtonText, {color: c.ink}]}>
-            {t('closeApp')}
-          </ScaledText>
-        </Pressable>
+        {/* iOS has no way for an app to close itself (BackHandler.exitApp does nothing there). */}
+        {isAndroid() && (
+          <Pressable
+            testID="storageLockCloseApp"
+            accessibilityRole="button"
+            onPress={() => BackHandler.exitApp()}
+            style={styles.textButton}>
+            <ScaledText style={[styles.textButtonText, {color: c.ink}]}>
+              {t('closeApp')}
+            </ScaledText>
+          </Pressable>
+        )}
       </View>
     </Modal>
   );
