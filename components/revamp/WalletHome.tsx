@@ -37,7 +37,10 @@ import {IssuerQrDialog} from '../IssuerQrCodeImage';
 import {CardCarousel} from './CardCarousel';
 import {frontCardFrame} from './carouselLayout';
 import {CardLoader, LoadedCard} from './CardLoader';
-import {holdBackgroundStatusChecks} from '../../machines/VerifiableCredential/VCItemMachine/backgroundStatusChecks';
+import {
+  holdBackgroundStatusChecks,
+  preferBackgroundStatusCheck,
+} from '../../machines/VerifiableCredential/VCItemMachine/backgroundStatusChecks';
 import {useCardQr} from './useCardQr';
 import {CredentialCardFront, isInactive, ScaledCard} from './CredentialCard';
 import {
@@ -319,6 +322,10 @@ export const WalletHome: React.FC<{
     hasHeldForFrontCard.current = true;
     return holdBackgroundStatusChecks(FRONT_CARD_MAX_HOLD_MS);
   }, [frontCardKey, isFrontCardLoaded]);
+  // The card on screen is checked before the others, so its status settles first.
+  useEffect(() => {
+    if (frontCardKey) preferBackgroundStatusCheck(frontCardKey);
+  }, [frontCardKey]);
   const hasStartedCardTour = useRef(false);
   useEffect(() => {
     if (
