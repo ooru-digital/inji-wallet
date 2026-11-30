@@ -355,7 +355,10 @@ export const storeMachine =
     },
     {
       actions: {
-        notifyParent: sendParent(model.events.READY()),
+        notifyParent: pure(() => {
+          console.log('[PERF] store-ready');
+          return sendParent(model.events.READY());
+        }),
 
         holdIncomingRequest: model.assign({
           held: (context, event, meta) => [

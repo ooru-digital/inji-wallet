@@ -224,6 +224,7 @@ export const VCItemActions = model => {
     ),
 
     setContext: model.assign((context, event) => {
+      console.log('[PERF] card-loaded');
       const vcMetadata = VCMetadata.fromVC(context.vcMetadata);
       if (!vcMetadata.id) {
         const credId = UUID.generate();

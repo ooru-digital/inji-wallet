@@ -482,6 +482,7 @@ export const appMachine = model.createMachine(
         return await DeepLinkIntent.resetDeepLinkIntentData(DEEPLINK_FLOWS.OVP);
       },
       getAppInfo: () => async callback => {
+        console.log('[PERF] app-info (ready next)');
         const appInfo = {
           deviceId: getDeviceId(),
           deviceName: await getDeviceName(),
@@ -534,7 +535,10 @@ export const appMachine = model.createMachine(
       },
 
       checkKeyPairs: async () => {
-        return await checkAllKeyPairs();
+        console.log('[PERF] keypairs-start');
+        const perfResult = await checkAllKeyPairs();
+        console.log('[PERF] keypairs-done');
+        return perfResult;
       },
 
       generateKeyPairsAndStoreOrder: async () => {

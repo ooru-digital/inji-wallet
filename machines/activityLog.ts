@@ -123,6 +123,7 @@ export const activityLogMachine =
 
         setActivities: model.assign({
           activities: (_, event) => {
+            console.log('[PERF] activities-loaded', (event.response || []).length, JSON.stringify(event.response || []).length);
             return (event.response || []) as VCActivityLog[];
           },
         }),
@@ -166,9 +167,11 @@ export const activityLogMachine =
 
         setAllWellknownConfigResponse: model.assign({
           wellKnownIssuerMap: (_, event) => {
+            const perfStart = Date.now();
             Object.entries(event.response).forEach(([key, value]) => {
               event.response[key] = parseJSON(value).response;
             });
+            console.log('[PERF] wellknown-parsed', Object.keys(event.response).length, Date.now() - perfStart, 'ms');
 
             return event.response as Record<string, Object>;
           },
