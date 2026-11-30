@@ -13,8 +13,11 @@ type CardService = InterpreterFrom<typeof VCItemMachine>;
 
 type Job = {run: () => Promise<void>; cancelled: boolean; cardId?: string};
 
-/** How many cards are checked at once. */
+/** How many cards are checked at once; the same as the verifier runs at once (VERIFICATIONS_AT_ONCE). */
 export const MAX_PARALLEL_CHECKS = 3;
+
+/** The card on screen, kept until its check is queued if it isn't queued yet. */
+let preferredCardId: string | undefined;
 
 const queue: Job[] = [];
 let running = 0;
@@ -46,7 +49,12 @@ export function queueBackgroundStatusCheck(
   cardId?: string,
 ): () => void {
   const job: Job = {run, cancelled: false, cardId};
-  queue.push(job);
+  if (cardId && cardId === preferredCardId) {
+    preferredCardId = undefined;
+    queue.unshift(job);
+  } else {
+    queue.push(job);
+  }
   drain();
   return () => {
     job.cancelled = true;
@@ -56,7 +64,13 @@ export function queueBackgroundStatusCheck(
 /** Moves the card's queued check, if any, to the front, so the card on screen is checked next. */
 export function preferBackgroundStatusCheck(cardId: string) {
   const at = queue.findIndex(job => job.cardId === cardId && !job.cancelled);
-  if (at > 0) queue.unshift(...queue.splice(at, 1));
+  if (at >= 0) {
+    preferredCardId = undefined;
+    if (at > 0) queue.unshift(...queue.splice(at, 1));
+  } else {
+    // Not queued yet (the card isn't idle, or its request comes later): it goes first when it is.
+    preferredCardId = cardId;
+  }
 }
 
 function drain() {

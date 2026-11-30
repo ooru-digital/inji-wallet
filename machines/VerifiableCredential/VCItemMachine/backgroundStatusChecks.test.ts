@@ -237,3 +237,28 @@ describe('background card status checks', () => {
     }
   });
 });
+
+describe('the card on screen', () => {
+  it('goes first even when its check is queued after it was preferred', async () => {
+    const finishes: (() => void)[] = [];
+    for (let i = 0; i < MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(
+        () => new Promise<void>(resolve => finishes.push(resolve)),
+      );
+    }
+    const order: string[] = [];
+    queueBackgroundStatusCheck(async () => {
+      order.push('other');
+    }, 'other');
+    preferBackgroundStatusCheck('later');
+    queueBackgroundStatusCheck(async () => {
+      order.push('later');
+    }, 'later');
+
+    finishes.forEach(finish => finish());
+    await flush();
+    await flush();
+
+    expect(order).toEqual(['later', 'other']);
+  });
+});

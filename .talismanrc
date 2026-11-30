@@ -444,7 +444,7 @@ fileignoreconfig:
   - filename: components/revamp/WalletHeader.tsx
     checksum: 4dd697ec883c1684958a79c3d6040604415a5b6176264be55b882830c61e31e3
   - filename: components/revamp/WalletHome.tsx
-    checksum: ff091727fce4a17b85e2923050e61a309156ecfa770113ce895777be66c8863e
+    checksum: 1a889cacf40f678622edbc56ef7a0a978ca1ea26ca55d4594f1bc6b073ea62a0
   - filename: components/revamp/useCredentialCard.ts
     checksum: 40e892bdea792a554b3c08ad9b46bec761d14997cf6284afc03ae46b988514c8
   - filename: components/revamp/cardFields.ts

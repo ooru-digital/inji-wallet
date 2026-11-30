@@ -217,8 +217,9 @@ export const WalletHome: React.FC<{
   }, [all, query, chip, searchIndex]);
 
   const pinnedEntry = all.find(isPinned);
+  // Only loaded cards: the rail's layout gives every row a full card's width.
   const rail = pinnedEntry
-    ? visible.filter(e => e.key !== pinnedEntry.key)
+    ? visible.filter(e => e.key !== pinnedEntry.key && e.data)
     : [];
 
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
