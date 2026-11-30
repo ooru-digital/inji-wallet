@@ -100,6 +100,9 @@ function forgetIssuerMetadataRequest(
   }
 }
 
+/** Counts offer downloads, so one that was replaced while fetching its offer stops there. */
+let latestOfferDownload = 0;
+
 export const IssuersService = () => {
   return {
     isUserSignedAlready: () => async () => {
@@ -247,6 +250,7 @@ export const IssuersService = () => {
       }
     },
     downloadCredentialFromOffer: (context: any) => async (sendBack: any) => {
+      const download = ++latestOfferDownload;
       // Never the metadata of an earlier download.
       issuerMetadataRequests.clear();
       const navigateToAuthView = (authorizationEndpoint: string) => {
@@ -317,8 +321,14 @@ export const IssuersService = () => {
       };
 
       try {
+        const offer = await withOfferInline(context.qrData);
+        // A newer download started while this one fetched its offer. Entering the library now would
+        // replace the newer download's callbacks with this one's.
+        if (download !== latestOfferDownload) {
+          return;
+        }
         return await VciClient.getInstance().requestCredentialByOffer(
-          await withOfferInline(context.qrData),
+          offer,
           getTxCode,
           getSignedProofJwt,
           navigateToAuthView,

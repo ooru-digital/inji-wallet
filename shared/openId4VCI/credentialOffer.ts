@@ -55,6 +55,8 @@ export async function withOfferInline(offer: string): Promise<string> {
       credential_issuer?: unknown;
     } | null;
     if (typeof offerObject?.credential_issuer !== 'string') {
+      // Not an offer (an error answer); the consent screen must not reuse it.
+      fetchedOffer = undefined;
       return offer;
     }
     return `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(

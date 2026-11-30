@@ -184,3 +184,33 @@ describe('issuer metadata the wallet already has', () => {
     expect(store.setItem).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('an offer download replaced while fetching its offer', () => {
+  afterEach(() => {
+    (global as any).fetch = undefined;
+  });
+
+  it('leaves the VCI library to the newer download', async () => {
+    const offerAnswer = {json: async () => ({credential_issuer: issuer})};
+    let answerFirst: (value: unknown) => void = () => undefined;
+    (global as any).fetch = jest
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise(resolve => (answerFirst = resolve)),
+      )
+      .mockResolvedValue(offerAnswer);
+    client.requestCredentialByOffer.mockClear();
+    const qrData = `openid-credential-offer://?credential_offer_uri=${encodeURIComponent(
+      'https://issuer.example/offers/1',
+    )}`;
+
+    const first = IssuersService().downloadCredentialFromOffer({qrData})(
+      jest.fn(),
+    );
+    await IssuersService().downloadCredentialFromOffer({qrData})(jest.fn());
+    answerFirst(offerAnswer);
+    await first;
+
+    expect(client.requestCredentialByOffer).toHaveBeenCalledTimes(1);
+  });
+});

@@ -142,6 +142,22 @@ describe('withOfferInline', () => {
     await expect(withOfferInline(byReference)).resolves.toBe(byReference);
   });
 
+  it('does not keep an answer that is not an offer for the consent screen', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({error: 'temporarily_unavailable'}),
+      })
+      .mockResolvedValueOnce({json: async () => offer});
+    (global as any).fetch = fetchMock;
+
+    await withOfferInline(byReference);
+    await expect(
+      getOfferedCredentialConfigurationIds(byReference),
+    ).resolves.toEqual(['NationalID', 'DrivingLicence']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves an inline offer as it is', async () => {
     const fetchMock = jest.fn();
     (global as any).fetch = fetchMock;
