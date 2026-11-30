@@ -67,9 +67,10 @@ export const StorageLockScreen: React.FC<{onRetry: () => void}> = ({
       <View
         style={[
           styles.screen,
+          styles.centred,
           {
             backgroundColor: c.canvas,
-            paddingTop: (initialWindowMetrics?.insets.top ?? 0) + 64,
+            paddingTop: initialWindowMetrics?.insets.top ?? 0,
           },
         ]}>
         <CredIssuerMark width={72} height={72} />
@@ -212,6 +213,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     gap: 32,
   },
+  centred: {justifyContent: 'center'},
   pin: {alignSelf: 'stretch', alignItems: 'center', gap: 32},
   prompt: {
     fontFamily: fonts.medium,
