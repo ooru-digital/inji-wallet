@@ -855,9 +855,9 @@ const Rail: React.FC<{
         data={loaded}
         keyExtractor={railItemId}
         // Fixed-width cards, so the list can place them without measuring: no blank flashes on
-        // fast scrolls.
+        // fast scrolls. A row is just the card: the list's `gap` adds the space between rows.
         getItemLayout={(_, index) => ({
-          length: RAIL_CARD_WIDTH + RAIL_GAP,
+          length: RAIL_CARD_WIDTH,
           offset: RAIL_PADDING + index * (RAIL_CARD_WIDTH + RAIL_GAP),
           index,
         })}
