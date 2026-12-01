@@ -1,7 +1,13 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Column, Row, Text} from '../../components/ui';
 import {Theme} from '../../components/ui/styleUtils';
-import {Pressable, RefreshControl, StyleSheet, View} from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {useMyVcsTab} from './MyVcsTabController';
 import {HomeScreenTabProps} from './HomeScreen';
 import {AddVcModal} from './MyVcs/AddVcModal';
@@ -651,10 +657,11 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
           )}
           {controller.vcMetadatas.length === 0 && (
             <React.Fragment>
-              <Column
-                scroll
-                fill
-                style={emptyStyles.page}
+              {/* Not Column scroll: that puts `fill` on the content, which then can't grow past
+                  the screen to scroll, e.g. at a large font size. */}
+              <ScrollView
+                style={emptyStyles.scroll}
+                contentContainerStyle={emptyStyles.page}
                 refreshControl={
                   <RefreshControl
                     refreshing={controller.isRefreshingVcs}
@@ -687,7 +694,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
                     </Copilot>
                   </View>
                 </View>
-              </Column>
+              </ScrollView>
             </React.Fragment>
           )}
         </Column>
@@ -797,6 +804,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
 };
 
 const emptyStyles = StyleSheet.create({
+  scroll: {flex: 1},
   page: {flexGrow: 1},
   empty: {
     flex: 1,
