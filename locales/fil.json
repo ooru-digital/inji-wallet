@@ -1216,7 +1216,7 @@
     "authorizationPurpose": "Piliin ang mga hinihinging card upang ma-verify at matanggap ang iyong bagong card mula sa pinagkakatiwalaang issuer.",
     "consentShare": "Ako ay pumapayag at nagbabahagi",
     "shareConsentNote": "Sa pagbabahagi, pumapayag kang ipadala ang <b>{{cards}}</b> sa <b>{{verifier}}</b> para sa layuning nakasaad sa itaas.",
-    "selectedCardsFallback": "ang mga napiling card",
+    "selectedCardsFallback": "mga napiling card",
     "declineRequest": "Tanggihan ang kahilingan",
     "requester": "Entity ng Pagpapatunay",
     "cardsSelected": "mga card na napili",

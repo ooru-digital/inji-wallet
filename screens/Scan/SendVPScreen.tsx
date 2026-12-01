@@ -359,9 +359,12 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
   // it. With a photo, the selfie sheet asks for it.
   const asksConsentOnScreen =
     !controller.isAuthorizationFlow && !selectedHasImage && selectedCount > 0;
+  // Names arrive as each card's details load, so until every selected card has one, the
+  // note doesn't name any rather than leave one out.
   const consentNote = t('shareConsentNote', {
     cards:
-      selectedCardNames.length > 0
+      selectedCardNames.length > 0 &&
+      selectedCardNames.length === selectedVcKeys.length
         ? formatList(selectedCardNames, t('listAnd'))
         : t('selectedCardsFallback'),
     verifier: verifierName,
