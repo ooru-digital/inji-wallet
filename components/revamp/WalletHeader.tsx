@@ -48,7 +48,7 @@ const MENU_TOP = 70;
 export const WalletHeader: React.FC<{
   countText: string;
   onAvatar: () => void;
-  /** Opens the list of issuers to download a credential from. */
+  /** Asks how to add a credential: scan an offer or search the issuers. */
   onAdd?: () => void;
   searching: boolean;
   onToggleSearch?: () => void;

@@ -23,6 +23,7 @@ describe('AddToWalletSheet', () => {
   const renderSheet = (props = {}) => {
     const callbacks = {
       onScanToAdd: jest.fn(),
+      onSearchIssuers: jest.fn(),
       onCancel: jest.fn(),
       onClosed: jest.fn(),
     };
@@ -34,12 +35,13 @@ describe('AddToWalletSheet', () => {
 
   beforeEach(() => mockBottomSheet.mockClear());
 
-  it('offers Scan to Add as the only option', () => {
-    const {getByLabelText, getByText, queryByText} = renderSheet();
+  it('offers Scan to Add and Search Issuers', () => {
+    const {getByLabelText, getByText} = renderSheet();
 
     expect(getByLabelText('scanToAddOption')).toBeTruthy();
     expect(getByText('scanToAdd.title')).toBeTruthy();
-    expect(queryByText('findCredential.title')).toBeNull();
+    expect(getByLabelText('searchIssuersOption')).toBeTruthy();
+    expect(getByText('searchIssuers.title')).toBeTruthy();
   });
 
   it('starts scanning when Scan to Add is tapped', () => {
@@ -48,6 +50,15 @@ describe('AddToWalletSheet', () => {
     fireEvent.press(getByLabelText('scanToAddOption'));
 
     expect(onScanToAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the issuers when Search Issuers is tapped', () => {
+    const {getByLabelText, onSearchIssuers, onScanToAdd} = renderSheet();
+
+    fireEvent.press(getByLabelText('searchIssuersOption'));
+
+    expect(onSearchIssuers).toHaveBeenCalledTimes(1);
+    expect(onScanToAdd).not.toHaveBeenCalled();
   });
 
   it('closes when Cancel is tapped', () => {

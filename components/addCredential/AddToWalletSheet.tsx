@@ -40,6 +40,14 @@ export const AddToWalletSheet: React.FC<AddToWalletSheetProps> = props => {
         onPress={props.onScanToAdd}
       />
 
+      <AddOption
+        testID="searchIssuersOption"
+        title={t('searchIssuers.title')}
+        description={t('searchIssuers.description')}
+        icon="magnify"
+        onPress={props.onSearchIssuers}
+      />
+
       <View style={styles.note}>
         <ShieldIcon mark="check" size={18} color={C.pass} />
         <Text size="extraSmall" color={C.inkMuted} style={styles.noteText}>
@@ -91,6 +99,7 @@ const AddOption: React.FC<AddOptionProps> = props => (
 interface AddToWalletSheetProps {
   isVisible: boolean;
   onScanToAdd: () => void;
+  onSearchIssuers: () => void;
   onCancel: () => void;
   onClosed?: () => void;
 }

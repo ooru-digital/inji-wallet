@@ -1,6 +1,6 @@
 // To bring back the Add to Wallet sheet, uncomment every block marked "Add to Wallet sheet"
 // below and add `useState` back to this import.
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Column} from '../../components/ui';
 import {Theme} from '../../components/ui/styleUtils';
 import {HomeRouteProps} from '../../routes/routeTypes';
@@ -19,8 +19,7 @@ import {IssuerScreenTabEvents} from '../../machines/Issuers/IssuersMachine';
 import type {IssuersScreenParams} from '../Issuers/IssuersScreen';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {CREDENTIAL_OFFER_SCHEME} from '../../shared/openId4VCI/credentialOffer';
-// Add to Wallet sheet:
-// import {AddToWalletSheet} from '../../components/addCredential/AddToWalletSheet';
+import {AddToWalletSheet} from '../../components/addCredential/AddToWalletSheet';
 
 // getInitialURL keeps returning the launch link for the life of the process, and HomeScreen
 // remounts after a logout, so the launch link must only be handled once.
@@ -30,21 +29,19 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
   const controller = useHomeScreen(props);
   const pendingCredentialOffer = useRef('');
 
-  // Add to Wallet sheet:
-  // const [isAddToWalletVisible, setIsAddToWalletVisible] = useState(false);
-  // const shouldScanAfterSheetCloses = useRef(false);
-  //
-  // const startScanToAdd = () => {
-  //   shouldScanAfterSheetCloses.current = true;
-  //   setIsAddToWalletVisible(false);
-  // };
-  //
-  // const onAddToWalletClosed = () => {
-  //   if (shouldScanAfterSheetCloses.current) {
-  //     shouldScanAfterSheetCloses.current = false;
-  //     controller.GOTO_ISSUERS();
-  //   }
-  // };
+  // The + button and Add card open the Add to Wallet sheet. The way picked there opens
+  // once the sheet has closed, so the next screen doesn't slide in under it.
+  const [isAddToWalletVisible, setIsAddToWalletVisible] = useState(false);
+  const afterAddToWalletCloses = useRef<(() => void) | null>(null);
+  const closeAddToWalletThen = (next: () => void) => {
+    afterAddToWalletCloses.current = next;
+    setIsAddToWalletVisible(false);
+  };
+  const onAddToWalletClosed = () => {
+    const next = afterAddToWalletCloses.current;
+    afterAddToWalletCloses.current = null;
+    next?.();
+  };
 
   const startCredentialOfferDownload = (url: string) => {
     pendingCredentialOffer.current = url;
@@ -114,13 +111,7 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
           <Column fill>
             <MyVcsTab
               isVisible={controller.activeTab === 0}
-              // Add to Wallet sheet: use this instead of the line below.
-              // onAddCredential={() => setIsAddToWalletVisible(true)}
-              onAddCredential={() =>
-                props.navigation.navigate(BOTTOM_TAB_ROUTES.share)
-              }
-              // No offer is pending, so the Issuers screen opens on its list of issuers.
-              onBrowseIssuers={controller.GOTO_ISSUERS}
+              onAddCredential={() => setIsAddToWalletVisible(true)}
               service={controller.tabRefs.myVcs}
               vcItemActor={controller.selectedVc}
               isViewingVc={controller.isViewingVc}
@@ -137,13 +128,18 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
         )}
       </Column>
 
-      {/* Add to Wallet sheet:
       <AddToWalletSheet
         isVisible={isAddToWalletVisible}
-        onScanToAdd={startScanToAdd}
+        onScanToAdd={() =>
+          closeAddToWalletThen(() =>
+            props.navigation.navigate(BOTTOM_TAB_ROUTES.share),
+          )
+        }
+        // No offer is pending, so the Issuers screen opens on its list of issuers.
+        onSearchIssuers={() => closeAddToWalletThen(controller.GOTO_ISSUERS)}
         onCancel={() => setIsAddToWalletVisible(false)}
         onClosed={onAddToWalletClosed}
-      /> */}
+      />
 
       <ErrorMessageOverlay
         translationPath={'MyVcsTab'}
@@ -170,9 +166,8 @@ export interface HomeScreenTabProps {
   service: TabRef;
   vcItemActor: ActorRefFrom<typeof VCItemMachine>;
   vc: VerifiableCredential | Credential;
+  /** The header's + button and Add card: ask how to add a credential. */
   onAddCredential?: () => void;
-  /** The header's + button: lists the issuers to download a credential from. */
-  onBrowseIssuers?: () => void;
   /** Opens this credential's detail view as soon as its card has loaded. */
   openVcKey?: string;
   onVcOpened?: () => void;
