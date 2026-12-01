@@ -10,9 +10,11 @@ import {expiryNotices, withCardNames} from './historyNotifications';
 
 /**
  * The notifications: the activity log, with card names, and a notice for each card that
- * expires soon. Also returns the wallet's credentials it looked the names up in.
+ * expires soon. Also returns the wallet's credentials it looked the names up in. Which cards
+ * expire soon depends on today's date, so the list is worked out again whenever `refreshKey`
+ * changes.
  */
-export function useNotificationList() {
+export function useNotificationList(refreshKey?: unknown) {
   const {activities: log} = useHistoryTab();
   const walletCredentials = useWalletCredentials();
   const expiryDates = useWalletExpiryDates(walletCredentials);
@@ -31,7 +33,7 @@ export function useNotificationList() {
         });
       }),
     ],
-    [log, walletCredentials, expiryDates],
+    [log, walletCredentials, expiryDates, refreshKey],
   );
 
   return {activities, walletCredentials};
@@ -39,10 +41,11 @@ export function useNotificationList() {
 
 /**
  * Whether any notification is unread, for the bell on Home. Pass whether the screen is
- * focused: the read state is loaded again each time it is, so notifications read on the
- * Notifications screen stop counting when the holder comes back.
+ * focused: each time it is, the list and its read state are worked out again, so a card that
+ * has since come close to expiring counts, and notifications read on the Notifications screen
+ * stop counting.
  */
 export function useHasUnreadNotifications(isFocused: boolean): boolean {
-  const {activities} = useNotificationList();
+  const {activities} = useNotificationList(isFocused);
   return useNotificationReadState(activities, isFocused).unreadCount > 0;
 }

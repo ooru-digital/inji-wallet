@@ -481,6 +481,8 @@ fileignoreconfig:
     checksum: 468a5fc188c4498201c2e65fbf53f9a1edf124a36d1bb27ec151deee3f4d7b32
   - filename: shared/mdoc/presentmentActivityLog.test.ts
     checksum: fffc7ad55271b824f91950b388b3d2b5ab6cc26d83b41308c015d5a5dee262fd
+  - filename: screens/History/useNotificationList.ts
+    checksum: e24c0858611ffb6bc113cb01738ef0274d0dab4cedaa7414d1d1c58365b97006
   - filename: screens/History/HistoryScreenController.ts
     checksum: 85d9c82fa282872457b4a12711897c4d6bcc1f3e69b5624494f14e824db874c4
   - filename: screens/History/NotificationDetailModal.test.tsx
