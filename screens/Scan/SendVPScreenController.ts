@@ -28,6 +28,7 @@ import {
   selectIsSelectingVcs,
   selectIsShareWithSelfie,
   selectIsSharingVP,
+  selectIsShowError,
   selectIsShowLoadingScreen,
   selectIsVerifyingIdentity,
   selectOpenID4VPRetryCount,
@@ -55,6 +56,7 @@ import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
 import {formatTextWithGivenLimit} from '../../shared/Utils';
 import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
+import {claimPathPointersToJsonPath} from '../../shared/openID4VP/OpenID4VPHelper';
 import {
   MatchingVcsResult,
   MatchResult,
@@ -121,6 +123,10 @@ export function useSendVPScreen(props) {
     () =>
       toVcsMatchingAuthRequest(matchingVcsResult, availableWalletCredentials),
     [matchingVcsResult, availableWalletCredentials],
+  );
+  const dcqlDisclosuresByVc = useMemo(
+    () => toDcqlDisclosuresByVc(matchingVcsResult),
+    [matchingVcsResult],
   );
 
   const presentationDefinition = useSelector(
@@ -221,12 +227,11 @@ export function useSendVPScreen(props) {
     openID4VPService,
     selectOpenID4VPRetryCount,
   );
+  const isShowError = useSelector(openID4VPService, selectIsShowError);
+  // The machine goes to showError, without an error text, when no card matches. A match result
+  // left over from an earlier request must not hide another error, hence the check on `error`.
   const noCredentialsMatchingVPRequest =
-    isSelectingVCs &&
-    (Object.keys(vcsMatchingAuthRequest).length === 0 ||
-      Object.values(vcsMatchingAuthRequest).every(
-        value => Array.isArray(value) && value.length === 0,
-      ));
+    isShowError && !error && matchingVcsResult?.success === false;
 
   const isOVPViaDeepLink = useSelector(
     openID4VPService,
@@ -343,6 +348,7 @@ export function useSendVPScreen(props) {
     generateAndStoreLogMessage,
     scanScreenError: useSelector(scanService, selectIsSendingVPError),
     vcsMatchingAuthRequest,
+    dcqlDisclosuresByVc,
     userSelectedVCs: useSelector(openID4VPService, selectSelectedVCs),
     userSelectedDisclosuresByVc: useSelector(
       openID4VPService,
@@ -452,4 +458,29 @@ function toVcsMatchingAuthRequest(
     },
   );
   return vcsMatchingAuthRequest;
+}
+
+// A DCQL request names the exact claims to disclose, so they are not the holder's to pick.
+// Returns undefined for presentation-definition requests, where the holder picks them.
+function toDcqlDisclosuresByVc(
+  matchingVcsResult: MatchingVcsResult | undefined,
+): Record<string, string[]> | undefined {
+  const matches: Array<VCInfo[] | MatchResult> = Object.values(
+    matchingVcsResult?.matchingVCs ?? {},
+  );
+  if (matches.length === 0 || matches.some(match => Array.isArray(match))) {
+    return undefined;
+  }
+  const disclosuresByVc: Record<string, string[]> = {};
+  (matches as MatchResult[]).forEach(match =>
+    match.matchingVcs?.forEach(({matchingVcInfo, matchedClaims}) => {
+      const paths = (matchedClaims ?? []).map(claim =>
+        claimPathPointersToJsonPath(claim.path),
+      );
+      disclosuresByVc[matchingVcInfo.vcKey] = Array.from(
+        new Set([...(disclosuresByVc[matchingVcInfo.vcKey] ?? []), ...paths]),
+      );
+    }),
+  );
+  return disclosuresByVc;
 }

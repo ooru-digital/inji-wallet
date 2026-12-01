@@ -48,7 +48,7 @@ export const openID4VPActions = (model: any) => {
       requestedClaims: (
         _: any,
         event: {data: MatchingVCsResultForPresentationExchangeRequest},
-      ) => event.data.requestedClaims,
+      ) => Array.from(event.data.requestedClaims ?? []).join(','),
       purpose: (
         _: any,
         event: {data: MatchingVCsResultForPresentationExchangeRequest},
