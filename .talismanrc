@@ -390,7 +390,7 @@ fileignoreconfig:
   - filename: screens/Scan/SendVPScreenController.ts
     checksum: aa228c43a01e653b9da6ee354a39c942bec25848aa9631650611d1b5f85623d7
   - filename: screens/Scan/SendVPScreen.tsx
-    checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
+    checksum: deeacb43e74508c1842d11a0a6b2806c49b15bb1b099923e0aca6dd6510cc4f4
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
     checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
   - filename: ios/RNOpenID4VPModule.swift

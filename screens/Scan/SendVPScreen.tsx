@@ -33,7 +33,11 @@ import {
 import {VCMetadata} from '../../shared/VCMetadata';
 import {VerifyIdentityOverlay} from '../VerifyIdentityOverlay';
 import {VPShareOverlay} from './VPShareOverlay';
-import {FaceVerificationConsentSheet} from './FaceVerificationConsentSheet';
+import {
+  FaceVerificationConsentSheet,
+  formatList,
+} from './FaceVerificationConsentSheet';
+import {ShieldCheckIcon} from '../../components/revamp/Icons';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {useSendVPScreen} from './SendVPScreenController';
 import {ErrorView} from '../../components/ui/Error';
@@ -71,6 +75,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
 
   const {appService} = useContext(GlobalContext);
   const [triggerExitFlow, setTriggerExitFlow] = useState(false);
+  const [isDeclineDialogVisible, setIsDeclineDialogVisible] = useState(false);
   const [selectedDisclosuresByVc, setSelectedDisclosuresByVc] = useState<
     Record<string, string[]>
   >({});
@@ -190,6 +195,13 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     }
   };
 
+  // Declining is asked once more, except in the authorization flow, which only cancels the
+  // download.
+  const requestDecline = () =>
+    controller.isAuthorizationFlow
+      ? handleDismiss()
+      : setIsDeclineDialogVisible(true);
+
   const getAdditionalMessage = () => {
     if (
       controller.isOVPViaDeepLink &&
@@ -211,7 +223,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
           testID="shareRequestClose"
           accessibilityRole="button"
           accessibilityLabel={t('close')}
-          onPress={handleDismiss}
+          onPress={requestDecline}
           style={styles.closeButton}>
           <Icon
             name="close"
@@ -246,6 +258,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     controller.showLoadingScreen,
     controller.vpVerifierName,
     controller.isOVPViaDeepLink,
+    controller.isAuthorizationFlow,
   ]);
 
   if (controller.showLoadingScreen) {
@@ -342,11 +355,23 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     ? t('authorizationPurpose')
     : controller.purpose;
 
-  const shareTitle = controller.isAuthorizationFlow
-    ? t('consentShare')
-    : selectedHasImage
-    ? t('SendVcScreen:acceptRequestAndVerify')
-    : t('SendVcScreen:acceptRequest');
+  // Without a photo, the share button gives the consent, so the consent is shown right above
+  // it. With a photo, the selfie sheet asks for it.
+  const asksConsentOnScreen =
+    !controller.isAuthorizationFlow && !selectedHasImage && selectedCount > 0;
+  const consentNote = t('shareConsentNote', {
+    cards:
+      selectedCardNames.length > 0
+        ? formatList(selectedCardNames, t('listAnd'))
+        : t('selectedCardsFallback'),
+    verifier: verifierName,
+    interpolation: {escapeValue: false},
+  });
+
+  const shareTitle =
+    controller.isAuthorizationFlow || !selectedHasImage
+      ? t('consentShare')
+      : t('SendVcScreen:acceptRequestAndVerify');
 
   // A selected card with a photo is only shared after the holder's face is verified.
   const onShare = () =>
@@ -491,10 +516,28 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
             </ScrollView>
 
             <View style={[styles.footer, {paddingBottom: insets.bottom + 12}]}>
-              {selectedCount > 0 && (
-                <RNText style={styles.summary} testID="shareRequestSummary">
-                  {selectionSummary}
-                </RNText>
+              {asksConsentOnScreen ? (
+                <View style={styles.consentNote} testID="shareConsentNote">
+                  <ShieldCheckIcon color={COLORS.teal} size={20} />
+                  <RNText style={styles.consentNoteText}>
+                    {/* Names are wrapped in <b></b> in the text. */}
+                    {consentNote.split(/<\/?b>/).map((part, i) =>
+                      i % 2 ? (
+                        <RNText key={i} style={styles.consentNoteName}>
+                          {part}
+                        </RNText>
+                      ) : (
+                        part
+                      ),
+                    )}
+                  </RNText>
+                </View>
+              ) : (
+                selectedCount > 0 && (
+                  <RNText style={styles.summary} testID="shareRequestSummary">
+                    {selectionSummary}
+                  </RNText>
+                )
               )}
               <Pressable
                 testID={
@@ -523,6 +566,21 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                 )}
                 <RNText style={styles.shareButtonText}>{shareTitle}</RNText>
               </Pressable>
+              {!controller.isAuthorizationFlow && (
+                <Pressable
+                  testID="declineRequest"
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={requestDecline}
+                  style={({pressed}) => [
+                    styles.declineButton,
+                    pressed && styles.pressed,
+                  ]}>
+                  <RNText style={styles.declineButtonText}>
+                    {t('declineRequest')}
+                  </RNText>
+                </Pressable>
+              )}
             </View>
           </View>
           <VerifyIdentityOverlay
@@ -540,6 +598,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
           {controller.overlayDetails !== null && !isSelfieShareConsent && (
             <VPShareOverlay
               isVisible={controller.overlayDetails !== null}
+              isDecline={controller.overlayDetails.isDecline}
               title={controller.overlayDetails.title}
               titleTestID={controller.overlayDetails.titleTestID}
               message={controller.overlayDetails.message}
@@ -561,6 +620,28 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
               onCancel={controller.overlayDetails.onCancel}
             />
           )}
+
+          <VPShareOverlay
+            isVisible={isDeclineDialogVisible}
+            isDecline
+            title={t('declineDialog.title')}
+            titleTestID="declineDialog"
+            message={t('declineDialog.message', {
+              verifierName,
+              interpolation: {escapeValue: false},
+            })}
+            messageTestID="declineDialogMessage"
+            primaryButtonTestID="confirmDecline"
+            primaryButtonText={t('declineDialog.confirmButton')}
+            primaryButtonEvent={() => {
+              setIsDeclineDialogVisible(false);
+              handleDismiss();
+            }}
+            secondaryButtonTestID="keepSharing"
+            secondaryButtonText={t('declineDialog.cancelButton')}
+            secondaryButtonEvent={() => setIsDeclineDialogVisible(false)}
+            onCancel={() => setIsDeclineDialogVisible(false)}
+          />
 
           <FaceVerificationConsentSheet
             isVisible={isSelfieConsentVisible}
@@ -755,6 +836,38 @@ const styles = StyleSheet.create({
   },
   shareButtonDisabled: {
     opacity: 0.4,
+  },
+  consentNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: COLORS.tealSoft,
+  },
+  consentNoteText: {
+    flex: 1,
+    marginLeft: 10,
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 13,
+    lineHeight: 19,
+    color: COLORS.bodyText,
+  },
+  consentNoteName: {
+    fontFamily: 'Montserrat_600SemiBold',
+    color: COLORS.navy,
+  },
+  declineButton: {
+    alignSelf: 'center',
+    marginTop: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  declineButtonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 15,
+    color: COLORS.link,
   },
   shareButtonText: {
     marginLeft: 10,

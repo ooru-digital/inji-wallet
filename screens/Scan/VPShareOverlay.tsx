@@ -1,66 +1,43 @@
 import React from 'react';
-import {useTranslation} from 'react-i18next';
-import {Dimensions} from 'react-native';
-import {Overlay} from 'react-native-elements';
-import {Button, Column, Text} from '../../components/ui';
-import {Theme} from '../../components/ui/styleUtils';
+import {Dialog} from '../../components/revamp/Page';
+import {ShareIcon, WarningIcon} from '../../components/revamp/Icons';
 
-export const VPShareOverlay: React.FC<VPShareOverlayProps> = props => {
-  const {t} = useTranslation('SendVPScreen');
-
-  return (
-    <Overlay
-      isVisible={props.isVisible}
-      onBackdropPress={props.onCancel}
-      overlayStyle={Theme.BindingVcWarningOverlay.overlay}>
-      <Column
-        align="space-between"
-        crossAlign="center"
-        padding={'10'}
-        width={Dimensions.get('screen').width * 0.8}
-        height={Dimensions.get('screen').height * 0}>
-        <Column crossAlign="center" margin="10 0 15 0" padding="0">
-          <Text
-            testID={props.titleTestID}
-            weight="bold"
-            size="large"
-            color="#000000"
-            style={{padding: 3}}>
-            {props.title}
-          </Text>
-
-          <Text
-            testID={props.messageTestID}
-            align="center"
-            size="mediumSmall"
-            weight="regular"
-            margin="10 0 0 0"
-            color="#5D5D5D">
-            {props.message}
-          </Text>
-        </Column>
-
-        <Button
-          testID={props.primaryButtonTestID}
-          margin={'10 0 0 0'}
-          type="gradient"
-          title={props.primaryButtonText}
-          onPress={() => props.primaryButtonEvent()}
-        />
-        <Button
-          testID={props.secondaryButtonTestID}
-          margin={'10 0 0 0'}
-          type="clear"
-          title={props.secondaryButtonText}
-          onPress={() => props.secondaryButtonEvent()}
-        />
-      </Column>
-    </Overlay>
-  );
-};
+/**
+ * The sharing consent asked in a dialog, for shares that have no Share Request screen to ask it
+ * on, and the confirmation before a request is declined (`isDecline`).
+ */
+export const VPShareOverlay: React.FC<VPShareOverlayProps> = props => (
+  <Dialog
+    isVisible={props.isVisible}
+    tone={props.isDecline ? 'warn' : undefined}
+    icon={colour =>
+      props.isDecline ? (
+        <WarningIcon color={colour} size={30} />
+      ) : (
+        <ShareIcon color={colour} size={30} />
+      )
+    }
+    title={props.title}
+    message={props.message}
+    button={{
+      title: props.primaryButtonText,
+      onPress: props.primaryButtonEvent,
+      testID: props.primaryButtonTestID,
+      variant: props.isDecline ? 'danger' : 'primary',
+    }}
+    secondaryButton={{
+      title: props.secondaryButtonText,
+      onPress: props.secondaryButtonEvent,
+      testID: props.secondaryButtonTestID,
+    }}
+    onRequestClose={props.onCancel}
+    testID={props.titleTestID}
+  />
+);
 
 export interface VPShareOverlayProps {
   isVisible: boolean;
+  isDecline?: boolean;
   title: string;
   titleTestID: string;
   message: string;

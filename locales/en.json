@@ -1386,6 +1386,9 @@
     "idsCount_plural": "{{count}} IDs",
     "authorizationPurpose": "Select the requested card(s) to get verified and receive your new card from the trusted issuer.",
     "consentShare": "I consent and share",
+    "shareConsentNote": "By sharing, you agree to send <b>{{cards}}</b> to <b>{{verifier}}</b> for the purpose above.",
+    "selectedCardsFallback": "the selected cards",
+    "declineRequest": "Decline request",
     "requester": "Verification Entity",
     "cardsSelected": "cards selected",
     "cardSelected": "card selected",
@@ -1396,16 +1399,16 @@
     "unselectAll": "Unselect All",
     "selectAll": "Select All",
     "consentDialog": {
-      "title": "Consent Required",
-      "message": "We require your consent to share your verifiable credentials with {{verifierName}}. This will enable us to verify your identity and fulfill your service requests. Choose \"Yes, Proceed\" to consent or \"Decline\" if you do not wish to share your credentials with {{verifierName}}.",
-      "confirmButton": "Yes, Proceed",
+      "title": "Share your card?",
+      "message": "By sharing, you agree to send your card to {{verifierName}}.",
+      "confirmButton": "I consent and share",
       "cancelButton": "Decline"
     },
-    "confirmationDialog": {
-      "title": "Are you sure?",
-      "message": "Declining the consent will prevent you from sharing your verifiable credentials.",
-      "confirmButton": "Yes, Proceed",
-      "cancelButton": "Go Back"
+    "declineDialog": {
+      "title": "Decline this request?",
+      "message": "Nothing will be shared. {{verifierName}} will be told that you declined.",
+      "confirmButton": "Decline",
+      "cancelButton": "Keep sharing"
     },
     "errors": {
       "noMatchingCredentials": {

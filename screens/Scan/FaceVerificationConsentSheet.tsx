@@ -229,7 +229,7 @@ export const FaceVerificationConsentSheet: React.FC<
 };
 
 // "A", "A and B", "A, B and C".
-function formatList(items: string[], and: string): string {
+export function formatList(items: string[], and: string): string {
   if (items.length <= 1) {
     return items[0] ?? '';
   }
