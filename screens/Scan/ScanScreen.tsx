@@ -489,6 +489,7 @@ export const ScanScreen: React.FC = () => {
         sendVPScreenController.overlayDetails !== null && (
           <VPShareOverlay
             isVisible={sendVPScreenController.overlayDetails !== null}
+            isDecline={sendVPScreenController.overlayDetails.isDecline}
             title={sendVPScreenController.overlayDetails.title}
             titleTestID={sendVPScreenController.overlayDetails.titleTestID}
             message={sendVPScreenController.overlayDetails.message}
