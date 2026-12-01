@@ -32,26 +32,38 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
   // The + button and Add card open the Add to Wallet sheet. The way picked there opens
   // once the sheet has closed, so the next screen doesn't slide in under it.
   const [isAddToWalletVisible, setIsAddToWalletVisible] = useState(false);
-  // For the link listener, which is set up once and would otherwise see the first value.
-  const isAddToWalletOpen = useRef(false);
-  isAddToWalletOpen.current = isAddToWalletVisible;
+  // Refs, for the link listener: it is set up once and would otherwise see the first values.
+  // The sheet counts as shown from opening until it has finished closing, however it closes.
+  const isAddToWalletShown = useRef(false);
   const afterAddToWalletCloses = useRef<(() => void) | null>(null);
-  const closeAddToWalletThen = (next: () => void) => {
-    afterAddToWalletCloses.current = next;
+  const isOfferWaitingForSheet = useRef(false);
+  const openAddToWallet = () => {
+    isAddToWalletShown.current = true;
+    setIsAddToWalletVisible(true);
+  };
+  const closeAddToWalletThen = (next?: () => void) => {
+    // A pick made while an offer waits for the sheet to close doesn't replace the offer.
+    if (next && !isOfferWaitingForSheet.current) {
+      afterAddToWalletCloses.current = next;
+    }
     setIsAddToWalletVisible(false);
   };
   const onAddToWalletClosed = () => {
     const next = afterAddToWalletCloses.current;
     afterAddToWalletCloses.current = null;
+    isOfferWaitingForSheet.current = false;
+    isAddToWalletShown.current = false;
     next?.();
   };
 
-  // An offer that arrives while the sheet is open, or closing after a pick, replaces the pick
-  // and opens once the sheet has gone, so the sheet isn't left over the download.
+  // An offer that arrives while the sheet is shown takes the place of any pick and opens once
+  // the sheet has gone, so the sheet isn't left over the download.
   const startCredentialOfferDownload = (url: string) => {
     pendingCredentialOffer.current = url;
-    if (isAddToWalletOpen.current || afterAddToWalletCloses.current) {
-      closeAddToWalletThen(controller.GOTO_ISSUERS);
+    if (isAddToWalletShown.current) {
+      afterAddToWalletCloses.current = controller.GOTO_ISSUERS;
+      isOfferWaitingForSheet.current = true;
+      setIsAddToWalletVisible(false);
     } else {
       controller.GOTO_ISSUERS();
     }
@@ -120,7 +132,7 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
           <Column fill>
             <MyVcsTab
               isVisible={controller.activeTab === 0}
-              onAddCredential={() => setIsAddToWalletVisible(true)}
+              onAddCredential={openAddToWallet}
               service={controller.tabRefs.myVcs}
               vcItemActor={controller.selectedVc}
               isViewingVc={controller.isViewingVc}
@@ -146,7 +158,7 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
         }
         // No offer is pending, so the Issuers screen opens on its list of issuers.
         onSearchIssuers={() => closeAddToWalletThen(controller.GOTO_ISSUERS)}
-        onCancel={() => setIsAddToWalletVisible(false)}
+        onCancel={() => closeAddToWalletThen()}
         onClosed={onAddToWalletClosed}
       />
 
