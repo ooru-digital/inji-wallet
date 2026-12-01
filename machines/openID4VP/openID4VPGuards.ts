@@ -15,6 +15,12 @@ export const openID4VPGuards = () => {
 
     isShareWithSelfie: context => context.isShareWithSelfie,
 
+    // The Share Request screen's button says "I consent and share", so tapping it is the
+    // consent. A selfie share still asks in its consent sheet, which also covers the face check.
+    isConsentGivenOnShareScreen: context =>
+      context.flowType === VCShareFlowType.OPENID4VP &&
+      !context.isShareWithSelfie,
+
     isSimpleOpenID4VPShare: context =>
       context.flowType === VCShareFlowType.OPENID4VP ||
       context.flowType === VCShareFlowType.OPENID4VP_AUTHORIZATION,
