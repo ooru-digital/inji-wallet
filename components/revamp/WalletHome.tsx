@@ -217,9 +217,8 @@ export const WalletHome: React.FC<{
   }, [all, query, chip, searchIndex]);
 
   const pinnedEntry = all.find(isPinned);
-  // Only loaded cards: the rail's layout gives every row a full card's width.
   const rail = pinnedEntry
-    ? visible.filter(e => e.key !== pinnedEntry.key && e.data)
+    ? visible.filter(e => e.key !== pinnedEntry.key)
     : [];
 
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
@@ -837,6 +836,9 @@ const Rail: React.FC<{
   newCardKey?: string | null;
 }> = ({entries, onOpen, newCardKey}) => {
   const {c} = useRevampTheme();
+  // The count and empty message cover every matching card; the list draws the loaded ones,
+  // because its layout gives every row a full card's width.
+  const loaded = entries.filter(e => e.data);
   return (
     <View style={styles.rail}>
       <View style={styles.railHead}>
@@ -850,7 +852,7 @@ const Rail: React.FC<{
       {/* Virtualised: with many cards, drawing every front at once made Home slow to open. */}
       <FlatList
         horizontal
-        data={entries}
+        data={loaded}
         keyExtractor={railItemId}
         // Fixed-width cards, so the list can place them without measuring: no blank flashes on
         // fast scrolls.
@@ -868,9 +870,11 @@ const Rail: React.FC<{
         decelerationRate="fast"
         contentContainerStyle={styles.railList}
         ListEmptyComponent={
-          <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
-            {wt('home.noOtherMatch')}
-          </ScaledText>
+          entries.length === 0 ? (
+            <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
+              {wt('home.noOtherMatch')}
+            </ScaledText>
+          ) : null
         }
         renderItem={({item: e}) =>
           e.data ? (
