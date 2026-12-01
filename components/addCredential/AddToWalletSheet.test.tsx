@@ -18,7 +18,8 @@ jest.mock('../ui/BottomSheet', () => ({
   },
 }));
 
-// testIDProps puts automation ids in accessibilityLabel on Android, which tests run as.
+// testIDProps puts automation ids in accessibilityLabel on Android, which tests run as. The
+// options use plain testIDs so their labels stay their titles.
 describe('AddToWalletSheet', () => {
   const renderSheet = (props = {}) => {
     const callbacks = {
@@ -35,27 +36,29 @@ describe('AddToWalletSheet', () => {
 
   beforeEach(() => mockBottomSheet.mockClear());
 
-  it('offers Scan to Add and Search Issuers', () => {
-    const {getByLabelText, getByText} = renderSheet();
+  it('offers Scan to Add and Search Issuers, named by their titles', () => {
+    const {getByLabelText, getByTestId} = renderSheet();
 
-    expect(getByLabelText('scanToAddOption')).toBeTruthy();
-    expect(getByText('scanToAdd.title')).toBeTruthy();
-    expect(getByLabelText('searchIssuersOption')).toBeTruthy();
-    expect(getByText('searchIssuers.title')).toBeTruthy();
+    expect(getByTestId('scanToAddOption')).toBe(
+      getByLabelText('scanToAdd.title'),
+    );
+    expect(getByTestId('searchIssuersOption')).toBe(
+      getByLabelText('searchIssuers.title'),
+    );
   });
 
   it('starts scanning when Scan to Add is tapped', () => {
-    const {getByLabelText, onScanToAdd} = renderSheet();
+    const {getByTestId, onScanToAdd} = renderSheet();
 
-    fireEvent.press(getByLabelText('scanToAddOption'));
+    fireEvent.press(getByTestId('scanToAddOption'));
 
     expect(onScanToAdd).toHaveBeenCalledTimes(1);
   });
 
   it('opens the issuers when Search Issuers is tapped', () => {
-    const {getByLabelText, onSearchIssuers, onScanToAdd} = renderSheet();
+    const {getByTestId, onSearchIssuers, onScanToAdd} = renderSheet();
 
-    fireEvent.press(getByLabelText('searchIssuersOption'));
+    fireEvent.press(getByTestId('searchIssuersOption'));
 
     expect(onSearchIssuers).toHaveBeenCalledTimes(1);
     expect(onScanToAdd).not.toHaveBeenCalled();

@@ -7,7 +7,6 @@ import {BottomSheet} from '../ui/BottomSheet';
 import {PillButton} from '../ui/PillButton';
 import {ShieldIcon} from '../ui/ShieldIcon';
 import {Theme} from '../ui/styleUtils';
-import testIDProps from '../../shared/commonUtil';
 
 const {colors: C, brand: B, elevation: E} = Theme.Tokens;
 
@@ -69,8 +68,10 @@ export const AddToWalletSheet: React.FC<AddToWalletSheetProps> = props => {
 const AddOption: React.FC<AddOptionProps> = props => (
   <Pressable
     accessibilityRole="button"
+    // Not testIDProps: on Android it puts the test id in the accessibility label, and screen
+    // readers would read that out instead of the title.
+    testID={props.testID}
     accessibilityLabel={props.title}
-    {...testIDProps(props.testID)}
     onPress={props.onPress}
     style={({pressed}) => [styles.option, pressed && styles.optionPressed]}>
     <View style={styles.optionIcon}>

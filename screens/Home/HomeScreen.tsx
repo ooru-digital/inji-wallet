@@ -32,6 +32,9 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
   // The + button and Add card open the Add to Wallet sheet. The way picked there opens
   // once the sheet has closed, so the next screen doesn't slide in under it.
   const [isAddToWalletVisible, setIsAddToWalletVisible] = useState(false);
+  // For the link listener, which is set up once and would otherwise see the first value.
+  const isAddToWalletOpen = useRef(false);
+  isAddToWalletOpen.current = isAddToWalletVisible;
   const afterAddToWalletCloses = useRef<(() => void) | null>(null);
   const closeAddToWalletThen = (next: () => void) => {
     afterAddToWalletCloses.current = next;
@@ -43,9 +46,15 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
     next?.();
   };
 
+  // An offer that arrives while the sheet is open, or closing after a pick, replaces the pick
+  // and opens once the sheet has gone, so the sheet isn't left over the download.
   const startCredentialOfferDownload = (url: string) => {
     pendingCredentialOffer.current = url;
-    controller.GOTO_ISSUERS();
+    if (isAddToWalletOpen.current || afterAddToWalletCloses.current) {
+      closeAddToWalletThen(controller.GOTO_ISSUERS);
+    } else {
+      controller.GOTO_ISSUERS();
+    }
   };
 
   useEffect(() => {
