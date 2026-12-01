@@ -50,7 +50,6 @@ import {CardActions, CredentialDetails} from './CredentialDetails';
 import {
   ActivityIcon,
   ArrowRightIcon,
-  BellIcon,
   ChevronIcon,
   FlipIcon,
   PinIcon,
@@ -105,6 +104,8 @@ export const WalletHome: React.FC<{
   highlightVcKey?: string;
   /** Called once the card is taken up, so returning here doesn't repeat it. */
   onHighlightTaken?: () => void;
+  onNotifications: () => void;
+  hasUnreadNotifications?: boolean;
 }> = ({
   vcMetadatas,
   searchIndex,
@@ -117,6 +118,8 @@ export const WalletHome: React.FC<{
   onVcOpened,
   highlightVcKey,
   onHighlightTaken,
+  onNotifications,
+  hasUnreadNotifications,
 }) => {
   const {t, i18n} = useTranslation();
   const insets = useSafeAreaInsets();
@@ -416,13 +419,8 @@ export const WalletHome: React.FC<{
         searching={searching}
         onToggleSearch={toggleSearch}
         search={{query, onQuery: setQuery, chips, chip, onChip: setChip}}
-        menu={[
-          {
-            label: wt('home.notifications'),
-            icon: col => <BellIcon color={col} />,
-            onPress: () => navigation.navigate(BOTTOM_TAB_ROUTES.history),
-          },
-        ]}
+        onNotifications={onNotifications}
+        hasUnreadNotifications={hasUnreadNotifications}
       />
 
       <ScrollView
