@@ -9,6 +9,8 @@ import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.WritableMap;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.mosip.residentapp.utils.FormatConverter;
 import io.mosip.vercred.vcverifier.CredentialsVerifier;
@@ -18,6 +20,11 @@ import io.mosip.vercred.vcverifier.data.VerificationResult;
 import io.mosip.vercred.vcverifier.exception.StatusCheckException;
 
 public class RNVCVerifierModule extends ReactContextBaseJavaModule {
+
+    // A card's status check is mostly network (status list, DID document). On React Native's single
+    // native-modules thread they ran one after another; this pool lets a few run at once. It matches
+    // the JS side's limit (VERIFICATIONS_AT_ONCE in VCItemServices).
+    private static final ExecutorService VERIFICATION_POOL = Executors.newFixedThreadPool(3);
 
     private final CredentialsVerifier credentialsVerifier;
     public RNVCVerifierModule(ReactApplicationContext reactContext) {
@@ -44,10 +51,14 @@ public class RNVCVerifierModule extends ReactContextBaseJavaModule {
 
     @ReactMethod
 public void getVerificationSummary(String vc, String format, ReadableArray statusPurposes, Promise promise) {
+    List<String> statusPurposeList = FormatConverter.convertReadableArrayToList(statusPurposes);
+    VERIFICATION_POOL.execute(() -> verificationSummary(vc, format, statusPurposeList, promise));
+}
+
+private void verificationSummary(String vc, String format, List<String> statusPurposeList, Promise promise) {
     try {
-        // Convert ReadableArray to List<String>
-        List<String> statusPurposeList = FormatConverter.convertReadableArrayToList(statusPurposes);
-        CredentialVerificationSummary summary = credentialsVerifier.verifyAndGetCredentialStatus(
+        // One verifier per check, so checks running on different threads share no state.
+        CredentialVerificationSummary summary = new CredentialsVerifier().verifyAndGetCredentialStatus(
             vc,
             CredentialFormat.Companion.fromValue(format),
             statusPurposeList

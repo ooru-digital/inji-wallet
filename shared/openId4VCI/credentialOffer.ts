@@ -22,11 +22,60 @@ export function isCredentialOffer(qrCode: string): boolean {
   }
 }
 
+/** The last by-reference offer fetched, shared by the download and its consent screen. */
+let fetchedOffer: {uri: string; request: Promise<unknown>} | undefined;
+
+function fetchOfferByReference(uri: string): Promise<unknown> {
+  if (fetchedOffer?.uri !== uri) {
+    const request = fetchOfferUri(uri, response => response.json());
+    fetchedOffer = {uri, request};
+    request.catch(() => {
+      if (fetchedOffer?.request === request) {
+        fetchedOffer = undefined;
+      }
+    });
+  }
+  return fetchedOffer.request;
+}
+
 /**
- * The `credential_configuration_ids` of a scanned credential offer. The offer is either inline
- * (`credential_offer=`) or by reference (`credential_offer_uri=`), which is fetched again here
- * because the VCI library does not pass the ids to the trust callback. Only https links are
- * fetched, with a timeout; an issuer that allows a link to be used once makes this fetch fail.
+ * The scanned offer, with a by-reference offer replaced by its content so the VCI library doesn't
+ * fetch it again and the consent screen reuses this fetch. The scanned offer is returned unchanged
+ * when the fetch fails or doesn't return an offer, and the library then reports the failure.
+ */
+export async function withOfferInline(offer: string): Promise<string> {
+  const uri = parseQueryParams(offer).credential_offer_uri;
+  if (!uri?.startsWith('https://')) {
+    return offer;
+  }
+  // A new download asks the issuer again, in case the offer was claimed since.
+  fetchedOffer = undefined;
+  const request = fetchOfferByReference(uri);
+  try {
+    const offerObject = (await request) as {
+      credential_issuer?: unknown;
+    } | null;
+    if (typeof offerObject?.credential_issuer !== 'string') {
+      // Not an offer (an error answer); the consent screen must not reuse it. A newer download
+      // may have cached its own fetch meanwhile, which stays.
+      if (fetchedOffer?.request === request) {
+        fetchedOffer = undefined;
+      }
+      return offer;
+    }
+    return `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(
+      JSON.stringify(offerObject),
+    )}`;
+  } catch {
+    return offer;
+  }
+}
+
+/**
+ * The `credential_configuration_ids` of a scanned credential offer, which the VCI library leaves out
+ * of the trust callback. The offer is either inline (`credential_offer=`) or by reference
+ * (`credential_offer_uri=`); a by-reference offer reuses the download's fetch. Only https links
+ * are fetched, with a timeout.
  */
 export async function getOfferedCredentialConfigurationIds(
   offer: string,
@@ -39,16 +88,9 @@ export async function getOfferedCredentialConfigurationIds(
     if (!params.credential_offer_uri.startsWith('https://')) {
       return [];
     }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), OFFER_FETCH_TIMEOUT_MS);
-    try {
-      const response = await fetch(params.credential_offer_uri, {
-        signal: controller.signal,
-      });
-      offerObject = await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
+    offerObject = (await fetchOfferByReference(
+      params.credential_offer_uri,
+    )) as typeof offerObject;
   } else {
     return [];
   }
@@ -85,6 +127,51 @@ export function getCredentialConfigurationNames(
       );
     })
     .filter((name): name is string => !!name);
+}
+
+/**
+ * Whether a by-reference offer has already been claimed: the issuer answers 409, or an
+ * `invalid_offer` body under any status (CredIssuer sends it with a 200). Asked after a download
+ * fails, because the VCI library drops the issuer's answer when it can't read the offer. Any doubt
+ * answers false.
+ */
+export async function isCredentialOfferAlreadyUsed(
+  offer: string,
+): Promise<boolean> {
+  const offerUri = parseQueryParams(offer).credential_offer_uri;
+  if (!offerUri?.startsWith('https://')) {
+    return false;
+  }
+  try {
+    return await fetchOfferUri(offerUri, async response => {
+      if (response.status === 409) {
+        return true;
+      }
+      const body = await response.json().catch(() => null);
+      return body?.error === 'invalid_offer';
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** Fetches an offer link, giving up after OFFER_FETCH_TIMEOUT_MS including reading the body. */
+async function fetchOfferUri<T>(
+  uri: string,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), OFFER_FETCH_TIMEOUT_MS);
+  try {
+    return await read(
+      await fetch(uri, {
+        headers: {Accept: 'application/json'},
+        signal: controller.signal,
+      }),
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function parseQueryParams(url: string): Record<string, string> {
