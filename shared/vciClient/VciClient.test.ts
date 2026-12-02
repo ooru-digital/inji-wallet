@@ -40,7 +40,9 @@ describe('VciClient listeners', () => {
     );
     jest.spyOn(console, 'error').mockImplementation(jest.fn());
 
-    await expect(requestByOffer(jest.fn())).rejects.toThrow('failed');
+    await expect(requestByOffer(jest.fn())).rejects.toMatchObject({
+      message: 'failed',
+    });
 
     expect(DeviceEventEmitter.listenerCount('onRequestTxCode')).toBe(0);
     expect(DeviceEventEmitter.listenerCount('onRequestTokenResponse')).toBe(0);

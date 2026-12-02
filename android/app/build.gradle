@@ -21,7 +21,13 @@ configurations.all {
     exclude group: 'org.jetbrains.dokka'
     exclude group: 'org.freemarker'
     resolutionStrategy {
-        force 'androidx.activity:activity-ktx:1.7.1', 'androidx.activity:activity:1.7.0', 'com.fasterxml.jackson.core:jackson-core:2.14.0'
+        force 'androidx.activity:activity-ktx:1.7.1', 'androidx.activity:activity:1.7.0'
+        // Jackson 2.15.2, as upstream Inji Wallet 1.0.0-rc.1 pins it. The 1.0 OpenID4VP / VCI
+        // libraries call APIs added after 2.14 (e.g. BufferRecycler.releaseToPool), and core,
+        // databind and the Kotlin module must stay on one version.
+        force 'com.fasterxml.jackson.core:jackson-core:2.15.2'
+        force 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+        force 'com.fasterxml.jackson.module:jackson-module-kotlin:2.15.2'
         // The BioChq face SDK needs CameraX 1.4.1; expo-camera pins 1.4.0-beta02 and 1.3.x
         // causes NoSuchFieldError: ProcessCameraProvider$Companion at runtime. Only these six
         // artifacts are forced — camera-mlkit-vision (expo-camera) has no 1.4.1 release.
@@ -59,8 +65,12 @@ configurations.all {
             }
         }
     }
+    // As upstream Inji Wallet 1.0.0-rc.1: the Inji libraries bring their own Bouncy Castle, and
+    // bcutil-jdk18on is added explicitly below (OpenID4VP needs it to verify signed requests).
+    all*.exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15to18'
+    all*.exclude group: 'org.bouncycastle', module: 'bcpkix-jdk18on'
     all*.exclude module: 'bcprov-jdk15to18'
-    all*.exclude module: 'bcutil-jdk18on'
+    all*.exclude module: 'bcutil-jdk15to18'
     all*.exclude module: 'bcprov-jdk15on'
     all*.exclude module: 'bcutil-jdk15on'
     all*.exclude module: 'titanium-json-ld'
@@ -345,14 +355,16 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("io.mosip:injivcrenderer-aar:0.1.0")
-    implementation("com.apicatalog:titanium-json-ld-jre8:1.3.1")
-    // No `changing = true`: 0.7.0 is a fixed version, and that flag told Gradle to treat it as
-    // mutable — re-fetching its metadata on every build and letting a re-published 0.7.0 silently
-    // change the app.
-    implementation("io.inji:inji-openid4vp-aar:0.7.0"){
+    // 1.7.0: the 1.0 Inji libraries call ToRdfApi.provide(RdfQuadConsumer) for VC 2.0
+    // canonicalisation, which titanium-json-ld only has from 1.5.
+    implementation("com.apicatalog:titanium-json-ld-jre8:1.7.0")
+    // OpenID4VP and the VCI client: the stock 1.0.0-rc.1 releases (OpenID4VP 1.0 / OpenID4VCI 1.0),
+    // as in upstream Inji Wallet 1.0.0-rc.1; iOS pins the same tags. No `changing = true`: fixed
+    // versions are never re-published, and that flag makes Gradle re-fetch their metadata every build.
+    implementation("io.inji:inji-openid4vp-aar:1.0.0-rc.1"){
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk18on'
-        exclude group: 'io.mosip', module: 'vcverifier-jar'
+        exclude group: 'io.inji', module: 'vcverifier-jar'
         exclude group: 'com.google.crypto.tink', module: 'tink'
         exclude group: 'com.augustcellars.cose', module:'cose-java'
     }
@@ -361,18 +373,21 @@ dependencies {
     implementation("io.mosip:pixelpass-aar:0.7.0")
     implementation("io.mosip:secure-keystore:0.3.0")
     implementation("io.mosip:tuvali:0.5.2")
-    implementation("io.inji:inji-vci-client-aar:0.7.0"){
+    implementation("io.inji:inji-vci-client-aar:1.0.0-rc.1"){
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk18on'
-        exclude group: 'io.mosip', module: 'vcverifier-jar'
+        exclude group: 'io.inji', module: 'vcverifier-jar'
         exclude group: 'com.google.crypto.tink', module: 'tink'
         exclude group: 'com.augustcellars.cose', module:'cose-java'
         exclude group: 'io.inji', module: 'inji-openid4vp-aar'
     }
     implementation("com.google.code.gson:gson:2.10.1")
-    implementation("io.mosip:vcverifier-aar:1.6.0") {
+    // The rc.1 libraries exclude their io.inji vcverifier-jar and expect the app to supply the AAR;
+    // 1.10.0 is the version upstream Inji Wallet 1.0.0-rc.1 ships with them.
+    implementation("io.inji:vcverifier-aar:1.10.0") {
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
     }
+    implementation("org.bouncycastle:bcutil-jdk18on:1.78")
 
     // BioChq face SDK: the liveness check and face match, both on the device (the same SDK as
     // iOS). Its POM brings CameraX 1.4.1, MediaPipe Tasks, ML Kit barcode scanning and AndroidX
