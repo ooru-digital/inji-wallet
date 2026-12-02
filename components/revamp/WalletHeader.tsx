@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import {ScaledText} from './ScaledText';
+import {HEADING_MAX_SCALE, ScaledText} from './ScaledText';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import {wt} from './walletText';
@@ -93,6 +93,9 @@ export const WalletHeader: React.FC<{
             </ScaledText>
             <ScaledText
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={HEADING_MAX_SCALE}
               style={[styles.count, {color: c.inkMuted}]}
               accessibilityLiveRegion="polite">
               {countText}
