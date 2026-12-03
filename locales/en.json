@@ -93,6 +93,10 @@
       "title": "Scan to Add",
       "description": "Scan a credential offer from an issuer's screen, letter or SMS."
     },
+    "searchIssuers": {
+      "title": "Search Issuers",
+      "description": "Find an issuer in the list and download a credential from them."
+    },
     "signedNote": "Credentials come straight from the issuing authority, digitally signed. CredIssuer can't change them."
   },
   "ScanToAdd": {

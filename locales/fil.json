@@ -91,6 +91,10 @@
       "title": "I-scan para Idagdag",
       "description": "I-scan ang credential offer mula sa screen, sulat o SMS ng issuer."
     },
+    "searchIssuers": {
+      "title": "Maghanap ng Issuer",
+      "description": "Hanapin ang issuer sa listahan at mag-download ng credential mula sa kanila."
+    },
     "signedNote": "Direktang nagmumula ang mga credential sa nag-isyung awtoridad at digitally signed ang mga ito. Hindi ito mababago ng CredIssuer."
   },
   "ScanToAdd": {

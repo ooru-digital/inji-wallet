@@ -96,7 +96,7 @@ export const WalletHome: React.FC<{
   searchIndex: Record<string, string>;
   refreshing: boolean;
   onRefresh: () => void;
-  /** Opens the list of issuers to download a credential from. */
+  /** Asks how to add a credential: scan an offer or search the issuers. */
   onAdd?: () => void;
   /** The shown card is a tour step: while the tour is replayed from Settings, or until the
    * first-card tour has been shown. */
