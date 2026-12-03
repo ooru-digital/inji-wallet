@@ -1,5 +1,6 @@
 import React, {useContext, useEffect, useState} from 'react';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import {shouldAskForCamera} from './cameraPermission';
 import {Linking, Pressable, TouchableOpacity, View} from 'react-native';
 import {Theme} from './ui/styleUtils';
 import {Column, Row, Text} from './ui';
@@ -148,9 +149,9 @@ export const QrScanner: React.FC<QrScannerProps> = props => {
 };
 
 /**
- * Camera permission for QR scanning: asks once when it is undetermined, re-checks whenever
- * the app comes back to the foreground, and reports whether the "camera access disabled"
- * guidance should show.
+ * Camera permission for QR scanning: asks whenever Android still allows the app to ask,
+ * re-checks whenever the app comes back to the foreground, and reports whether the "camera
+ * access disabled" guidance should show.
  */
 export function useCameraPermission() {
   const {appService} = useContext(GlobalContext);
@@ -175,7 +176,7 @@ export function useCameraPermission() {
       (async () => {
         setShowCameraPermissionDeniedBanner(false);
         const cameraPermissionResult = await getCameraPermissionsAsync();
-        if (cameraPermissionResult.status === PermissionStatus.UNDETERMINED) {
+        if (shouldAskForCamera(cameraPermissionResult)) {
           const response = await requestCameraPermission();
           setHasCameraPermission(response.granted);
           if (response.granted === false) {
