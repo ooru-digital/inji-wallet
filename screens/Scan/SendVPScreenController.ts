@@ -114,21 +114,39 @@ export function useSendVPScreen(props) {
     [presentationDefinition],
   );
 
-  // A request item that only one card can satisfy starts with that card picked.
+  // The card whose Share button on Home opened the scanner, if the share started there.
+  const cardChosenOnHome = useSelector(
+    openID4VPService,
+    state => state.context.miniViewSelectedVC,
+  );
+  const cardChosenOnHomeRequestId = cardChosenOnHome?.vcMetadata?.requestId;
+
+  // A request item starts with a card picked when the choice is clear: the card the holder
+  // chose on Home, if it fits that item, or else the only card that does.
   useEffect(() => {
     setInputDescriptorIdToSelectedVcKeys(previous => {
       let next = previous;
       Object.entries(vcsMatchingAuthRequest ?? {}).forEach(
         ([inputDescriptorId, vcs]) => {
-          if (
-            Array.isArray(vcs) &&
-            vcs.length === 1 &&
-            !previous[inputDescriptorId]
-          ) {
+          if (!Array.isArray(vcs) || previous[inputDescriptorId]) {
+            return;
+          }
+          const chosenOnHome = cardChosenOnHomeRequestId
+            ? vcs.find(
+                vc =>
+                  VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+                  cardChosenOnHomeRequestId,
+              )
+            : undefined;
+          const preselected =
+            chosenOnHome ?? (vcs.length === 1 ? vcs[0] : undefined);
+          if (preselected) {
             next = {
               ...next,
               [inputDescriptorId]: [
-                VCMetadata.fromVcMetadataString(vcs[0].vcMetadata).getVcKey(),
+                VCMetadata.fromVcMetadataString(
+                  preselected.vcMetadata,
+                ).getVcKey(),
               ],
             };
           }
@@ -136,7 +154,7 @@ export function useSendVPScreen(props) {
       );
       return next;
     });
-  }, [vcsMatchingAuthRequest]);
+  }, [vcsMatchingAuthRequest, cardChosenOnHomeRequestId]);
 
   // Every request item the wallet has a card for needs one picked before sharing.
   const isSelectionComplete =

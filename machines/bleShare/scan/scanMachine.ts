@@ -412,16 +412,17 @@ export const scanMachine =
             TIMEOUT: {
               target: '.timeout',
             },
-            DISMISS: [
-              {
-                cond: 'isFlowTypeSimpleShare',
-                actions: ['resetIsOVPViaDeepLink', 'resetOpenID4VPFlowType'],
-                target: 'checkStorage',
-              },
-              {
-                target: 'checkStorage',
-              },
-            ],
+            // Whether the share started from the Share tab or from a card's Share button, ending it
+            // forgets the card and the flow, so the next scan starts a fresh Share Request.
+            DISMISS: {
+              actions: [
+                'resetIsOVPViaDeepLink',
+                'resetOpenID4VPFlowType',
+                'resetFlowType',
+                'resetSelectedVc',
+              ],
+              target: 'checkStorage',
+            },
             SHOW_ERROR: {
               target: '.showError',
             },
@@ -434,16 +435,14 @@ export const scanMachine =
             showError: {},
             inProgress: {
               on: {
-                CANCEL: [
-                  {
-                    cond: 'isFlowTypeSimpleShare',
-                    actions: 'resetOpenID4VPFlowType',
-                    target: '#scan.checkStorage',
-                  },
-                  {
-                    target: '#scan.checkStorage',
-                  },
-                ],
+                CANCEL: {
+                  actions: [
+                    'resetOpenID4VPFlowType',
+                    'resetFlowType',
+                    'resetSelectedVc',
+                  ],
+                  target: '#scan.checkStorage',
+                },
               },
             },
             timeout: {
@@ -451,26 +450,22 @@ export const scanMachine =
                 STAY_IN_PROGRESS: {
                   target: 'inProgress',
                 },
-                CANCEL: [
-                  {
-                    cond: 'isFlowTypeSimpleShare',
-                    actions: 'resetOpenID4VPFlowType',
-                    target: '#scan.checkStorage',
-                  },
-                  {
-                    target: '#scan.checkStorage',
-                  },
-                ],
-                RETRY: [
-                  {
-                    cond: 'isFlowTypeSimpleShare',
-                    actions: 'resetOpenID4VPFlowType',
-                    target: '#scan.checkStorage',
-                  },
-                  {
-                    target: '#scan.checkStorage',
-                  },
-                ],
+                CANCEL: {
+                  actions: [
+                    'resetOpenID4VPFlowType',
+                    'resetFlowType',
+                    'resetSelectedVc',
+                  ],
+                  target: '#scan.checkStorage',
+                },
+                RETRY: {
+                  actions: [
+                    'resetOpenID4VPFlowType',
+                    'resetFlowType',
+                    'resetSelectedVc',
+                  ],
+                  target: '#scan.checkStorage',
+                },
               },
             },
           },
