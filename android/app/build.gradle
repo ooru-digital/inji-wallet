@@ -381,7 +381,7 @@ dependencies {
     // A fixed version, not -SNAPSHOT: a snapshot is mutable, so Gradle would re-check it against
     // the Nexus on every build. Release candidates are never replaced once published. Do NOT add
     // `changing = true` here — that forces the same per-build re-check even on a fixed version.
-    implementation("io.ooru.biometrics:faceliveness-android:1.0.0-rc.1") {
+    implementation("io.ooru.biometrics:faceliveness-android:1.1.0") {
         // MediaPipe lists AutoValue's annotation processor as a runtime dependency; it only runs
         // when compiling. The SDK's R8 rules already ignore its classes.
         exclude group: 'com.google.auto.value', module: 'auto-value'
