@@ -40,7 +40,8 @@ import {PillButton} from '../ui/PillButton';
 
 export interface CardActions {
   share: () => void;
-  showQr: () => void;
+  /** Absent when the card has no QR to show (an SD-JWT without CredIssuer's QR). */
+  showQr?: () => void;
   togglePin: () => void;
   activity: () => void;
   remove: () => void;
@@ -303,13 +304,15 @@ export const CredentialDetails = React.forwardRef<
               onPress={actions.share}
               icon={col => <ShareIcon color={col} />}
             />
-            <Action
-              label={wt('home.showQr')}
-              size={56}
-              disabled={inactive}
-              onPress={actions.showQr}
-              icon={col => <QrIcon color={col} />}
-            />
+            {actions.showQr ? (
+              <Action
+                label={wt('home.showQr')}
+                size={56}
+                disabled={inactive}
+                onPress={actions.showQr}
+                icon={col => <QrIcon color={col} />}
+              />
+            ) : null}
             <Action
               label={wt('home.activity')}
               size={56}

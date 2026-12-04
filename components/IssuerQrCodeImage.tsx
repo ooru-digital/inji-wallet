@@ -131,6 +131,7 @@ export const IssuerQrDialog: React.FC<IssuerQrDialogProps> = ({
   onLoadError,
   fallbackQrValue,
   fallbackFailed = false,
+  qrUnavailable = false,
   credentialName,
   issuerName,
   issuerLogoUrl,
@@ -208,6 +209,14 @@ export const IssuerQrDialog: React.FC<IssuerQrDialogProps> = ({
                 ecl={DEFAULT_ECL}
                 quietZone={4}
               />
+            ) : qrUnavailable ? (
+              <View
+                {...testIDProps('issuerQrUnavailable')}
+                style={styles.qrPlaceholder}>
+                <Text size="smaller" align="center" color={C.inkMuted}>
+                  {t('issuerQr.unavailable')}
+                </Text>
+              </View>
             ) : fallbackFailed ? (
               <View style={styles.qrPlaceholder}>
                 <Text weight="semibold" align="center" color={C.ink}>
@@ -245,22 +254,24 @@ export const IssuerQrDialog: React.FC<IssuerQrDialogProps> = ({
             )}
           </View>
 
-          <View style={styles.infoRow}>
-            <Icon
-              name="verified-user"
-              type="material"
-              size={18}
-              color={B.mist}
-              containerStyle={styles.infoIcon}
-            />
-            <Text size="smaller" color={B.mist} style={styles.infoText}>
-              {!qrCodeUrl && fallbackQrValue
-                ? t('issuerQr.walletInfo')
-                : issuerName
-                ? t('issuerQr.info', {issuer: issuerName})
-                : t('issuerQr.infoGeneric')}
-            </Text>
-          </View>
+          {!qrCodeUrl && qrUnavailable ? null : (
+            <View style={styles.infoRow}>
+              <Icon
+                name="verified-user"
+                type="material"
+                size={18}
+                color={B.mist}
+                containerStyle={styles.infoIcon}
+              />
+              <Text size="smaller" color={B.mist} style={styles.infoText}>
+                {!qrCodeUrl && fallbackQrValue
+                  ? t('issuerQr.walletInfo')
+                  : issuerName
+                  ? t('issuerQr.info', {issuer: issuerName})
+                  : t('issuerQr.infoGeneric')}
+              </Text>
+            </View>
+          )}
         </ScrollView>
         <View
           style={[styles.footer, {paddingBottom: Math.max(insets.bottom, 16)}]}>
@@ -477,6 +488,8 @@ interface IssuerQrDialogProps {
   fallbackQrValue?: string | null;
   /** The fallback QR could not be built either. */
   fallbackFailed?: boolean;
+  /** There is no QR to show at all: the card has no issuer QR and no wallet-generated one. */
+  qrUnavailable?: boolean;
   /** Shown above the QR with the issuer, as on the mDoc "Show QR" page; optional. */
   credentialName?: string;
   issuerName?: string;
