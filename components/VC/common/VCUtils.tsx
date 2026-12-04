@@ -342,12 +342,34 @@ export function getSharedFieldLabels(
   return Array.from(new Set(labels.filter(Boolean)));
 }
 
+// Shortest base64 we accept as a photo. Real face images run to kilobytes; this only keeps out
+// empty strings and placeholders such as "N/A" or "none".
+const MIN_BASE64_IMAGE_LENGTH = 100;
+
+/**
+ * Whether a photo field's value is an actual image: a data: URI for an image, a web address, or
+ * long enough base64. An empty string or a placeholder is not, so a card without a real photo
+ * doesn't send the holder to the selfie step.
+ */
+export function isImageValue(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (/^data:image\//i.test(trimmed)) return true;
+  if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+  // Base64 may come wrapped over several lines.
+  const compact = trimmed.replace(/\s+/g, '');
+  return (
+    compact.length >= MIN_BASE64_IMAGE_LENGTH &&
+    /^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)
+  );
+}
+
 export function getFaceField(obj: any): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 
   for (const [key, value] of Object.entries(obj)) {
     const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && typeof value === 'string') {
+    if (IMAGE_KEYS.includes(normalizedKey) && isImageValue(value)) {
       return value;
     }
 

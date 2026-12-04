@@ -127,7 +127,7 @@ describe('scanSelectors', () => {
     it('should return formatted credential data with face from credentialSubject', () => {
       const mockCredential = {
         credentialSubject: {
-          face: '/9j/4AAQSkZJRgABAQAAAQ...',
+          face: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ',
           gender: 'Male',
           UIN: '123456789',
         },
