@@ -1090,6 +1090,7 @@ export const IssuersMachine = model.createMachine(
           'storeVcsContext',
           'storeVcMetaContext',
           'logDownloaded',
+          'prefetchCardPortrait',
         ],
         invoke: {
           src: 'isUserSignedAlready',

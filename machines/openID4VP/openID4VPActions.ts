@@ -6,6 +6,8 @@ import {
   SHOW_FACE_AUTH_CONSENT_SHARE_FLOW,
 } from '../../shared/constants';
 import {VC} from '../VerifiableCredential/VCMetaMachine/vc';
+import {getFaceAttribute} from '../../components/VC/common/VCUtils';
+import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 import {StoreEvents} from '../store';
 
 import {parseJSON, VCShareFlowType} from '../../shared/Utils';
@@ -321,5 +323,15 @@ export const openID4VPActions = (model: any) => {
     setAvailableWalletCredentials: model.assign({
       availableWalletCredentials: (_, event) => event.vcs,
     }),
+
+    // Cards downloaded before portraits were saved on the device: their photo starts loading while
+    // the holder reviews the request, not when the face check opens. Saved photos are not re-fetched.
+    prefetchCardPortraits: (_: any, event: {vcs: VC[]}) => {
+      prefetchPortraits(
+        (event.vcs ?? []).map(vc =>
+          getFaceAttribute(vc.verifiableCredential, vc.vcMetadata?.format),
+        ),
+      );
+    },
   };
 };

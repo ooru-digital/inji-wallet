@@ -1,4 +1,13 @@
 import {Buffer} from 'buffer';
+import {sha256} from '@noble/hashes/sha256';
+import {bytesToHex, utf8ToBytes} from '@noble/hashes/utils';
+import {
+  CachesDirectoryPath,
+  exists,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'react-native-fs';
 
 const DATA_URI_REGEX = /data:(?<mime>[\w/\-.]+);(?<encoding>\w+),(?<data>.*)/;
 
@@ -65,24 +74,44 @@ export function toDecodableImageBase64(value: unknown): string | undefined {
   return bytes.toString('base64');
 }
 
-const PORTRAIT_DOWNLOAD_TIMEOUT_MS = 15000;
+/** How long the face check waits for a portrait before reporting it unavailable. */
+const PORTRAIT_WAIT_TIMEOUT_MS = 15000;
+/**
+ * Cap on one download. It is longer than the wait above: on a slow connection the download keeps
+ * going after the face check gives up, and is saved, so the retry finds it.
+ */
+const PORTRAIT_DOWNLOAD_TIMEOUT_MS = 60000;
 const MAX_PORTRAIT_BYTES = 5 * 1024 * 1024;
+const PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits`;
+
+/**
+ * Downloads in progress, by link. Several screens can start the face check for one share at the
+ * same time, and each would otherwise download the same photo, splitting a slow connection.
+ */
+const portraitRequests = new Map<string, Promise<string>>();
+
+const isPortraitLink = (image: unknown): image is string =>
+  typeof image === 'string' && /^https:\/\//i.test(image.trim());
 
 /**
  * Credential portraits ready for the face check. Some issuers (CredIssuer) put the photo's address
- * in the credential rather than the image itself; those are downloaded here. A portrait that is
- * already image data passes through unchanged, and a link that cannot be downloaded is left out.
+ * in the credential rather than the image itself; those are downloaded once, saved on the device
+ * and read from there afterwards. A portrait that is already image data passes through unchanged,
+ * and a link that cannot be loaded in time is left out.
  */
 export async function resolvePortraitImages(
   vcImages: string[],
 ): Promise<string[]> {
   const resolved = await Promise.all(
-    vcImages.map(async image => {
-      if (!/^https:\/\//i.test(image.trim())) {
+    Array.from(new Set(vcImages)).map(async image => {
+      if (!isPortraitLink(image)) {
         return image;
       }
       try {
-        return await downloadImageAsBase64(image.trim());
+        return await waitFor(
+          getPortrait(image.trim()),
+          PORTRAIT_WAIT_TIMEOUT_MS,
+        );
       } catch (error) {
         console.warn('[SnapKYC] Could not download the credential portrait', {
           message: (error as Error)?.message,
@@ -92,6 +121,79 @@ export async function resolvePortraitImages(
     }),
   );
   return resolved.filter((image): image is string => !!image);
+}
+
+/**
+ * Starts loading credential portraits given as links, so they are on the device before a face
+ * check needs them. Failures are left for the face check to report.
+ */
+export function prefetchPortraits(images: unknown[]): void {
+  images.filter(isPortraitLink).forEach(image => {
+    getPortrait(image.trim()).catch(() => undefined);
+  });
+}
+
+function getPortrait(url: string): Promise<string> {
+  const pending = portraitRequests.get(url);
+  if (pending) {
+    return pending;
+  }
+  const request = loadPortrait(url);
+  portraitRequests.set(url, request);
+  // Forgotten once settled: a saved portrait is read from disk next time, a failed one retried.
+  request.then(
+    () => portraitRequests.delete(url),
+    () => portraitRequests.delete(url),
+  );
+  return request;
+}
+
+async function loadPortrait(url: string): Promise<string> {
+  const path = `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
+  try {
+    if (await exists(path)) {
+      const saved = await readFile(path, 'utf8');
+      if (saved) {
+        return saved;
+      }
+    }
+  } catch (error) {
+    console.warn('[SnapKYC] Could not read the saved credential portrait', {
+      message: (error as Error)?.message,
+    });
+  }
+
+  const base64 = await downloadImageAsBase64(url);
+  try {
+    if (!(await exists(PORTRAIT_CACHE_DIR))) {
+      await mkdir(PORTRAIT_CACHE_DIR);
+    }
+    await writeFile(path, base64, 'utf8');
+  } catch (error) {
+    console.warn('[SnapKYC] Could not save the credential portrait', {
+      message: (error as Error)?.message,
+    });
+  }
+  return base64;
+}
+
+function waitFor<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(
+      () => reject(new Error(`Portrait not ready after ${timeoutMs} ms`)),
+      timeoutMs,
+    );
+    promise.then(
+      value => {
+        clearTimeout(timeoutId);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timeoutId);
+        reject(error);
+      },
+    );
+  });
 }
 
 async function downloadImageAsBase64(url: string): Promise<string> {

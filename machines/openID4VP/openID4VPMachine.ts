@@ -181,7 +181,7 @@ export const openID4VPMachine = model.createMachine(
         entry: ['setIsShowLoadingScreen', 'dismissTrustModal'],
         on: {
           DOWNLOADED_VCS: {
-            actions: ['setAvailableWalletCredentials'],
+            actions: ['setAvailableWalletCredentials', 'prefetchCardPortraits'],
             target: 'matchVPRequestWithVCs',
           },
         },

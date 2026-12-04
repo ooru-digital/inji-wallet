@@ -40,6 +40,8 @@ import {logState} from '../../shared/commonUtil';
 import {createOpenID4VPMachine} from '../openID4VP/openID4VPMachine';
 import VciClient from '../../shared/vciClient/VciClient';
 import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
+import {getFaceAttribute} from '../../components/VC/common/VCUtils';
+import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 
 const {RNSecureKeystoreModule} = NativeModules;
 
@@ -602,6 +604,16 @@ export const IssuersActions = (model: any) => {
     setPrivateKey: assign({
       privateKey: (_, event: any) => event.data.privateKey as string,
     }),
+
+    // A photo given as a link is saved now, so a later face check does not wait for the download.
+    prefetchCardPortrait: (context: any) => {
+      prefetchPortraits([
+        getFaceAttribute(
+          context.credentialWrapper?.verifiableCredential,
+          context.vcMetadata?.format,
+        ),
+      ]);
+    },
 
     logDownloaded: send(
       context => {
