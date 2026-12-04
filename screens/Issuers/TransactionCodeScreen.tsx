@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
+  Keyboard,
   ModalProps,
   Pressable,
   ScrollView,
@@ -73,6 +74,11 @@ export const TransactionCodeModal: React.FC<ExtendedModalProps> = props => {
     if (!touched) setTouched(true);
     setTransactionCode(text);
     setErrorMessage(touched ? validateCode(text) : '');
+    // The number pad has no return key on iOS, so once the code is complete the keyboard would
+    // stay up over the Continue button. Close it on both platforms.
+    if (props.length && text.length === props.length) {
+      Keyboard.dismiss();
+    }
   };
 
   return (
