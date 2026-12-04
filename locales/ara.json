@@ -1217,6 +1217,7 @@
     "authorizationPurpose": "حدّد البطاقة/البطاقات المطلوبة للتحقق واستلام بطاقتك الجديدة من جهة الإصدار الموثوقة.",
     "consentShare": "أوافق وأشارك",
     "shareConsentNote": "بالمشاركة، توافق على إرسال <b>{{cards}}</b> إلى <b>{{verifier}}</b> للغرض المذكور أعلاه.",
+    "shareConsentNoteNoPurpose": "بالمشاركة، توافق على إرسال <b>{{cards}}</b> إلى <b>{{verifier}}</b>.",
     "selectedCardsFallback": "البطاقات المحددة",
     "declineRequest": "رفض الطلب",
     "requester": "جهة التحقق",

@@ -1219,6 +1219,7 @@
     "authorizationPurpose": "सत्यापन के लिए अनुरोधित कार्ड चुनें और विश्वसनीय जारीकर्ता से अपना नया कार्ड प्राप्त करें।",
     "consentShare": "मैं सहमत हूँ और साझा करता हूँ",
     "shareConsentNote": "साझा करके, आप ऊपर बताए गए उद्देश्य के लिए <b>{{verifier}}</b> को <b>{{cards}}</b> भेजने के लिए सहमत होते हैं।",
+    "shareConsentNoteNoPurpose": "साझा करके, आप <b>{{verifier}}</b> को <b>{{cards}}</b> भेजने के लिए सहमत होते हैं।",
     "selectedCardsFallback": "चुने गए कार्ड",
     "declineRequest": "अनुरोध अस्वीकार करें",
     "requester": "सत्यापन इकाई",

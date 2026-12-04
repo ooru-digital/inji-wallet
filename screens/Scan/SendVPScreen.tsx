@@ -15,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   Text as RNText,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -62,6 +63,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
   const controller = useSendVPScreen(props);
   const scanScreenController = useScanScreen();
   const insets = useSafeAreaInsets();
+  const {height} = useWindowDimensions();
 
   const [errorModal, resetErrorModal] = useOvpErrorModal({
     error: controller.error,
@@ -372,15 +374,19 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     !controller.isAuthorizationFlow && !selectedHasImage && selectedCount > 0;
   // Names arrive as each card's details load, so until every selected card has one, the
   // note doesn't name any rather than leave one out.
-  const consentNote = t('shareConsentNote', {
-    cards:
-      selectedCardNames.length > 0 &&
-      selectedCardNames.length === selectedVcKeys.length
-        ? formatList(selectedCardNames, t('listAnd'))
-        : t('selectedCardsFallback'),
-    verifier: verifierName,
-    interpolation: {escapeValue: false},
-  });
+  // Without a purpose on screen, the note can't point to "the purpose above".
+  const consentNote = t(
+    purpose ? 'shareConsentNote' : 'shareConsentNoteNoPurpose',
+    {
+      cards:
+        selectedCardNames.length > 0 &&
+        selectedCardNames.length === selectedVcKeys.length
+          ? formatList(selectedCardNames, t('listAnd'))
+          : t('selectedCardsFallback'),
+      verifier: verifierName,
+      interpolation: {escapeValue: false},
+    },
+  );
 
   const shareTitle =
     controller.isAuthorizationFlow || !selectedHasImage
@@ -531,7 +537,12 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
 
             <View style={[styles.footer, {paddingBottom: insets.bottom + 12}]}>
               {asksConsentOnScreen ? (
-                <View style={styles.consentNote} testID="shareConsentNote">
+                // Capped and scrollable, so many long card names can't push the share and
+                // decline buttons off the screen.
+                <ScrollView
+                  style={[styles.consentNoteScroll, {maxHeight: height * 0.3}]}
+                  contentContainerStyle={styles.consentNote}
+                  testID="shareConsentNote">
                   <ShieldCheckIcon color={COLORS.teal} size={20} />
                   <RNText style={styles.consentNoteText}>
                     {/* Names are wrapped in <b></b> in the text. */}
@@ -545,7 +556,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                       ),
                     )}
                   </RNText>
-                </View>
+                </ScrollView>
               ) : (
                 selectedCount > 0 && (
                   <RNText style={styles.summary} testID="shareRequestSummary">
@@ -851,14 +862,17 @@ const styles = StyleSheet.create({
   shareButtonDisabled: {
     opacity: 0.4,
   },
+  consentNoteScroll: {
+    flexGrow: 0,
+    marginBottom: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.tealSoft,
+  },
   consentNote: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 14,
-    backgroundColor: COLORS.tealSoft,
   },
   consentNoteText: {
     flex: 1,
