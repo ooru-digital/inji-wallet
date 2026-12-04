@@ -257,11 +257,20 @@ export async function createSignatureECR1(privateKey, payload) {
     throw Error;
   } else {
     if (isAndroid()) {
-      let signature64 = await RNSecureKeystoreModule.sign(
-        KeyTypes.ES256,
-        KeyTypes.ES256,
-        payload,
-      );
+      // Bytes (e.g. an mDL's CBOR DeviceAuthentication) go through signBase64: sign() takes a
+      // string and re-encodes it as UTF-8, which would corrupt every byte >= 0x80.
+      let signature64 =
+        payload instanceof Uint8Array
+          ? await RNSecureKeystoreModule.signBase64(
+              KeyTypes.ES256,
+              KeyTypes.ES256,
+              Buffer.from(payload).toString('base64'),
+            )
+          : await RNSecureKeystoreModule.sign(
+              KeyTypes.ES256,
+              KeyTypes.ES256,
+              payload,
+            );
       const base64DeodedSignature = base64.decode(
         signature64.replace(/\n/g, ''),
       );
