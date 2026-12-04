@@ -1219,6 +1219,10 @@
     "idsCount_plural": "{{count}} ID",
     "authorizationPurpose": "Piliin ang mga hinihinging card upang ma-verify at matanggap ang iyong bagong card mula sa pinagkakatiwalaang issuer.",
     "consentShare": "Ako ay pumapayag at nagbabahagi",
+    "shareConsentNote": "Sa pagbabahagi, pumapayag kang ipadala ang <b>{{cards}}</b> sa <b>{{verifier}}</b> para sa layuning nakasaad sa itaas.",
+    "shareConsentNoteNoPurpose": "Sa pagbabahagi, pumapayag kang ipadala ang <b>{{cards}}</b> sa <b>{{verifier}}</b>.",
+    "selectedCardsFallback": "mga napiling card",
+    "declineRequest": "Tanggihan ang kahilingan",
     "requester": "Entity ng Pagpapatunay",
     "cardsSelected": "mga card na napili",
     "cardSelected": "card pinili",
@@ -1229,16 +1233,16 @@
     "unselectAll": "Alisin ang lahat ng pagpili",
     "selectAll": "Piliin lahat",
     "consentDialog": {
-      "title": "Kinakailangan ang Pahintulot",
-      "message": "Hinihiling namin ang iyong pahintulot na ibahagi ang iyong mga nabe-verify na kredensyal sa {{verifierName}}. Ito ay magbibigay-daan sa amin na i-verify ang iyong pagkakakilanlan at matupad ang iyong mga kahilingan sa serbisyo. Piliin ang \"Oo, Magpatuloy\" upang pumayag o \"Tanggihan\" kung hindi mo gustong ibahagi ang iyong mga kredensyal sa {{verifierName}}.",
-      "confirmButton": "Oo, Magpatuloy",
+      "title": "Ibahagi ang iyong card?",
+      "message": "Sa pagbabahagi, pumapayag kang ipadala ang iyong card sa {{verifierName}}.",
+      "confirmButton": "Ako ay pumapayag at nagbabahagi",
       "cancelButton": "Tanggihan"
     },
-    "confirmationDialog": {
-      "title": "Sigurado ka ba?",
-      "message": "Ang pagtanggi sa pahintulot ay mapipigilan ka sa pagbabahagi ng iyong mga nabe-verify na kredensyal.",
-      "confirmButton": "Oo, Magpatuloy",
-      "cancelButton": "Bumalik ka"
+    "declineDialog": {
+      "title": "Tanggihan ang kahilingang ito?",
+      "message": "Walang ibabahagi. Sasabihan ang {{verifierName}} na tumanggi ka.",
+      "confirmButton": "Tanggihan",
+      "cancelButton": "Ituloy ang pagbabahagi"
     },
     "errors": {
       "noMatchingCredentials": {
