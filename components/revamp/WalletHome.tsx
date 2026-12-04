@@ -10,6 +10,7 @@ import {
   Animated,
   Pressable,
   RefreshControl,
+  FlatList,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -36,7 +37,10 @@ import {IssuerQrDialog} from '../IssuerQrCodeImage';
 import {CardCarousel} from './CardCarousel';
 import {frontCardFrame} from './carouselLayout';
 import {CardLoader, LoadedCard} from './CardLoader';
-import {holdBackgroundStatusChecks} from '../../machines/VerifiableCredential/VCItemMachine/backgroundStatusChecks';
+import {
+  holdBackgroundStatusChecks,
+  preferBackgroundStatusCheck,
+} from '../../machines/VerifiableCredential/VCItemMachine/backgroundStatusChecks';
 import {useCardQr} from './useCardQr';
 import {CredentialCardFront, isInactive, ScaledCard} from './CredentialCard';
 import {
@@ -50,7 +54,6 @@ import {CardActions, CredentialDetails} from './CredentialDetails';
 import {
   ActivityIcon,
   ArrowRightIcon,
-  BellIcon,
   ChevronIcon,
   FlipIcon,
   PinIcon,
@@ -66,6 +69,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {setNfcCardInView} from '../../shared/mdoc/mdocNfcEngagement';
 
 const RAIL_CARD_WIDTH = 212;
+const RAIL_GAP = 12;
+const RAIL_PADDING = 24;
 const ALL = 'all';
 
 interface HomeEntry {
@@ -91,7 +96,7 @@ export const WalletHome: React.FC<{
   searchIndex: Record<string, string>;
   refreshing: boolean;
   onRefresh: () => void;
-  /** Opens the list of issuers to download a credential from. */
+  /** Asks how to add a credential: scan an offer or search the issuers. */
   onAdd?: () => void;
   /** The shown card is a tour step: while the tour is replayed from Settings, or until the
    * first-card tour has been shown. */
@@ -105,6 +110,8 @@ export const WalletHome: React.FC<{
   highlightVcKey?: string;
   /** Called once the card is taken up, so returning here doesn't repeat it. */
   onHighlightTaken?: () => void;
+  onNotifications: () => void;
+  hasUnreadNotifications?: boolean;
 }> = ({
   vcMetadatas,
   searchIndex,
@@ -117,6 +124,8 @@ export const WalletHome: React.FC<{
   onVcOpened,
   highlightVcKey,
   onHighlightTaken,
+  onNotifications,
+  hasUnreadNotifications,
 }) => {
   const {t, i18n} = useTranslation();
   const insets = useSafeAreaInsets();
@@ -318,6 +327,10 @@ export const WalletHome: React.FC<{
     hasHeldForFrontCard.current = true;
     return holdBackgroundStatusChecks(FRONT_CARD_MAX_HOLD_MS);
   }, [frontCardKey, isFrontCardLoaded]);
+  // The card on screen is checked before the others, so its status settles first.
+  useEffect(() => {
+    if (frontCardKey) preferBackgroundStatusCheck(frontCardKey);
+  }, [frontCardKey]);
   const hasStartedCardTour = useRef(false);
   useEffect(() => {
     if (
@@ -416,13 +429,8 @@ export const WalletHome: React.FC<{
         searching={searching}
         onToggleSearch={toggleSearch}
         search={{query, onQuery: setQuery, chips, chip, onChip: setChip}}
-        menu={[
-          {
-            label: wt('home.notifications'),
-            icon: col => <BellIcon color={col} />,
-            onPress: () => navigation.navigate(BOTTOM_TAB_ROUTES.history),
-          },
-        ]}
+        onNotifications={onNotifications}
+        hasUnreadNotifications={hasUnreadNotifications}
       />
 
       <ScrollView
@@ -826,6 +834,9 @@ const Rail: React.FC<{
   newCardKey?: string | null;
 }> = ({entries, onOpen, newCardKey}) => {
   const {c} = useRevampTheme();
+  // The count and empty message cover every matching card; the list draws the loaded ones,
+  // because its layout gives every row a full card's width.
+  const loaded = entries.filter(e => e.data);
   return (
     <View style={styles.rail}>
       <View style={styles.railHead}>
@@ -836,16 +847,36 @@ const Rail: React.FC<{
           {pluralCredentials(entries.length)}
         </ScaledText>
       </View>
-      <ScrollView
+      {/* Virtualised: with many cards, drawing every front at once made Home slow to open. */}
+      <FlatList
         horizontal
+        data={loaded}
+        keyExtractor={railItemId}
+        // Fixed-width cards, so the list can place them without measuring: no blank flashes on
+        // fast scrolls. A row is just the card: the list's `gap` adds the space between rows.
+        getItemLayout={(_, index) => ({
+          length: RAIL_CARD_WIDTH,
+          offset: RAIL_PADDING + index * (RAIL_CARD_WIDTH + RAIL_GAP),
+          index,
+        })}
+        // The new-card dot isn't part of `entries`, so rows must re-render when it moves.
+        extraData={newCardKey}
+        initialNumToRender={3}
+        windowSize={5}
         showsHorizontalScrollIndicator={false}
-        snapToInterval={RAIL_CARD_WIDTH + 12}
+        snapToInterval={RAIL_CARD_WIDTH + RAIL_GAP}
         decelerationRate="fast"
-        contentContainerStyle={styles.railList}>
-        {entries.map(e =>
+        contentContainerStyle={styles.railList}
+        ListEmptyComponent={
+          entries.length === 0 ? (
+            <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
+              {wt('home.noOtherMatch')}
+            </ScaledText>
+          ) : null
+        }
+        renderItem={({item: e}) =>
           e.data ? (
             <Pressable
-              key={e.key}
               onPress={() => onOpen(e.key)}
               accessibilityLabel={wt('home.openDetails', {title: e.data.title})}
               style={({pressed}) => [
@@ -871,14 +902,9 @@ const Rail: React.FC<{
                 </ScaledText>
               </View>
             </Pressable>
-          ) : null,
-        )}
-        {entries.length === 0 ? (
-          <ScaledText style={[styles.empty, {color: c.inkMuted}]}>
-            {wt('home.noOtherMatch')}
-          </ScaledText>
-        ) : null}
-      </ScrollView>
+          ) : null
+        }
+      />
       {entries.length > 0 ? (
         <View style={styles.railHint}>
           <ArrowRightIcon color={c.inkMuted} />
@@ -1021,6 +1047,10 @@ const Dot: React.FC<{active: boolean}> = ({active}) => {
   );
 };
 
+function railItemId(entry: {key: string}) {
+  return entry.key;
+}
+
 const styles = StyleSheet.create({
   cardTourTarget: {position: 'absolute', pointerEvents: 'none'},
   pager: {
@@ -1109,7 +1139,12 @@ const styles = StyleSheet.create({
   railTitle: {fontFamily: fonts.medium, fontSize: 18, lineHeight: 22},
   railCount: {fontFamily: fonts.regular, fontSize: 12, lineHeight: 14.4},
   // The top padding leaves room for the new-card dot, which sits over a card's top edge.
-  railList: {gap: 12, paddingTop: 8, paddingBottom: 10, paddingHorizontal: 24},
+  railList: {
+    gap: RAIL_GAP,
+    paddingTop: 8,
+    paddingBottom: 10,
+    paddingHorizontal: RAIL_PADDING,
+  },
   railCardTitle: {fontFamily: fonts.medium, fontSize: 14, lineHeight: 17},
   railHint: {
     paddingHorizontal: 24,

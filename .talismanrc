@@ -444,9 +444,7 @@ fileignoreconfig:
   - filename: components/revamp/WalletHeader.tsx
     checksum: 4dd697ec883c1684958a79c3d6040604415a5b6176264be55b882830c61e31e3
   - filename: components/revamp/WalletHome.tsx
-    checksum: a739fcb31bdda963d4fa0c8017905e9970abf0cdcba5646938359ab6857d001c
-  - filename: components/revamp/WalletHome.tsx
-    checksum: 959a0f6db0087a50fdace5346d266cb2fe4d85e9bf6114816ee006607193d646
+    checksum: 9bd9d555b4a88f1a0a182242cc1b48fc7e07b525d0f79bcc4925c81a1cd85b45
   - filename: components/revamp/useCredentialCard.ts
     checksum: 40e892bdea792a554b3c08ad9b46bec761d14997cf6284afc03ae46b988514c8
   - filename: components/revamp/cardFields.ts
@@ -481,8 +479,10 @@ fileignoreconfig:
     checksum: 468a5fc188c4498201c2e65fbf53f9a1edf124a36d1bb27ec151deee3f4d7b32
   - filename: shared/mdoc/presentmentActivityLog.test.ts
     checksum: fffc7ad55271b824f91950b388b3d2b5ab6cc26d83b41308c015d5a5dee262fd
+  - filename: screens/History/useNotificationList.ts
+    checksum: e24c0858611ffb6bc113cb01738ef0274d0dab4cedaa7414d1d1c58365b97006
   - filename: screens/History/HistoryScreenController.ts
-    checksum: d28d456d6f41b07730166b087c0d3bcb26209d4ff4bd4a0a5db63ccc10a0a65a
+    checksum: 85d9c82fa282872457b4a12711897c4d6bcc1f3e69b5624494f14e824db874c4
   - filename: screens/History/NotificationDetailModal.test.tsx
     checksum: 7e6dc06ae17bfc0da4d961d0c7fa129c2b4a58c2100d077de2d4c715c98bb169
   - filename: screens/History/NotificationDetailModal.tsx

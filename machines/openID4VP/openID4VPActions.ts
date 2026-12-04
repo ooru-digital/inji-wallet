@@ -1,4 +1,5 @@
 import {assign} from 'xstate';
+import {matchesFilter} from './presentationFilter';
 import {send, sendParent} from 'xstate/lib/actions';
 import {
   OVP_ERROR_CODE,
@@ -468,14 +469,7 @@ function isVCMatchingRequestConstraints(
       if (!jsonPathMatches || jsonPathMatches.length === 0) {
         return false;
       }
-      return jsonPathMatches.some(match => {
-        if (!field.filter) {
-          return true;
-        }
-        return (
-          field.filter.type === undefined || field.filter.type === typeof match
-        );
-      });
+      return jsonPathMatches.some(match => matchesFilter(match, field.filter));
     });
   });
 }

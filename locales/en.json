@@ -93,6 +93,10 @@
       "title": "Scan to Add",
       "description": "Scan a credential offer from an issuer's screen, letter or SMS."
     },
+    "searchIssuers": {
+      "title": "Search Issuers",
+      "description": "Find an issuer in the list and download a credential from them."
+    },
     "signedNote": "Credentials come straight from the issuing authority, digitally signed. CredIssuer can't change them."
   },
   "ScanToAdd": {
@@ -1630,7 +1634,7 @@
     "scanTitle": "Scan to Add or Share",
     "scanMessage": "Tap Scan and point your camera at an issuer's QR code to add a card, or at a verifier's QR code to share your credentials.",
     "moreTitle": "Stay in the Loop",
-    "moreMessage": "Your notifications live inside ⋯. Notifications show each credential you download or share.",
+    "moreMessage": "Tap the bell for your notifications. They show each credential you download or share.",
     "quickTour": "Quick tour",
     "quickTip": "Quick tip",
     "skipTour": "Skip tour",
@@ -1747,7 +1751,6 @@
       "all": "All",
       "pinnedToTop": "{{title}} pinned to top",
       "unpinned": "Unpinned",
-      "notifications": "Notifications",
       "tapToSeeFront": "Tap the card to see the front",
       "tapToSeeBack": "Tap the card to see the back",
       "tapToFlip": "Tap the card to flip it",
@@ -1773,8 +1776,8 @@
       "wallet": "Wallet",
       "openProfile": "Open profile",
       "searchCredentials": "Search credentials",
-      "moreOptions": "More options",
-      "closeMenu": "Close menu",
+      "notifications": "Notifications",
+      "notificationsUnread": "Notifications, some unread",
       "searchPlaceholder": "Search by name or issuer",
       "clearSearch": "Clear search",
       "cancel": "Cancel",

@@ -1,7 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import {
   Animated,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,24 +8,16 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import {ScaledText} from './ScaledText';
+import {HEADING_MAX_SCALE, ScaledText} from './ScaledText';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import {wt} from './walletText';
 import {Copilot} from '../ui/Copilot';
 import {COPILOT_MORE_STEP} from '../../shared/constants';
 import CredIssuerMark from '../../assets/CredIssuerMark.svg';
-import {CloseIcon, MoreIcon, PlusIcon, SearchIcon} from './Icons';
+import {BellIcon, CloseIcon, PlusIcon, SearchIcon} from './Icons';
 import {fonts, radii, shadows} from './tokens';
 import {useRevampTheme} from './useRevampTheme';
-
-export interface MenuItem {
-  label: string;
-  icon: (colour: string) => React.ReactNode;
-  onPress: () => void;
-  /** Draws a divider above this item. */
-  separated?: boolean;
-}
 
 export interface Chip {
   key: string;
@@ -42,18 +33,21 @@ export interface SearchState {
   onChip: (key: string) => void;
 }
 
-const MENU_TOP = 70;
-
-/** "Wallet" with the count, add, search and a menu; search opens a field and filter chips below. */
+/**
+ * "Wallet" with the count, add, search and notifications; search opens a field and filter chips
+ * below.
+ */
 export const WalletHeader: React.FC<{
   countText: string;
   onAvatar: () => void;
-  /** Opens the list of issuers to download a credential from. */
+  /** Asks how to add a credential: scan an offer or search the issuers. */
   onAdd?: () => void;
   searching: boolean;
   onToggleSearch?: () => void;
   search?: SearchState;
-  menu: MenuItem[];
+  onNotifications: () => void;
+  /** Shows a dot on the bell. */
+  hasUnreadNotifications?: boolean;
 }> = ({
   countText,
   onAvatar,
@@ -61,14 +55,14 @@ export const WalletHeader: React.FC<{
   searching,
   onToggleSearch,
   search,
-  menu,
+  onNotifications,
+  hasUnreadNotifications,
 }) => {
   const {c} = useRevampTheme();
   const {t} = useTranslation();
   const insets = useSafeAreaInsets();
   // Narrow phones (under 360dp) get tighter side margins so the title and count still fit.
   const narrow = useWindowDimensions().width < 360;
-  const [menuOpen, setMenuOpen] = React.useState(false);
 
   return (
     <View style={{paddingTop: insets.top, backgroundColor: c.canvas}}>
@@ -93,6 +87,9 @@ export const WalletHeader: React.FC<{
             </ScaledText>
             <ScaledText
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={HEADING_MAX_SCALE}
               style={[styles.count, {color: c.inkMuted}]}
               accessibilityLiveRegion="polite">
               {countText}
@@ -139,14 +136,22 @@ export const WalletHeader: React.FC<{
               order={COPILOT_MORE_STEP}
               targetStyle={{borderRadius: radii.pill}}>
               <Pressable
-                onPress={() => setMenuOpen(true)}
-                accessibilityLabel={wt('header.moreOptions')}
-                accessibilityState={{expanded: menuOpen}}
-                style={[
-                  styles.groupBtn,
-                  menuOpen && {backgroundColor: c.sand},
-                ]}>
-                <MoreIcon color={c.ink} />
+                onPress={onNotifications}
+                testID="notificationsButton"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  hasUnreadNotifications
+                    ? wt('header.notificationsUnread')
+                    : wt('header.notifications')
+                }
+                style={styles.groupBtn}>
+                <BellIcon color={c.ink} />
+                {hasUnreadNotifications ? (
+                  <View
+                    testID="unreadNotificationsDot"
+                    style={[styles.unreadDot, {borderColor: c.card}]}
+                  />
+                ) : null}
               </Pressable>
             </Copilot>
           </View>
@@ -156,91 +161,7 @@ export const WalletHeader: React.FC<{
       {searching && search && onToggleSearch ? (
         <SearchPanel search={search} onCancel={onToggleSearch} />
       ) : null}
-
-      <Modal
-        visible={menuOpen}
-        transparent
-        animationType="none"
-        onRequestClose={() => setMenuOpen(false)}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityLabel={wt('header.closeMenu')}
-          onPress={() => setMenuOpen(false)}
-        />
-        <Menu
-          top={insets.top + MENU_TOP}
-          items={menu}
-          onPick={item => {
-            setMenuOpen(false);
-            item.onPress();
-          }}
-        />
-      </Modal>
     </View>
-  );
-};
-
-const Menu: React.FC<{
-  top: number;
-  items: MenuItem[];
-  onPick: (item: MenuItem) => void;
-}> = ({top, items, onPick}) => {
-  const {c, reduceMotion} = useRevampTheme();
-  const t = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(t, {
-      toValue: 1,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
-  }, []);
-  return (
-    <Animated.View
-      accessibilityRole="menu"
-      style={[
-        styles.menu,
-        shadows.card,
-        {
-          top,
-          backgroundColor: c.card,
-          borderColor: c.line,
-          opacity: t,
-          transform: [
-            {
-              translateY: t.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-6, 0],
-              }),
-            },
-            {
-              scale: t.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.92, 1],
-              }),
-            },
-          ],
-        },
-      ]}>
-      {items.map(item => (
-        <React.Fragment key={item.label}>
-          {item.separated ? (
-            <View style={[styles.menuSep, {backgroundColor: c.line}]} />
-          ) : null}
-          <Pressable
-            accessibilityRole="menuitem"
-            onPress={() => onPick(item)}
-            style={({pressed}) => [
-              styles.menuItem,
-              pressed && {backgroundColor: c.sand},
-            ]}>
-            {item.icon(c.ink)}
-            <ScaledText style={[styles.menuText, {color: c.ink}]}>
-              {item.label}
-            </ScaledText>
-          </Pressable>
-        </React.Fragment>
-      ))}
-    </Animated.View>
   );
 };
 
@@ -352,6 +273,9 @@ const SearchPanel: React.FC<{search: SearchState; onCancel: () => void}> = ({
   );
 };
 
+// The new-card dot's colour.
+const UNREAD_DOT = '#d2461f';
+
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
@@ -416,24 +340,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menu: {
+  unreadDot: {
     position: 'absolute',
-    right: 24,
-    width: 236,
-    padding: 6,
-    borderRadius: 16,
-    borderWidth: 1,
+    top: 8,
+    right: 9,
+    width: 11,
+    height: 11,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    backgroundColor: UNREAD_DOT,
   },
-  menuItem: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  menuText: {fontFamily: fonts.regular, fontSize: 15},
-  menuSep: {height: 1, marginVertical: 4, marginHorizontal: 8},
   search: {gap: 12, paddingTop: 8, paddingBottom: 6, paddingHorizontal: 24},
   searchRow: {flexDirection: 'row', alignItems: 'center', gap: 10},
   searchIcon: {position: 'absolute', left: 14, zIndex: 1},
