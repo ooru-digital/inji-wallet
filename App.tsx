@@ -18,6 +18,7 @@ import {
 } from './machines/app';
 import {DualMessageOverlay} from './components/DualMessageOverlay';
 import {useApp} from './screens/AppController';
+import {takeLanguageRestartPass} from './shared/languageRestartPass';
 import {Alert, AppState} from 'react-native';
 import {
   configureTelemetry,
@@ -38,6 +39,9 @@ import {
   roundedSvgMaskPath,
   useCopilotVerticalOffset,
 } from './shared/copilotMask';
+
+// Read the one-time pass a switch to or from Arabic leaves, before anything can delay it.
+takeLanguageRestartPass();
 
 const {RNSecureKeystoreModule} = NativeModules;
 // kludge: this is a bad practice but has been done temporarily to surface

@@ -1,4 +1,16 @@
 fileignoreconfig:
+  - filename: shared/languageRestartPass.ts
+    checksum: c9ddf64361ebf41f2891e9a299687173ca3a4c6852ac9e67ecaa73f77b379a35
+  - filename: shared/languageRestartPass.test.ts
+    checksum: 24ccb57d1a9e8a79bcbc9eb7ce0760bb675a187a233324d44c03a22cbc82ca29
+  - filename: screens/SplashScreen.tsx
+    checksum: a789c6a344a4158d9fefdb838500ca10f836e45beedf5c0d597863499df75776
+  - filename: ios/RNDeepLinkIntentModule.swift
+    checksum: 828143d7cc2374481a1897f372f1f0eda5562c9e6d08d8dc369f960c6f2d86d6
+  - filename: ios/RNDeepLinkIntentModule.m
+    checksum: fd1856ecdf8bbe94306840e21491f8dbd4c0b1578a25b679587cee731e5d8fd7
+  - filename: android/app/src/main/java/io/mosip/residentapp/RNDeepLinkIntentModule.java
+    checksum: c8520e7516e114ae129b4999dc3a12d6bd3045a4760afc23e050963f1e909d62
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -358,7 +370,7 @@ fileignoreconfig:
   - filename: ios/Inji.xcworkspace/xcshareddata/swiftpm/Package.resolved
     checksum: 456a51355219fbc50d7e679a10b5eabdcbe12f7d1d4e66e46f74133dc3c6d0ef
   - filename: App.tsx
-    checksum: d16d4a40b246abe25a5d2da7ec65163b5756fe8ba9390608a7fc7f8e721b2ed1
+    checksum: 710054379336d9b8efd178c0a7d30428035d11dffa16296df37e878ab8cfdf64
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
     checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java

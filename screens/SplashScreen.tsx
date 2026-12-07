@@ -1,10 +1,14 @@
 import {Dimensions, Image} from 'react-native';
 import {RootRouteProps} from '../routes';
-import React, {useEffect} from 'react';
+import React, {useContext, useEffect, useRef} from 'react';
 import {APPLICATION_THEME} from 'react-native-dotenv';
 import {Column} from '../components/ui';
 import {Theme} from '../components/ui/styleUtils';
 import {useAppLayout} from './AppLayoutController';
+import {GlobalContext} from '../shared/GlobalContext';
+import {AuthEvents} from '../machines/auth';
+import {BOTTOM_TAB_ROUTES} from '../routes/routesConstants';
+import {takeLanguageRestartPass} from '../shared/languageRestartPass';
 import CredIssuerWalletLogo from '../assets/images/png/CredIssuerWalletLogo.svg';
 
 const isPurpleTheme = APPLICATION_THEME?.toLowerCase() === 'purple';
@@ -15,14 +19,57 @@ const LOGO_WIDTH = Dimensions.get('screen').width * 0.6;
 
 export const SplashScreen: React.FC<RootRouteProps> = props => {
   const controller = useAppLayout();
+  const {appService} = useContext(GlobalContext);
+  const authService = appService.children.get('auth');
+
+  // Right after a switch to or from Arabic reloaded the app from Settings, the wallet was
+  // unlocked a moment ago: a one-time pass from that switch skips the lock screen and goes back
+  // to the language list. Taken once, as early as possible.
+  const restartPass = useRef<Promise<boolean>>();
+  if (!restartPass.current) {
+    restartPass.current = takeLanguageRestartPass();
+  }
+  const skippedLock = useRef(false);
+
+  // The timer below reads the latest state, not the one from when it was set.
+  const latest = useRef(controller);
+  latest.current = controller;
+
   useEffect(() => {
-    setTimeout(() => {
-      if (controller.isLanguagesetup) {
+    if (!controller.isUnAuthorized) {
+      return;
+    }
+    restartPass.current?.then(valid => {
+      if (valid && latest.current.isUnAuthorized) {
+        skippedLock.current = true;
+        authService?.send(AuthEvents.LOGIN());
+      }
+    });
+  }, [controller.isUnAuthorized]);
+
+  useEffect(() => {
+    if (controller.isAuthorized && skippedLock.current) {
+      props.navigation.reset({
+        index: 0,
+        routes: [
+          {name: 'Main', params: {screen: BOTTOM_TAB_ROUTES.settings}} as never,
+        ],
+      });
+    }
+  }, [controller.isAuthorized]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (skippedLock.current) {
+        return;
+      }
+      if (latest.current.isLanguagesetup) {
         props.navigation.navigate('Language');
-      } else if (controller.isUnAuthorized) {
+      } else if (latest.current.isUnAuthorized) {
         props.navigation.navigate('Welcome');
       }
     }, 3000);
+    return () => clearTimeout(timer);
   }, [controller.isAuthorized || controller.isLanguagesetup]);
   return (
     <Column
