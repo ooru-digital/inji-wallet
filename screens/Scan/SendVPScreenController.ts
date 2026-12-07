@@ -122,8 +122,24 @@ export function useSendVPScreen(props) {
   );
   const cardChosenOnHomeRequestId = cardChosenOnHome?.vcMetadata?.requestId;
 
+  // The card chosen on Home fits none of the request's items: nothing is picked for the
+  // holder, and the screen says so, rather than quietly sharing a different card.
+  const homeCardOutsideRequest =
+    !!cardChosenOnHomeRequestId &&
+    Object.keys(vcsMatchingAuthRequest ?? {}).length > 0 &&
+    !Object.values(vcsMatchingAuthRequest ?? {}).some(
+      vcs =>
+        Array.isArray(vcs) &&
+        vcs.some(
+          vc =>
+            VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+            cardChosenOnHomeRequestId,
+        ),
+    );
+
   // A request item starts with a card picked when the choice is clear: the card the holder
-  // chose on Home, if it fits that item, or else the only card that does.
+  // chose on Home, if it fits that item, or else the only card that does (unless the Home
+  // card fits nothing, see above).
   useEffect(() => {
     setInputDescriptorIdToSelectedVcKeys(previous => {
       let next = previous;
@@ -140,7 +156,8 @@ export function useSendVPScreen(props) {
               )
             : undefined;
           const preselected =
-            chosenOnHome ?? (vcs.length === 1 ? vcs[0] : undefined);
+            chosenOnHome ??
+            (vcs.length === 1 && !homeCardOutsideRequest ? vcs[0] : undefined);
           if (preselected) {
             next = {
               ...next,
@@ -155,7 +172,11 @@ export function useSendVPScreen(props) {
       );
       return next;
     });
-  }, [vcsMatchingAuthRequest, cardChosenOnHomeRequestId]);
+  }, [
+    vcsMatchingAuthRequest,
+    cardChosenOnHomeRequestId,
+    homeCardOutsideRequest,
+  ]);
 
   // Every request item the wallet has a card for needs one picked before sharing.
   const isSelectionComplete =
@@ -352,6 +373,7 @@ export function useSendVPScreen(props) {
     inputDescriptorIdToSelectedVcKeys,
     requestedCredentialGroups,
     isSelectionComplete,
+    homeCardOutsideRequest,
     isVerifyingIdentity: useSelector(
       openID4VPService,
       selectIsVerifyingIdentity,

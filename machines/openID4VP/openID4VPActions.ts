@@ -86,32 +86,12 @@ export const openID4VPActions = (model: any) => {
       },
     }),
 
-    compareAndStoreSelectedVC: model.assign({
-      selectedVCs: context => {
-        const matchingVcs = {};
-        Object.entries(context.vcsMatchingAuthRequest).map(
-          ([inputDescriptorId, vcs]) =>
-            (vcs as VC[]).map(vcData => {
-              if (
-                vcData.vcMetadata.requestId ===
-                context.miniViewSelectedVC.vcMetadata.requestId
-              ) {
-                matchingVcs[inputDescriptorId] = [vcData];
-              }
-            }),
-        );
-        return matchingVcs;
-      },
-    }),
-
     setMiniViewShareSelectedVC: model.assign({
       miniViewSelectedVC: (_, event) => event.selectedVC,
     }),
 
     setIsShareWithSelfie: model.assign({
-      isShareWithSelfie: (_, event) =>
-        event.flowType ===
-        VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE_OPENID4VP,
+      isShareWithSelfie: (_, event) => !!event.shareWithSelfie,
     }),
 
     setIsOVPViaDeepLink: model.assign({

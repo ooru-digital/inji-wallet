@@ -1210,6 +1210,7 @@
     "required": "Kailangan",
     "requiredPickOne": "Kailangan · pumili ng isa",
     "pickOneHint": "Tumutugma ang mga card na ito sa kanilang kahilingan. Piliin ang gusto mong gamitin.",
+    "homeCardOutsideRequest": "Hindi hinihingi ng kahilingang ito ang card na pinili mo. Pumili ng card sa ibaba para magpatuloy.",
     "requestedCard": "Hinihinging card",
     "shares": "Ibinabahagi:",
     "sharesPickedDetails": "Ang mga detalyeng pipiliin mo sa ibaba",

@@ -437,6 +437,7 @@ export const scanMachine =
               on: {
                 CANCEL: {
                   actions: [
+                    'resetIsOVPViaDeepLink',
                     'resetOpenID4VPFlowType',
                     'resetFlowType',
                     'resetSelectedVc',
@@ -452,6 +453,7 @@ export const scanMachine =
                 },
                 CANCEL: {
                   actions: [
+                    'resetIsOVPViaDeepLink',
                     'resetOpenID4VPFlowType',
                     'resetFlowType',
                     'resetSelectedVc',
@@ -460,6 +462,7 @@ export const scanMachine =
                 },
                 RETRY: {
                   actions: [
+                    'resetIsOVPViaDeepLink',
                     'resetOpenID4VPFlowType',
                     'resetFlowType',
                     'resetSelectedVc',

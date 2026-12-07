@@ -253,11 +253,7 @@ export const openID4VPMachine = model.createMachine(
             target: 'noMatchingVCs',
           },
           {
-            cond: 'isSimpleOpenID4VPShare',
             target: 'selectingVCs',
-          },
-          {
-            target: 'setSelectedVC',
           },
         ],
       },
@@ -271,45 +267,6 @@ export const openID4VPMachine = model.createMachine(
         always: [{target: 'authFlowFailed'}],
       },
 
-      setSelectedVC: {
-        entry: send('SET_SELECTED_VC'),
-        on: {
-          SET_SELECTED_VC: [
-            {
-              actions: 'compareAndStoreSelectedVC',
-              target: 'checkIfMatchingVCsHasSelectedVC',
-            },
-          ],
-        },
-      },
-      checkIfMatchingVCsHasSelectedVC: {
-        entry: send('CHECK_SELECTED_VC'),
-        on: {
-          CHECK_SELECTED_VC: [
-            {
-              cond: 'isSelectedVCMatchingRequest',
-              target: 'getConsentForVPSharing',
-            },
-            {
-              cond: 'isAuthorizationFlow',
-              actions: [
-                model.assign({
-                  error: () => 'credential mismatch detected',
-                }),
-              ],
-              target: '#OpenID4VP.authFlowFailed',
-            },
-            {
-              actions: [
-                model.assign({
-                  error: () => 'credential mismatch detected',
-                }),
-              ],
-              target: 'showError',
-            },
-          ],
-        },
-      },
       selectingVCs: {
         // TODO: On entering this state, an event can be sent to parent stating VCs matching done and ready for selection
         on: {
