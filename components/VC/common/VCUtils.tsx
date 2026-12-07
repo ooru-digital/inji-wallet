@@ -354,7 +354,8 @@ const MIN_BASE64_IMAGE_LENGTH = 100;
 export function isImageValue(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
-  if (/^data:image\//i.test(trimmed)) return true;
+  // A data: URI counts only with image data after the comma.
+  if (/^data:image\/[^,]*,\s*\S+/i.test(trimmed)) return true;
   if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
   // Base64 may come wrapped over several lines.
   const compact = trimmed.replace(/\s+/g, '');
