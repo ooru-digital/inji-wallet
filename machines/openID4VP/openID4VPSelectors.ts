@@ -4,6 +4,7 @@ import {VCMetadata} from '../../shared/VCMetadata';
 import {
   getFaceAttribute,
   getMosipLogo,
+  photoOrUndefined,
 } from '../../components/VC/common/VCUtils';
 import {
   Credential,
@@ -94,8 +95,10 @@ export function selectVerifiableCredentialsData(state: State) {
       // CredIssuer's, and it then accepted any live face.
       face:
         getFaceAttribute(vcData?.verifiableCredential, vcData?.format) ??
-        vcData?.verifiableCredential?.credential?.credentialSubject?.face ??
-        vcData?.credential?.biometrics?.face,
+        photoOrUndefined(
+          vcData?.verifiableCredential?.credential?.credentialSubject?.face,
+        ) ??
+        (photoOrUndefined(vcData?.credential?.biometrics?.face) as string),
       wellKnown: vcData?.verifiableCredential?.wellKnown,
       credentialTypes: vcData?.verifiableCredential?.credentialTypes,
     });
