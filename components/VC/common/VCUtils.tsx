@@ -365,6 +365,11 @@ export function isImageValue(value: unknown): value is string {
   );
 }
 
+/** The value if it is an actual photo (see isImageValue), otherwise undefined. */
+export function photoOrUndefined(value: unknown): string | undefined {
+  return isImageValue(value) ? value : undefined;
+}
+
 export function getFaceField(obj: any): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 

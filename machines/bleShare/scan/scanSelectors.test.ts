@@ -161,7 +161,7 @@ describe('scanSelectors', () => {
           UIN: '123456789',
         },
         biometrics: {
-          face: '/9j/4AAQSkZJRgABAQBBBB...',
+          face: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQBBBB',
         },
         issuer: 'did:web:example.com',
         issuanceDate: '2023-01-01T00:00:00Z',
@@ -182,7 +182,9 @@ describe('scanSelectors', () => {
 
       expect(result).toBeDefined();
       expect(Array.isArray(result)).toBe(true);
-      expect(result[0].face).toBe('/9j/4AAQSkZJRgABAQBBBB...');
+      expect(result[0].face).toBe(
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQBBBB',
+      );
     });
 
     it('should handle credential without face data', () => {
