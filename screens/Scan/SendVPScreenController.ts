@@ -27,6 +27,7 @@ import {
   selectIsOVPViaDeeplink,
   selectIsSelectingVcs,
   selectIsShareWithSelfie,
+  selectMiniViewSelectedVC,
   selectIsSharingVP,
   selectIsShowLoadingScreen,
   selectIsVerifyingIdentity,
@@ -117,7 +118,7 @@ export function useSendVPScreen(props) {
   // The card whose Share button on Home opened the scanner, if the share started there.
   const cardChosenOnHome = useSelector(
     openID4VPService,
-    state => state.context.miniViewSelectedVC,
+    selectMiniViewSelectedVC,
   );
   const cardChosenOnHomeRequestId = cardChosenOnHome?.vcMetadata?.requestId;
 
