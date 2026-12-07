@@ -1,10 +1,14 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {I18nManager, Pressable, ScrollView, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import i18next, {i18n} from 'i18next';
 import RNRestart from 'react-native-restart';
 import {SUPPORTED_LANGUAGES} from '../i18n';
 import {setItem} from '../machines/store';
+import {
+  consumeReopenLanguageList,
+  grantLanguageRestartPass,
+} from '../shared/languageRestartPass';
 import {
   ChoiceList,
   ChoiceRow,
@@ -22,6 +26,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = props => {
   const {t} = useTranslation('SettingScreen');
   const {c} = useRevampTheme();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Back from the reload a switch to or from Arabic needs: show the list again, in the new
+  // language, where the holder left it.
+  useEffect(() => {
+    if (consumeReopenLanguageList()) {
+      setIsOpen(true);
+    }
+  }, []);
 
   return (
     <>
@@ -45,7 +57,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = props => {
                   selected={i18n.language === value}
                   onPress={() => {
                     setIsOpen(false);
-                    changeLanguage(i18n, value);
+                    changeLanguage(i18n, value, {fromUnlockedWallet: true});
                   }}
                 />
               ))}
@@ -60,7 +72,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = props => {
   );
 };
 
-export const changeLanguage = async (i18n: i18n, language: string) => {
+export const changeLanguage = async (
+  i18n: i18n,
+  language: string,
+  options: {fromUnlockedWallet?: boolean} = {},
+) => {
   if (language !== i18n.language) {
     await i18n.changeLanguage(language).then(async () => {
       await setItem('language', i18n.language, '');
@@ -68,6 +84,11 @@ export const changeLanguage = async (i18n: i18n, language: string) => {
       if (isRTL !== I18nManager.isRTL) {
         try {
           I18nManager.forceRTL(isRTL);
+          // From Settings the wallet is unlocked; let the reloaded app skip the lock screen
+          // once and come back here. Onboarding has no lock to skip, so it sets no pass.
+          if (options.fromUnlockedWallet) {
+            grantLanguageRestartPass();
+          }
           setTimeout(() => {
             RNRestart.Restart();
           }, 150);

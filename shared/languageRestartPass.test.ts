@@ -1,0 +1,53 @@
+describe('languageRestartPass', () => {
+  const load = (takeResult: unknown) => {
+    jest.resetModules();
+    const native = {
+      setLanguageRestartPass: jest.fn(),
+      takeLanguageRestartPass: jest.fn(() => Promise.resolve(takeResult)),
+    };
+    jest.doMock('react-native', () => ({
+      NativeModules: {DeepLinkIntent: native},
+    }));
+    return {native, pass: require('./languageRestartPass')};
+  };
+
+  it('sets the pass in native memory before the reload', () => {
+    const {native, pass} = load(false);
+    pass.grantLanguageRestartPass();
+    expect(native.setLanguageRestartPass).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the native pass only once and keeps the answer', async () => {
+    const {native, pass} = load(true);
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(true);
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(true);
+    expect(native.takeLanguageRestartPass).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the language list once after a valid pass', async () => {
+    const {pass} = load(true);
+    await pass.takeLanguageRestartPass();
+    expect(pass.consumeReopenLanguageList()).toBe(true);
+    expect(pass.consumeReopenLanguageList()).toBe(false);
+  });
+
+  it('keeps the lock when there is no pass', async () => {
+    const {pass} = load(false);
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(false);
+    expect(pass.consumeReopenLanguageList()).toBe(false);
+  });
+
+  it('keeps the lock when the native module fails', async () => {
+    jest.resetModules();
+    jest.doMock('react-native', () => ({
+      NativeModules: {
+        DeepLinkIntent: {
+          takeLanguageRestartPass: () => Promise.reject(new Error('boom')),
+        },
+      },
+    }));
+    const pass = require('./languageRestartPass');
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(false);
+  });
+});
