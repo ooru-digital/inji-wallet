@@ -209,6 +209,60 @@ const LockScreen: React.FC<{onUnlock: () => void}> = ({onUnlock}) => {
   );
 };
 
+/**
+ * Shown at start-up on a phone without a hardware-backed keystore (most often an emulator, or an
+ * uncertified or modified phone). The wallet can't protect its cards there, so it stops and says
+ * why, rather than staying on a blank screen.
+ */
+export const UnsupportedDeviceScreen: React.FC = () => {
+  const {t} = useTranslation('WelcomeScreen');
+  const settingsT = useTranslation('SettingScreen').t;
+  const {c} = useRevampTheme();
+  return (
+    <Modal
+      visible
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={() => BackHandler.exitApp()}>
+      <View
+        testID="unsupportedDevice"
+        style={[
+          styles.screen,
+          styles.centred,
+          {
+            backgroundColor: c.canvas,
+            paddingTop: initialWindowMetrics?.insets.top ?? 0,
+          },
+        ]}>
+        <CredIssuerMark width={72} height={72} />
+        <View style={styles.unsupportedText}>
+          <ScaledText
+            accessibilityRole="header"
+            style={[styles.prompt, {color: c.ink}]}>
+            {t('unsupportedDeviceTitle')}
+          </ScaledText>
+          <ScaledText style={[styles.message, {color: c.inkMuted}]}>
+            {t('unsupportedDeviceMessage')}
+          </ScaledText>
+        </View>
+        {/* Only Android phones get here (iOS always has the Secure Enclave), and only Android
+            lets an app close itself. */}
+        {isAndroid() && (
+          <Pressable
+            testID="unsupportedDeviceCloseApp"
+            accessibilityRole="button"
+            onPress={() => BackHandler.exitApp()}
+            style={[styles.button, {backgroundColor: c.primary}]}>
+            <ScaledText style={[styles.buttonText, {color: c.onPrimary}]}>
+              {settingsT('closeApp')}
+            </ScaledText>
+          </Pressable>
+        )}
+      </View>
+    </Modal>
+  );
+};
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -225,6 +279,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: {fontFamily: fonts.regular, fontSize: 14, textAlign: 'center'},
+  unsupportedText: {alignSelf: 'stretch', gap: 12},
+  message: {
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   button: {
     alignSelf: 'stretch',
     height: 52,

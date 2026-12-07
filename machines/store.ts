@@ -114,8 +114,10 @@ export const storeMachine =
             onDone: [
               {
                 cond: 'hasData',
+                // Without a hardware-backed keystore the wallet can't protect its storage key,
+                // and this fork has no software fallback (getEncryptionKey never finds one).
                 target: !isHardwareKeystoreExists
-                  ? 'gettingEncryptionKey'
+                  ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
               },
               {
@@ -129,8 +131,10 @@ export const storeMachine =
             src: 'clearKeys',
             onDone: [
               {
+                // Without a hardware-backed keystore the wallet can't protect its storage key,
+                // and this fork has no software fallback (getEncryptionKey never finds one).
                 target: !isHardwareKeystoreExists
-                  ? 'gettingEncryptionKey'
+                  ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
               },
             ],
@@ -203,10 +207,21 @@ export const storeMachine =
               },
             ],
 
-            ERROR: {
-              actions: log('Generating encryption key failed'),
-            },
+            ERROR: [
+              {
+                cond: () => !isHardwareKeystoreExists,
+                target: 'unsupportedDevice',
+              },
+              {
+                actions: log('Generating encryption key failed'),
+              },
+            ],
           },
+        },
+        // Stops here and tells the app, which shows why it can't run on this phone instead of a
+        // blank screen.
+        unsupportedDevice: {
+          entry: sendParent('UNSUPPORTED_DEVICE'),
         },
         resettingStorage: {
           invoke: {
