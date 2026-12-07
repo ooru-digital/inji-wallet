@@ -7,12 +7,18 @@ name: Scan with the camera off
     env:
       CAMERA: deny
 - tapOn: "Scan to Add or Share"
-# The camera isn't granted, so Android asks first.
-- runFlow:
-    when:
+# The camera isn't granted, so Android asks. The wallet asks again as long as Android lets it
+# (after one "Don't allow"), and only shows "Camera access is off" once Android won't ask any
+# more, so deny each prompt until it stops coming.
+- repeat:
+    while:
       visible: "Don.t allow"
+    times: 3
     commands:
       - tapOn: "Don.t allow"
+      - extendedWaitUntil:
+          visible: "Don.t allow|Camera access is off"
+          timeout: 10000
 - extendedWaitUntil:
     visible: "Camera access is off"
     timeout: 15000
