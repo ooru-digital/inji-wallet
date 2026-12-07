@@ -347,16 +347,26 @@ export function getSharedFieldLabels(
 const MIN_BASE64_IMAGE_LENGTH = 100;
 
 /**
- * Whether a photo field's value is an actual image: a data: URI for an image, a web address, or
- * long enough base64. An empty string or a placeholder is not, so a card without a real photo
- * doesn't send the holder to the selfie step.
+ * Whether a photo field's value is an actual image: a data: URI with image data, a web address,
+ * or long enough base64. An empty string or a placeholder is not, so a card without a real photo
+ * doesn't send the holder to the selfie step. This only rules out values that can't be a photo;
+ * anything that might be one still counts, so a real photo never skips the selfie.
  */
 export function isImageValue(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
-  // A data: URI counts only with image data after the comma.
-  if (/^data:image\/[^,]*,\s*\S+/i.test(trimmed)) return true;
-  if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+  const dataUri = /^data:([^,]*),([\s\S]*)$/i.exec(trimmed);
+  if (dataUri) {
+    const payload = dataUri[2].replace(/\s+/g, '');
+    // An image type needs some data after the comma. A generic or missing type (for example
+    // application/octet-stream, which toDecodableImageBase64 reads by its bytes) needs as much
+    // data as bare base64 does.
+    return /^image\//i.test(dataUri[1].trim())
+      ? payload.length > 0
+      : payload.length >= MIN_BASE64_IMAGE_LENGTH;
+  }
+  // Any web address, spaces included (https://host/photos/Jane Doe.jpg).
+  if (/^https?:\/\/./i.test(trimmed)) return true;
   // Base64 may come wrapped over several lines.
   const compact = trimmed.replace(/\s+/g, '');
   return (
