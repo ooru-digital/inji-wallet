@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import React
 
 @objc(DeepLinkIntent)
@@ -24,12 +25,18 @@ class RNDeepLinkIntentModule: NSObject, RCTBridgeModule {
   // It lives only in this process's memory, so a real restart or a killed app never has it, and
   // it is only good for a few seconds.
   private static let languageRestartPassMaxAge: TimeInterval = 15
-  private static var languageRestartPassSetAt: TimeInterval?
+  private static var languageRestartPassSetAt: UInt64?
+
+  // Nanoseconds on a clock that keeps running while the phone sleeps (systemUptime doesn't), so
+  // a pass set before the phone slept is too old when it wakes.
+  private static func now() -> UInt64 {
+    return clock_gettime_nsec_np(CLOCK_MONOTONIC)
+  }
   private static let languageRestartPassLock = NSLock()
 
   @objc func setLanguageRestartPass() {
     RNDeepLinkIntentModule.languageRestartPassLock.lock()
-    RNDeepLinkIntentModule.languageRestartPassSetAt = ProcessInfo.processInfo.systemUptime
+    RNDeepLinkIntentModule.languageRestartPassSetAt = RNDeepLinkIntentModule.now()
     RNDeepLinkIntentModule.languageRestartPassLock.unlock()
   }
 
@@ -42,8 +49,13 @@ class RNDeepLinkIntentModule: NSObject, RCTBridgeModule {
       resolve(false)
       return
     }
-    let age = ProcessInfo.processInfo.systemUptime - setAt
-    resolve(age >= 0 && age <= RNDeepLinkIntentModule.languageRestartPassMaxAge)
+    let now = RNDeepLinkIntentModule.now()
+    guard now >= setAt else {
+      resolve(false)
+      return
+    }
+    let age = TimeInterval(now - setAt) / 1_000_000_000
+    resolve(age <= RNDeepLinkIntentModule.languageRestartPassMaxAge)
   }
 
   @objc static func requiresMainQueueSetup() -> Bool {

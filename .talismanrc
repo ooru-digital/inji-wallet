@@ -6,7 +6,7 @@ fileignoreconfig:
   - filename: screens/SplashScreen.tsx
     checksum: a789c6a344a4158d9fefdb838500ca10f836e45beedf5c0d597863499df75776
   - filename: ios/RNDeepLinkIntentModule.swift
-    checksum: 828143d7cc2374481a1897f372f1f0eda5562c9e6d08d8dc369f960c6f2d86d6
+    checksum: 9e7d6e2c4d4fbd748452c0f0984b818e26bf2abfc76a71aa414cfa4b9d90be1c
   - filename: ios/RNDeepLinkIntentModule.m
     checksum: fd1856ecdf8bbe94306840e21491f8dbd4c0b1578a25b679587cee731e5d8fd7
   - filename: android/app/src/main/java/io/mosip/residentapp/RNDeepLinkIntentModule.java
