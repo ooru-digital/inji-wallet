@@ -7,6 +7,7 @@ import {PinInput} from '../components/PinInput';
 import {PasscodeRouteProps} from '../routes';
 import {usePasscodeScreen} from './PasscodeScreenController';
 import {hashData} from '../shared/commonUtil';
+import {isWeakPasscode} from '../shared/passcodeStrength';
 import {argon2iConfig} from '../shared/constants';
 import {
   getEndEventData,
@@ -70,6 +71,11 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
   }, []);
 
   const setPasscode = async (passcode: string) => {
+    if (isWeakPasscode(passcode)) {
+      controller.setError(t('weakPasscode'));
+      setAttempt(a => a + 1);
+      return;
+    }
     const data = await hashData(passcode, controller.storedSalt, argon2iConfig);
     controller.setError('');
     controller.setPasscode(data);
@@ -113,6 +119,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
           key="choose"
           testID="setPasscodePin"
           length={MAX_PIN}
+          clearKey={attempt}
           onDone={setPasscode}
           autosubmit={true}
         />

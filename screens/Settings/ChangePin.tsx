@@ -3,6 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useSelector} from '@xstate/react';
 import {MAX_PIN} from '../../components/PasscodeVerify';
+import {isWeakPasscode} from '../../shared/passcodeStrength';
 import {PinInput} from '../../components/PinInput';
 import {
   FieldError,
@@ -70,6 +71,10 @@ export const ChangePin: React.FC<{
   };
 
   const onEntered = async (value: string) => {
+    if (step === 'new' && isWeakPasscode(value)) {
+      goTo('new', t('weakPin'));
+      return;
+    }
     let hashed: string;
     try {
       hashed = await hashData(value, salt, argon2iConfig);
