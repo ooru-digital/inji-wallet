@@ -14,17 +14,10 @@ import {parseJSON, VCShareFlowType} from '../../shared/Utils';
 import {ActivityLogEvents} from '../activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
 import {
-  DisclosuresByRequest,
   MatchingVcsResult,
-  MatchingVCsResultForDcql,
   MatchingVCsResultForPresentationExchangeRequest,
-  VCInfo,
-  VcWithMatchedClaims,
 } from '../../shared/openID4VP/openid4vp.types';
 import OpenID4VP from '../../shared/openID4VP/OpenID4VP';
-import {isDcqlFlow} from '../../shared/openID4VP/OpenID4VPHelper';
-import {toDcqlDisclosuresByRequest} from '../../shared/openID4VP/vpDisclosures';
-import {getVcKey} from '../../shared/VCMetadata';
 
 // TODO - get this presentation definition list which are alias for scope param
 // from the verifier end point after the endpoint is created and exposed.
@@ -102,7 +95,9 @@ export const openID4VPActions = (model: any) => {
     }),
 
     setIsShareWithSelfie: model.assign({
-      isShareWithSelfie: (_, event) => !!event.shareWithSelfie,
+      // Every share now starts on the Share Request screen, which asks for the selfie
+      // itself (VERIFY_AND_ACCEPT_REQUEST) when a selected card has a photo.
+      isShareWithSelfie: () => false,
     }),
 
     setIsOVPViaDeepLink: model.assign({

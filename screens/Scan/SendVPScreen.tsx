@@ -260,9 +260,6 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
   const selectedVCs = controller.getSelectedVCs();
   const selectedCount = Object.values(selectedVCs).flat().length;
   const selectedHasImage = controller.checkIfAnyVCHasImage(selectedVCs);
-  // A selected card with a photo is shared after a face check, and so is any share the holder
-  // started with "Share with selfie" on Home, whatever card is selected.
-  const asksForSelfie = selectedHasImage || controller.isShareWithSelfie;
   const selectionSummary = t('sharingIds', {
     ids: t('idsCount', {count: selectedCount}),
   });
@@ -301,7 +298,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
 
   const shareTitle = controller.isAuthorizationFlow
     ? t('consentShare')
-    : asksForSelfie
+    : selectedHasImage
     ? t('SendVcScreen:acceptRequestAndVerify')
     : t('SendVcScreen:acceptRequest');
 
@@ -313,7 +310,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
 
   // The holder's face is verified first when a selected card has a photo, or Home asked for it.
   const onShare = () =>
-    asksForSelfie
+    selectedHasImage
       ? controller.VERIFY_AND_ACCEPT_REQUEST(selectedDisclosuresByVc)
       : controller.ACCEPT_REQUEST(selectedDisclosuresByVc);
 
@@ -488,7 +485,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                 },
               )}
 
-              {asksForSelfie && (
+              {selectedHasImage && (
                 <View style={styles.selfieNote}>
                   <Icon
                     name="camera-outline"
@@ -513,7 +510,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                 testID={
                   controller.isAuthorizationFlow
                     ? 'consent-share-button'
-                    : asksForSelfie
+                    : selectedHasImage
                     ? 'accept-request-and-verify-button'
                     : 'accept-request-button'
                 }
@@ -526,7 +523,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                   !controller.isSelectionComplete && styles.shareButtonDisabled,
                   pressed && styles.pressed,
                 ]}>
-                {asksForSelfie && (
+                {selectedHasImage && (
                   <Icon
                     name="face-recognition"
                     type="material-community"
