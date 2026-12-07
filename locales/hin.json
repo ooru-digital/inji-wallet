@@ -1391,8 +1391,8 @@
     "help": "?"
   },
   "WelcomeScreen": {
-    "unsupportedDeviceTitle": "यह फ़ोन आपके कार्ड सुरक्षित नहीं रख सकता",
-    "unsupportedDeviceMessage": "CredIssuer वॉलेट फ़ोन के सुरक्षित हार्डवेयर से आपके कार्ड की सुरक्षा करता है, और इस फ़ोन में वह नहीं है। कृपया वॉलेट किसी दूसरे फ़ोन पर इस्तेमाल करें।",
+    "unsupportedDeviceTitle": "यह फ़ोन समर्थित नहीं है",
+    "unsupportedDeviceMessage": "CredIssuer वॉलेट इस फ़ोन पर नहीं चल सकता। कृपया इसे किसी दूसरे फ़ोन पर इस्तेमाल करें।",
     "title": "ओपन सोर्स आइडेंटिटी सॉल्यूशन",
     "unlockApplication": "एप्लिकेशन अनलॉक करें",
     "failedToReadKeys": "कुंजियाँ पढ़ने में विफल",

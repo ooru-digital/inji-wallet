@@ -1388,8 +1388,8 @@
     "help": "?"
   },
   "WelcomeScreen": {
-    "unsupportedDeviceTitle": "Hindi kayang panatilihing ligtas ng teleponong ito ang iyong mga card",
-    "unsupportedDeviceMessage": "Pinoprotektahan ng CredIssuer Wallet ang iyong mga card gamit ang secure hardware ng telepono, at wala nito ang teleponong ito. Pakigamit ang wallet sa ibang telepono.",
+    "unsupportedDeviceTitle": "Hindi suportado ang teleponong ito",
+    "unsupportedDeviceMessage": "Hindi gumagana ang CredIssuer Wallet sa teleponong ito. Pakigamit ito sa ibang telepono.",
     "title": "Open Source Identity Solution",
     "unlockApplication": "I-unlock ang Application",
     "failedToReadKeys": "Nabigong basahin ang mga susi",

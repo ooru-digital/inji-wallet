@@ -14,10 +14,8 @@ import {
   selectIsDecryptError,
   selectIsKeyInvalidateError,
   selectIsDeepLinkDetected,
-  selectIsReadError,
   selectIsReady,
 } from './machines/app';
-import {DualMessageOverlay} from './components/DualMessageOverlay';
 import {useApp} from './screens/AppController';
 import {Alert, AppState} from 'react-native';
 import {
@@ -108,7 +106,6 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
   hasFontsLoaded,
 }) => {
   const {appService} = useContext(GlobalContext);
-  const isReadError = useSelector(appService, selectIsReadError);
   const isKeyInvalidateError = useSelector(
     appService,
     selectIsKeyInvalidateError,
@@ -153,16 +150,6 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
         buttonText={t('common:ok')}
         minHeight={'auto'}
       />
-
-      {isReadError ? (
-        <DualMessageOverlay
-          isVisible={isReadError}
-          title={t('failedToReadKeys')}
-          message={t('retryRead')}
-          onTryAgain={controller.TRY_AGAIN}
-          onIgnore={controller.IGNORE}
-        />
-      ) : null}
     </>
   );
 };

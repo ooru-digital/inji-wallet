@@ -45,7 +45,6 @@ const model = createModel(
   {
     info: {} as AppInfo,
     serviceRefs: {} as AppServices,
-    isReadError: false,
     isDecryptError: false,
     isKeyInvalidateError: false,
     isBiometricCancelled: false,
@@ -138,15 +137,11 @@ export const appMachine = model.createMachine(
             on: {
               READY: {
                 actions: [
-                  'unsetIsReadError',
                   'unsetIsDecryptError',
                   'resetKeyInvalidateError',
                   'unsetBiometricCancelled',
                 ],
                 target: 'checkKeyPairs',
-              },
-              ERROR: {
-                actions: ['setIsReadError', 'updateKeyInvalidateError'],
               },
             },
           },
@@ -327,9 +322,6 @@ export const appMachine = model.createMachine(
           send({...event, type: `APP_${event.type}`}, {to: serviceRef}),
         ),
       ),
-      setIsReadError: assign({
-        isReadError: true,
-      }),
       setUnsupportedDevice: assign({
         isUnsupportedDevice: true,
       }),
@@ -347,9 +339,6 @@ export const appMachine = model.createMachine(
       }),
       unsetIsDecryptError: assign({
         isDecryptError: false,
-      }),
-      unsetIsReadError: assign({
-        isReadError: false,
       }),
 
       updateKeyInvalidateError: model.assign({
@@ -608,10 +597,6 @@ export function selectIsBiometricCancelled(state: State) {
 
 export function selectIsUnsupportedDevice(state: State) {
   return state.context.isUnsupportedDevice;
-}
-
-export function selectIsReadError(state: State) {
-  return state.context.isReadError;
 }
 
 export function selectIsDecryptError(state: State) {

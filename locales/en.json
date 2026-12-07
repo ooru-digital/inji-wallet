@@ -1559,8 +1559,8 @@
     "help": "?"
   },
   "WelcomeScreen": {
-    "unsupportedDeviceTitle": "This phone can't keep your cards safe",
-    "unsupportedDeviceMessage": "CredIssuer Wallet protects your cards with the phone's secure hardware, and this phone doesn't have it. Please use the wallet on another phone.",
+    "unsupportedDeviceTitle": "This phone isn't supported",
+    "unsupportedDeviceMessage": "CredIssuer Wallet can't run on this phone. Please use it on another phone.",
     "title": "Open Source Identity Solution",
     "unlockApplication": "Unlock Application",
     "failedToReadKeys": "Failed to read keys",

@@ -56,8 +56,6 @@ const model = createModel(
     events: {
       KEY_RECEIVED: (key: string) => ({key}),
       READY: () => ({}),
-      TRY_AGAIN: () => ({}),
-      IGNORE: () => ({}),
       GET: (key: string) => ({key}),
       GET_VCS_DATA: (key: string) => ({key}),
       EXPORT: () => ({}),
@@ -115,7 +113,7 @@ export const storeMachine =
               {
                 cond: 'hasData',
                 // Without a hardware-backed keystore the wallet can't protect its storage key,
-                // and this fork has no software fallback (getEncryptionKey never finds one).
+                // and this fork has no software fallback (there is no software key to fall back to).
                 target: !isHardwareKeystoreExists
                   ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
@@ -132,7 +130,7 @@ export const storeMachine =
             onDone: [
               {
                 // Without a hardware-backed keystore the wallet can't protect its storage key,
-                // and this fork has no software fallback (getEncryptionKey never finds one).
+                // and this fork has no software fallback (there is no software key to fall back to).
                 target: !isHardwareKeystoreExists
                   ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
@@ -153,44 +151,6 @@ export const storeMachine =
             },
           },
         },
-        gettingEncryptionKey: {
-          invoke: {
-            src: 'getEncryptionKey',
-          },
-          on: {
-            KEY_RECEIVED: {
-              actions: ['setEncryptionKey'],
-              target: 'ready',
-            },
-            ERROR: {
-              target: 'checkStorageInitialisation',
-            },
-          },
-        },
-        checkStorageInitialisation: {
-          invoke: {
-            src: 'checkStorageInitialisedOrNot',
-          },
-          on: {
-            ERROR: {
-              target: 'failedReadingKey',
-              actions: sendParent('ERROR'),
-            },
-            READY: {
-              target: 'generatingEncryptionKey',
-            },
-          },
-        },
-        failedReadingKey: {
-          on: {
-            TRY_AGAIN: {
-              target: 'gettingEncryptionKey',
-            },
-            IGNORE: {
-              target: 'generatingEncryptionKey',
-            },
-          },
-        },
         generatingEncryptionKey: {
           invoke: {
             src: 'generateEncryptionKey',
@@ -207,21 +167,30 @@ export const storeMachine =
               },
             ],
 
-            ERROR: [
-              {
-                cond: () => !isHardwareKeystoreExists,
-                target: 'unsupportedDevice',
-              },
-              {
-                actions: log('Generating encryption key failed'),
-              },
-            ],
+            ERROR: {
+              actions: log('Generating encryption key failed'),
+            },
           },
         },
         // Stops here and tells the app, which shows why it can't run on this phone instead of a
         // blank screen.
         unsupportedDevice: {
-          entry: sendParent('UNSUPPORTED_DEVICE'),
+          entry: [
+            // Logged and reported, so a phone turned away here can still be diagnosed.
+            () => {
+              console.error(
+                'Storage not opened: this phone has no hardware-backed keystore',
+              );
+              sendErrorEvent(
+                getErrorEventData(
+                  TelemetryConstants.FlowType.appLogin,
+                  '',
+                  'Unsupported device: no hardware-backed keystore',
+                ),
+              );
+            },
+            sendParent('UNSUPPORTED_DEVICE'),
+          ],
         },
         resettingStorage: {
           invoke: {
@@ -511,21 +480,6 @@ export const storeMachine =
           }
         },
 
-        checkStorageInitialisedOrNot: () => async callback => {
-          const isDirectoryExist = await isVCStorageInitialised();
-          if (!isDirectoryExist) {
-            callback(model.events.READY());
-          } else {
-            callback(
-              model.events.ERROR(
-                new Error(
-                  'vc directory exists and decryption key is not available',
-                ),
-              ),
-            );
-          }
-        },
-
         store: context => (callback, onReceive: Receiver<ForwardedEvent>) => {
           onReceive(async event => {
             try {
@@ -661,35 +615,8 @@ export const storeMachine =
             }
           });
         },
-        getEncryptionKey: () => async callback => {
-          const existingCredentials = '';
-          if (existingCredentials) {
-            console.log('Credentials successfully loaded for user');
-            callback(model.events.KEY_RECEIVED(existingCredentials.password));
-          } else {
-            sendErrorEvent(
-              getErrorEventData(
-                TelemetryConstants.FlowType.fetchData,
-                '',
-                'Could not get keychain credentials',
-              ),
-            );
-            console.error('Credentials failed to load for user');
-            callback(
-              model.events.ERROR(
-                new Error('Could not get keychain credentials.'),
-              ),
-            );
-          }
-        },
         generateEncryptionKey: () => async callback => {
-          if (!isHardwareKeystoreExists) {
-            callback(
-              model.events.ERROR(
-                new Error('Could not generate keychain credentials.'),
-              ),
-            );
-          } else {
+          {
             const isBiometricsEnabled =
               await RNSecureKeystoreModule.hasBiometricsEnabled();
             await RNSecureKeystoreModule.generateKey(
