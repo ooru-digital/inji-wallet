@@ -1,6 +1,13 @@
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {BackHandler, Modal, Pressable, StyleSheet, View} from 'react-native';
+import {
+  BackHandler,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {initialWindowMetrics} from 'react-native-safe-area-context';
 import {useSelector} from '@xstate/react';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -224,14 +231,17 @@ export const UnsupportedDeviceScreen: React.FC = () => {
       animationType="none"
       statusBarTranslucent
       onRequestClose={() => BackHandler.exitApp()}>
-      <View
+      {/* Scrolls, so the title and Close app stay reachable on a small phone at a large text
+          size. */}
+      <ScrollView
         testID="unsupportedDevice"
-        style={[
+        style={{backgroundColor: c.canvas}}
+        contentContainerStyle={[
           styles.screen,
-          styles.centred,
+          styles.unsupportedContent,
           {
-            backgroundColor: c.canvas,
-            paddingTop: initialWindowMetrics?.insets.top ?? 0,
+            paddingTop: (initialWindowMetrics?.insets.top ?? 0) + 24,
+            paddingBottom: (initialWindowMetrics?.insets.bottom ?? 0) + 24,
           },
         ]}>
         <CredIssuerMark width={72} height={72} />
@@ -258,7 +268,7 @@ export const UnsupportedDeviceScreen: React.FC = () => {
             </ScaledText>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
     </Modal>
   );
 };
@@ -280,6 +290,7 @@ const styles = StyleSheet.create({
   },
   error: {fontFamily: fonts.regular, fontSize: 14, textAlign: 'center'},
   unsupportedText: {alignSelf: 'stretch', gap: 12},
+  unsupportedContent: {flexGrow: 1, justifyContent: 'center'},
   message: {
     fontFamily: fonts.regular,
     fontSize: 15,
