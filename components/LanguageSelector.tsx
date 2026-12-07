@@ -1,5 +1,11 @@
 import React, {useEffect, useState} from 'react';
-import {I18nManager, Pressable, ScrollView, StyleSheet} from 'react-native';
+import {
+  AppState,
+  I18nManager,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import i18next, {i18n} from 'i18next';
 import RNRestart from 'react-native-restart';
@@ -9,6 +15,7 @@ import {
   consumeReopenLanguageList,
   grantLanguageRestartPass,
 } from '../shared/languageRestartPass';
+import {isAppLockedNow} from '../screens/Settings/autoLock';
 import {
   ChoiceList,
   ChoiceRow,
@@ -86,7 +93,13 @@ export const changeLanguage = async (
           I18nManager.forceRTL(isRTL);
           // From Settings the wallet is unlocked; let the reloaded app skip the lock screen
           // once and come back here. Onboarding has no lock to skip, so it sets no pass.
-          if (options.fromUnlockedWallet) {
+          // Checked now, not at the tap: if the app went to the background while the language
+          // was saving and auto-lock has since locked it, there's no pass.
+          if (
+            options.fromUnlockedWallet &&
+            AppState.currentState === 'active' &&
+            !isAppLockedNow()
+          ) {
             grantLanguageRestartPass();
           }
           setTimeout(() => {

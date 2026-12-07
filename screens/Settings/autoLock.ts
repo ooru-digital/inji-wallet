@@ -37,6 +37,11 @@ export function useAutoLockSetting(): [number, (minutes: number) => void] {
 const lockListeners = new Set<(locked: boolean) => void>();
 let lockedNow = false;
 
+/** Whether the lock page is up right now, read once (not a hook). */
+export function isAppLockedNow(): boolean {
+  return lockedNow;
+}
+
 /** Whether the lock page is up, for things that must wait behind it (e.g. a reader's tap). */
 export function useIsAppLocked(): boolean {
   const [locked, setLocked] = useState(lockedNow);

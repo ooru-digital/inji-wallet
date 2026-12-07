@@ -25,7 +25,7 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
   // Right after a switch to or from Arabic reloaded the app from Settings, the wallet was
   // unlocked a moment ago: a one-time pass from that switch skips the lock screen and goes back
   // to the language list. Taken once, as early as possible.
-  const restartPass = useRef<Promise<boolean>>();
+  const restartPass = useRef<Promise<boolean> | undefined>(undefined);
   if (!restartPass.current) {
     restartPass.current = takeLanguageRestartPass();
   }
