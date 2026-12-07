@@ -114,6 +114,10 @@ export const ScanActions = (model: any) => {
         flowType: context.openID4VPFlowType,
         selectedVC: context.selectedVc,
         isOVPViaDeepLink: context.isOVPViaDeepLink,
+        // "Share with selfie" on a Home card: the share must include a face check whatever card
+        // ends up selected, so the intent travels on its own, not in the flow type.
+        shareWithSelfie:
+          context.flowType === VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE,
       }),
 
     openBluetoothSettings: () => {

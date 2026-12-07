@@ -77,6 +77,25 @@ describe('openID4VPModel', () => {
 
         expect(event.isOVPViaDeepLink).toBe(false);
       });
+
+      it('carries the Share with selfie choice from a Home card, off by default', () => {
+        const plain = openID4VPModel.events.AUTHENTICATE(
+          'request',
+          'OpenID4VP',
+          {},
+          false,
+        );
+        const withSelfie = openID4VPModel.events.AUTHENTICATE(
+          'request',
+          'OpenID4VP',
+          {},
+          false,
+          true,
+        );
+
+        expect(plain.shareWithSelfie).toBe(false);
+        expect(withSelfie.shareWithSelfie).toBe(true);
+      });
     });
 
     describe('DOWNLOADED_VCS', () => {
