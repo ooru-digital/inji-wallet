@@ -6,6 +6,7 @@ import {
   getFieldValue,
   getSharedFieldLabels,
   isImageValue,
+  photoOrUndefined,
 } from './VCUtils';
 import {VCFormat} from '../../../shared/VCFormat';
 import * as i18n from '../../../i18n';
@@ -719,5 +720,16 @@ describe('getFaceField', () => {
     expect(getFaceField({face: photo})).toBe(photo);
     expect(getFaceField({person: {portrait: photo}})).toBe(photo);
     expect(getFaceField({face: '', holder: {photo}})).toBe(photo);
+  });
+});
+
+describe('photoOrUndefined', () => {
+  it('keeps a real photo and drops placeholders, so a fallback face needs a photo too', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+    expect(photoOrUndefined(photo)).toBe(photo);
+    expect(photoOrUndefined('N/A')).toBeUndefined();
+    expect(photoOrUndefined('none')).toBeUndefined();
+    expect(photoOrUndefined('')).toBeUndefined();
+    expect(photoOrUndefined(undefined)).toBeUndefined();
   });
 });
