@@ -697,6 +697,8 @@ describe('isImageValue', () => {
 
   it('rejects empty values, placeholders and non-strings', () => {
     expect(isImageValue('')).toBe(false);
+    expect(isImageValue('data:image/png;base64,')).toBe(false);
+    expect(isImageValue('data:image/png;base64,   ')).toBe(false);
     expect(isImageValue('   ')).toBe(false);
     expect(isImageValue('N/A')).toBe(false);
     expect(isImageValue('none')).toBe(false);
