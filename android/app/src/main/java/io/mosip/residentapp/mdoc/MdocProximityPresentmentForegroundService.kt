@@ -76,11 +76,16 @@ class MdocProximityPresentmentForegroundService : Service() {
     }
 
     private fun buildNotification(): Notification {
+        // The text is longer than one line, so it is shown with the expandable style; with plain
+        // content text Android cuts it off and won't expand it.
+        val text = getString(R.string.mdoc_proximity_notif_text)
+        val style = Notification.BigTextStyle().bigText(text)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(getString(R.string.mdoc_proximity_notif_title))
-                .setContentText(getString(R.string.mdoc_proximity_notif_text))
+                .setContentText(text)
+                .setStyle(style)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
@@ -91,7 +96,8 @@ class MdocProximityPresentmentForegroundService : Service() {
             Notification.Builder(this)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(getString(R.string.mdoc_proximity_notif_title))
-                .setContentText(getString(R.string.mdoc_proximity_notif_text))
+                .setContentText(text)
+                .setStyle(style)
                 .setOngoing(true)
                 .setPriority(Notification.PRIORITY_LOW)
                 .build()
