@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: .maestro/subflows/home.yaml
+    checksum: 02719eb5b6e1d428e0f9d8c7d58c2658e7939b55538d525e425d24136371dcb7
   - filename: components/revamp/WalletHome.tsx
     checksum: 3fd9fada83e0aa6e2b480448b6960391da1154afb6f0a33b3b273ce99a43f289
   - filename: machines/Issuers/IssuersSelectors.ts
@@ -28,13 +30,13 @@ fileignoreconfig:
   - filename: ios/Inji/GoogleService-Info.plist
     checksum: b27af32d7c37f8c69cd18a2db71d429759209f388da9055f78b6d5ee44d870f3
   - filename: .maestro/subflows/type-passcode.yaml
-    checksum: 940e1cb22b34459619c960d26422871da0cc2b0c16aa0f7b34cfee6c10f772e5
+    checksum: cd5c3c6e04b947cf1dc7b409dc1441e386b3dd4b1d26d0be0d0b76272771acbb
   - filename: .maestro/subflows/onboard.yaml
     checksum: 354831bffe1121e8f91e2ccfb248781b385b616bf1e9c751c6f5f768fd5088fe
   - filename: .maestro/config.yaml
-    checksum: 2c9ce170fed1623af63bf70f093bc98d79bbb8d4d3d536cef86d4e305c0debe6
+    checksum: 17bb3f5ccfdad25d103bae8e49c64ea65ad97455188f71cca56200b2f022fbab
   - filename: .maestro/flows/settings-change-pin.yaml
-    checksum: b68765cea4d3a16de69f6767856bb0b37bd98f55e090f17bdc82ebfb830744f3
+    checksum: fb71fb80549711df1a70b41d0033087b9cf7a84a7beb0a4b0bf7a6d8e5841a38
   - filename: .github/workflows/ui-tests.yml
     checksum: 5eeec77a5d189383f4995e8cce9c15f8951eac96fca5cf6659094cbe066bf38e
   - filename: .maestro/report.py

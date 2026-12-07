@@ -1,4 +1,4 @@
-# The wallet's Home screen, unlocked with 111111, from whatever state an earlier flow left.
+# The wallet's Home screen, unlocked with the test passcode, from whatever state an earlier flow left.
 appId: io.ooru.credissuerwallet
 ---
 - runFlow:

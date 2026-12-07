@@ -1,7 +1,7 @@
 appId: io.ooru.credissuerwallet
 name: Change PIN
 ---
-# Runs last: it changes the passcode, and sets 111111 back at the end.
+# Runs last: it changes the passcode to 730264, and sets the test passcode back at the end.
 - startRecording: recording
 - runFlow: ../subflows/open-settings.yaml
 - tapOn: "Change PIN"
@@ -25,9 +25,9 @@ name: Change PIN
     visible: "Choose a PIN different from your current one.*"
     timeout: 15000
 - runFlow:
-    file: ../subflows/type-digit.yaml
+    file: ../subflows/type-pin.yaml
     env:
-      DIGIT: "2"
+      PIN: "730264"
 - extendedWaitUntil:
     visible: "Enter the new PIN again"
     timeout: 15000
@@ -39,16 +39,16 @@ name: Change PIN
     visible: "The PINs don.t match.*"
     timeout: 15000
 - runFlow:
-    file: ../subflows/type-digit.yaml
+    file: ../subflows/type-pin.yaml
     env:
-      DIGIT: "2"
+      PIN: "730264"
 - extendedWaitUntil:
     visible: "Enter the new PIN again"
     timeout: 15000
 - runFlow:
-    file: ../subflows/type-digit.yaml
+    file: ../subflows/type-pin.yaml
     env:
-      DIGIT: "2"
+      PIN: "730264"
 - extendedWaitUntil:
     visible: "PIN changed"
     timeout: 15000
@@ -65,22 +65,22 @@ name: Change PIN
     visible: "Enter your passcode"
     timeout: 15000
 - runFlow:
-    file: ../subflows/type-digit.yaml
+    file: ../subflows/type-pin.yaml
     env:
-      DIGIT: "2"
+      PIN: "730264"
 - extendedWaitUntil:
     visible: "No cards yet"
     timeout: 30000
-# And back to 111111.
+# And back to the test passcode.
 - tapOn: "Settings"
 - tapOn: "Change PIN"
 - extendedWaitUntil:
     visible: "Enter your current PIN"
     timeout: 10000
 - runFlow:
-    file: ../subflows/type-digit.yaml
+    file: ../subflows/type-pin.yaml
     env:
-      DIGIT: "2"
+      PIN: "730264"
 - extendedWaitUntil:
     visible: "Enter a new PIN"
     timeout: 15000
