@@ -376,7 +376,7 @@ fileignoreconfig:
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaEvents.ts
     checksum: 99f95487c31edda7473896d34ab073f9931d8590fa24efeb7df26209a36c9402
   - filename: machines/app.ts
-    checksum: 5da59bb384d04e29c7745d773108903fa144275c57edc1aca1898fcae7baea84
+    checksum: 45de0d38108b8634018803bbd02300e2b73434c6771ee670e99de3929da58594
   - filename: shared/cryptoutil/signFormatConverter.ts
     checksum: 3a0a03f4e719194858a61810d12180cdc407c53f04ce1455360d5d535556b7ac
   - filename: shared/CloudBackupAndRestoreUtils.ts

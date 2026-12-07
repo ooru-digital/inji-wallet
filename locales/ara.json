@@ -1389,6 +1389,8 @@
     "help": "؟"
   },
   "WelcomeScreen": {
+    "unsupportedDeviceTitle": "لا يمكن لهذا الهاتف الحفاظ على بطاقاتك بأمان",
+    "unsupportedDeviceMessage": "تحمي محفظة CredIssuer بطاقاتك باستخدام العتاد الآمن في الهاتف، وهذا الهاتف لا يحتوي عليه. يُرجى استخدام المحفظة على هاتف آخر.",
     "title": "حل هوية مفتوحة المصدر",
     "unlockApplication": "فتح التطبيق",
     "failedToReadKeys": "فشلت قراءة المفاتيح",

@@ -1,7 +1,7 @@
 import 'react-native-get-random-values';
 import React, {useContext, useEffect, useState} from 'react';
 import {AppLayout} from './screens/AppLayout';
-import {StorageLockScreen} from './screens/AppLock';
+import {StorageLockScreen, UnsupportedDeviceScreen} from './screens/AppLock';
 import {useFont} from './shared/hooks/useFont';
 import {GlobalContextProvider} from './components/GlobalContextProvider';
 import {GlobalContext} from './shared/GlobalContext';
@@ -10,6 +10,7 @@ import {useTranslation} from 'react-i18next';
 import {
   APP_EVENTS,
   selectIsBiometricCancelled,
+  selectIsUnsupportedDevice,
   selectIsDecryptError,
   selectIsKeyInvalidateError,
   selectIsDeepLinkDetected,
@@ -115,6 +116,10 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
   // The storage asks for the fingerprint while the app is still starting, before AppLock is on
   // screen, so a cancelled prompt left nothing but a blank page.
   const storageLocked = useSelector(appService, selectIsBiometricCancelled);
+  const isUnsupportedDevice = useSelector(
+    appService,
+    selectIsUnsupportedDevice,
+  );
   const controller = useApp();
   const {t} = useTranslation('WelcomeScreen');
   useEffect(() => {
@@ -134,6 +139,7 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
       {/* Unlike AppLock's copy, this retry doesn't also unlock auto-lock: at start-up there is no
           auto-lock yet, so a successful fingerprint just lets start-up continue. It waits for the
           fonts, so its text doesn't first draw in a fallback font. */}
+      {isUnsupportedDevice && hasFontsLoaded && <UnsupportedDeviceScreen />}
       {storageLocked && hasFontsLoaded && (
         <StorageLockScreen
           onRetry={() => appService.send(APP_EVENTS.RETRY_BIOMETRIC())}

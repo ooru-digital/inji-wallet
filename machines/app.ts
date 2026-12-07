@@ -49,6 +49,7 @@ const model = createModel(
     isDecryptError: false,
     isKeyInvalidateError: false,
     isBiometricCancelled: false,
+    isUnsupportedDevice: false,
     linkCode: '',
     authorizationRequest: '',
   },
@@ -71,6 +72,7 @@ const model = createModel(
       RESET_AUTHORIZATION_REQUEST: () => ({}),
       BIOMETRIC_CANCELLED: () => ({}),
       RETRY_BIOMETRIC: () => ({}),
+      UNSUPPORTED_DEVICE: () => ({}),
     },
   },
 );
@@ -117,6 +119,10 @@ export const appMachine = model.createMachine(
       },
       RETRY_BIOMETRIC: {
         actions: 'retryStoreBiometric',
+      },
+      // The phone has no hardware-backed keystore, so the store can't be opened (see store.ts).
+      UNSUPPORTED_DEVICE: {
+        actions: 'setUnsupportedDevice',
       },
       // The store is open again; the waiting page stays up until then, prompt included.
       READY: {
@@ -323,6 +329,9 @@ export const appMachine = model.createMachine(
       ),
       setIsReadError: assign({
         isReadError: true,
+      }),
+      setUnsupportedDevice: assign({
+        isUnsupportedDevice: true,
       }),
       setBiometricCancelled: assign({
         isBiometricCancelled: true,
@@ -595,6 +604,10 @@ export function selectIsFocused(state: State) {
 
 export function selectIsBiometricCancelled(state: State) {
   return state.context.isBiometricCancelled;
+}
+
+export function selectIsUnsupportedDevice(state: State) {
+  return state.context.isUnsupportedDevice;
 }
 
 export function selectIsReadError(state: State) {
