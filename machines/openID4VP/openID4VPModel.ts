@@ -10,14 +10,7 @@ const openID4VPEvents = {
     flowType: string,
     selectedVC: any,
     isOVPViaDeepLink: boolean,
-    shareWithSelfie: boolean = false,
-  ) => ({
-    encodedAuthRequest,
-    flowType,
-    selectedVC,
-    isOVPViaDeepLink,
-    shareWithSelfie,
-  }),
+  ) => ({encodedAuthRequest, flowType, selectedVC, isOVPViaDeepLink}),
   DOWNLOADED_VCS: (vcs: VC[]) => ({vcs}),
   SELECT_VC: (vcKey: string, inputDescriptorId: any) => ({
     vcKey,

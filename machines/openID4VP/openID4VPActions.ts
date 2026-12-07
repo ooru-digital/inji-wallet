@@ -91,7 +91,9 @@ export const openID4VPActions = (model: any) => {
     }),
 
     setIsShareWithSelfie: model.assign({
-      isShareWithSelfie: (_, event) => !!event.shareWithSelfie,
+      // Every share now starts on the Share Request screen, which asks for the selfie
+      // itself (VERIFY_AND_ACCEPT_REQUEST) when a selected card has a photo.
+      isShareWithSelfie: () => false,
     }),
 
     setIsOVPViaDeepLink: model.assign({
