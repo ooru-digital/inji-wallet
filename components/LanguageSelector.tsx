@@ -91,18 +91,23 @@ export const changeLanguage = async (
       if (isRTL !== I18nManager.isRTL) {
         try {
           I18nManager.forceRTL(isRTL);
-          // From Settings the wallet is unlocked; let the reloaded app skip the lock screen
-          // once and come back here. Onboarding has no lock to skip, so it sets no pass.
-          // Checked now, not at the tap: if the app went to the background while the language
-          // was saving and auto-lock has since locked it, there's no pass.
-          if (
-            options.fromUnlockedWallet &&
-            AppState.currentState === 'active' &&
-            !isAppLockedNow()
-          ) {
-            grantLanguageRestartPass();
-          }
           setTimeout(() => {
+            // From Settings the wallet is unlocked; let the reloaded app skip the lock screen
+            // once and come back here. Onboarding has no lock to skip, so it sets no pass.
+            // Checked right before the reload, not at the tap: if the app went to the
+            // background or auto-lock locked it in the meantime, there's no pass. A failure
+            // here still reloads, onto the lock screen.
+            try {
+              if (
+                options.fromUnlockedWallet &&
+                AppState.currentState === 'active' &&
+                !isAppLockedNow()
+              ) {
+                grantLanguageRestartPass();
+              }
+            } catch (e) {
+              console.warn('Could not set the language restart pass', e);
+            }
             RNRestart.Restart();
           }, 150);
         } catch (e) {
