@@ -733,3 +733,23 @@ describe('photoOrUndefined', () => {
     expect(photoOrUndefined(undefined)).toBeUndefined();
   });
 });
+
+describe('isImageValue, photos it must not drop', () => {
+  const base64 = '/9j/' + 'A'.repeat(200);
+
+  it('accepts a data URI with a generic or missing type when it carries enough data', () => {
+    expect(isImageValue(`data:application/octet-stream;base64,${base64}`)).toBe(
+      true,
+    );
+    expect(isImageValue(`data:;base64,${base64}`)).toBe(true);
+    expect(isImageValue('data:application/octet-stream;base64,')).toBe(false);
+    expect(isImageValue('data:application/octet-stream;base64,AAAA')).toBe(
+      false,
+    );
+  });
+
+  it('accepts a photo link with a space in it', () => {
+    expect(isImageValue('https://host/photos/Jane Doe.jpg')).toBe(true);
+    expect(isImageValue('https://')).toBe(false);
+  });
+});
