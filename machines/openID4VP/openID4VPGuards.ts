@@ -42,5 +42,10 @@ export const openID4VPGuards = () => {
     hasNoMatchingVCs: (context: any) => {
       return context.matchingVCsResult.success === false;
     },
+
+    hasSelectedVCs: (context: any) =>
+      Object.values(context.selectedVCs ?? {}).some(
+        vcs => Array.isArray(vcs) && vcs.length > 0,
+      ),
   };
 };

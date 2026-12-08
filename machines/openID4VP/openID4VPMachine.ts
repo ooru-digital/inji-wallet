@@ -26,7 +26,7 @@ export const openID4VPMachine = model.createMachine(
     initial: 'waitingForData',
     on: {
       AUTHENTICATE_VIA_PRESENTATION: {
-        actions: ['setPresentationRequest', 'setFlowType'],
+        actions: ['resetSelectedVCs', 'setPresentationRequest', 'setFlowType'],
         target: 'checkFaceAuthConsent',
       },
       DISMISS_POPUP: [
@@ -52,6 +52,8 @@ export const openID4VPMachine = model.createMachine(
         on: {
           AUTHENTICATE: {
             actions: [
+              // A new request: cards picked for an earlier one must never be sent to this one.
+              'resetSelectedVCs',
               'setUrlEncodedAuthorizationRequest',
               'setFlowType',
               'setMiniViewShareSelectedVC',
@@ -626,7 +628,10 @@ export const openID4VPMachine = model.createMachine(
         id: 'showError',
         entry: ['resetIsShowLoadingScreen'],
         on: {
+          // A retry only sends again what the holder picked for this request. Errors that come
+          // before a selection (no matching card, verifier authentication) have nothing to retry.
           RETRY: {
+            cond: 'hasSelectedVCs',
             actions: ['resetError', 'incrementOpenID4VPRetryCount'],
             target: 'sendingVP',
           },

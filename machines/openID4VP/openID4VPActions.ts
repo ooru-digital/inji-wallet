@@ -72,6 +72,11 @@ export const openID4VPActions = (model: any) => {
       authenticationResponse: (context, _) => context.presentationRequest,
     }),
 
+    resetSelectedVCs: model.assign({
+      selectedVCs: () => ({}),
+      selectedDisclosuresByVc: () => ({}),
+    }),
+
     setSelectedVCs: model.assign({
       selectedVCs: (_, event) => event.selectedVCs,
       selectedDisclosuresByVc: (_, event) => event.selectedDisclosuresByVc,
