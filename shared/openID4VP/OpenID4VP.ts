@@ -79,18 +79,22 @@ class OpenID4VP {
   };
 
   private addJsonLdExpanderCallback = () => {
-    emitter.addListener('onJsonLdExpand', async ({data}: {data: any}) => {
-      try {
-        const result = await jsonLdExpand(data);
-        this.InjiOpenID4VP.sendJsonLdExpandResultFromJS(result);
-      } catch (error) {
-        console.error('Error during JSON-LD expansion: ', error);
-        this.InjiOpenID4VP.notifyJsonLdExpansionFailureFromJS(
-          'server_error',
-          'An error occurred during JSON-LD expansion',
-        );
-      }
-    });
+    emitter.addListener(
+      'onJsonLdExpand',
+      async ({requestId, data}: {requestId: string; data: any}) => {
+        try {
+          const result = await jsonLdExpand(data);
+          this.InjiOpenID4VP.sendJsonLdExpandResultFromJS(requestId, result);
+        } catch (error) {
+          console.error('Error during JSON-LD expansion: ', error);
+          this.InjiOpenID4VP.notifyJsonLdExpansionFailureFromJS(
+            requestId,
+            'server_error',
+            'An error occurred during JSON-LD expansion',
+          );
+        }
+      },
+    );
   };
 
   /**

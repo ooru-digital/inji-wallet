@@ -2,16 +2,16 @@ import Foundation
 import OpenID4VP
 import React
 
-/// JSON-LD canonicalisation requests a module has sent to JS and not yet had answered, keyed by
-/// request id. Each module sends its own event name and JS echoes the id back, so a reply only
+/// JSON-LD requests (canonicalise, expand) a module has sent to JS and not yet had answered, keyed
+/// by request id. Each module sends its own event name and JS echoes the id back, so a reply only
 /// ever resumes the request it answers, even with several requests in flight.
-final class PendingJsonLdCanonicalizations {
-  private var continuations: [String: CheckedContinuation<String, Error>] = [:]
+final class PendingJsonLdRequests<Result> {
+  private var continuations: [String: CheckedContinuation<Result, Error>] = [:]
   private let lock = NSLock()
 
   /// Registers the request, then hands its id to `send`: the continuation is stored before the
   /// event goes out, so a fast reply always finds it.
-  func request(send: (String) -> Bool, unavailable: () -> Error) async throws -> String {
+  func request(send: (String) -> Bool, unavailable: () -> Error) async throws -> Result {
     let requestId = UUID().uuidString
     return try await withCheckedThrowingContinuation { continuation in
       lock.lock()
@@ -23,7 +23,7 @@ final class PendingJsonLdCanonicalizations {
     }
   }
 
-  func resolve(_ requestId: String, result: String) {
+  func resolve(_ requestId: String, result: Result) {
     take(requestId)?.resume(returning: result)
   }
 
@@ -31,19 +31,21 @@ final class PendingJsonLdCanonicalizations {
     take(requestId)?.resume(throwing: error)
   }
 
-  private func take(_ requestId: String) -> CheckedContinuation<String, Error>? {
+  private func take(_ requestId: String) -> CheckedContinuation<Result, Error>? {
     lock.lock()
     defer { lock.unlock() }
     return continuations.removeValue(forKey: requestId)
   }
 }
 
+typealias PendingJsonLdCanonicalizations = PendingJsonLdRequests<String>
+
 @objc(InjiOpenID4VP)
 class RNOpenId4VpModule: NSObject, RCTBridgeModule {
-  
+
   private var openID4VP: OpenID4VP?
   private let pendingJsonLdCanonicalizations = PendingJsonLdCanonicalizations()
-  private var pendingJsonLdExpandContinuation: (([String: Any]) -> Void)?
+  private let pendingJsonLdExpansions = PendingJsonLdRequests<[String: Any]>()
   private var jsonLdCanonicalizeCallback: RCTResponseSenderBlock?
   
   static func moduleName() -> String {
@@ -90,21 +92,22 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
     )
   }
   
-  private func invokeJsonLdExpand(_ data: [String: Any]) async throws -> [String: Any] {    
-    if let bridge = RCTBridge.current() {
-      bridge.eventDispatcher().sendAppEvent(
-        withName: "onJsonLdExpand",
-        body: [
-          "data": data,
-        ]
-      )
-    }
-    
-    return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[String: Any], Error>) in
-      self.pendingJsonLdExpandContinuation = { result in
-        continuation.resume(returning: result)
+  private func invokeJsonLdExpand(_ data: [String: Any]) async throws -> [String: Any] {
+    return try await pendingJsonLdExpansions.request(
+      send: { requestId in
+        guard let bridge = RCTBridge.current() else { return false }
+        bridge.eventDispatcher().sendAppEvent(
+          withName: "onJsonLdExpand",
+          body: ["requestId": requestId, "data": data]
+        )
+        return true
+      },
+      unavailable: {
+        OpenId4VPUtils.convertToOpenID4VPException(
+          errorCode: "server_error", error: "React Native bridge is not available",
+          moduleName: Self.moduleName())
       }
-    }
+    )
   }
   
   @objc(sendJsonLdCanonicalizeResultFromJS:result:)
@@ -119,17 +122,25 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
     pendingJsonLdCanonicalizations.reject(requestId, error: error)
   }
   
-  @objc
-  func sendJsonLdExpandResultFromJS(_ result: AnyObject,
-                                    resolver resolve: @escaping RCTPromiseResolveBlock,
-                                    rejecter reject: @escaping RCTPromiseRejectBlock) {
-    guard let resultDict = result as? [[String: Any]] else {
+  @objc(sendJsonLdExpandResultFromJS:result:)
+  func sendJsonLdExpandResultFromJS(_ requestId: String, result: AnyObject) {
+    guard let expanded = result as? [[String: Any]] else {
       os_log("Invalid result format for JSON-LD expand")
-      rejectWithOpenID4VPError(NSError(domain: "OPENID4VP", code: 0, userInfo: nil), reject: reject)
+      pendingJsonLdExpansions.reject(requestId, error: OpenId4VPUtils.convertToOpenID4VPException(
+        errorCode: "server_error", error: "JSON-LD expansion did not return an array",
+        moduleName: Self.moduleName()))
       return
     }
-    pendingJsonLdExpandContinuation?(resultDict[0])
-    pendingJsonLdExpandContinuation = nil
+    // jsonld.expand returns [] for a document with no terms that map to IRIs. Such a credential
+    // has no expanded @type, so it matches no ldp_vc query; the other credentials still match.
+    pendingJsonLdExpansions.resolve(requestId, result: expanded.first ?? [:])
+  }
+
+  @objc(notifyJsonLdExpansionFailureFromJS:code:message:)
+  func notifyJsonLdExpansionFailureFromJS(_ requestId: String, code: String, message: String) {
+    let error = OpenId4VPUtils.convertToOpenID4VPException(
+      errorCode: code, error: message, moduleName: Self.moduleName())
+    pendingJsonLdExpansions.reject(requestId, error: error)
   }
   
   @objc

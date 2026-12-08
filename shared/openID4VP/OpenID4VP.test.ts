@@ -19,12 +19,20 @@ jest.mock('./OpenID4VPHelper', () => ({
   jsonLdCanonicalize: mockJsonLdCanonicalize,
 }));
 
+const mockJsonLdExpand = jest.fn();
+jest.mock('../Utils', () => ({
+  ...jest.requireActual('../Utils'),
+  jsonLdExpand: (data: unknown) => mockJsonLdExpand(data),
+}));
+
 const nativeOpenID4VP = {
   initSdk: jest.fn(),
   authenticateVerifier: jest.fn(() => Promise.resolve('{}')),
   sendErrorToVerifier: jest.fn(),
   sendJsonLdCanonicalizeResultFromJS: jest.fn(),
   notifyCanonicalizationFailureFromJS: jest.fn(),
+  sendJsonLdExpandResultFromJS: jest.fn(),
+  notifyJsonLdExpansionFailureFromJS: jest.fn(),
 };
 NativeModules.InjiOpenID4VP = nativeOpenID4VP;
 
@@ -330,5 +338,38 @@ describe('OpenID4VP JSON-LD canonicalisation on iOS', () => {
     expect(
       nativeOpenID4VP.sendJsonLdCanonicalizeResultFromJS,
     ).toHaveBeenCalledWith('ovp-1', 'canonical:presentation');
+  });
+
+  it('answers each expansion request with its id, and reports failures for that id', async () => {
+    let OpenID4VP: any;
+    let events: any;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      OpenID4VP = require('./OpenID4VP').default;
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      events = require('react-native').DeviceEventEmitter;
+    });
+    await OpenID4VP.authenticateVerifier('request');
+
+    mockJsonLdExpand
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('bad context'));
+    events.emit('onJsonLdExpand', {requestId: 'expand-1', data: {}});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    events.emit('onJsonLdExpand', {requestId: 'expand-2', data: {}});
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    // An empty expansion is passed on as is; native treats it as a credential with no types.
+    expect(nativeOpenID4VP.sendJsonLdExpandResultFromJS).toHaveBeenCalledWith(
+      'expand-1',
+      [],
+    );
+    expect(
+      nativeOpenID4VP.notifyJsonLdExpansionFailureFromJS,
+    ).toHaveBeenCalledWith(
+      'expand-2',
+      'server_error',
+      'An error occurred during JSON-LD expansion',
+    );
   });
 });

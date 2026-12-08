@@ -19,10 +19,11 @@ RCT_EXTERN_METHOD(authenticateVerifier:(NSString *)urlEncodedAuthorizationReques
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
-RCT_EXTERN_METHOD(sendJsonLdExpandResultFromJS:(id)result
-                  resolver:(RCTPromiseResolveBlock)resolve
-                  rejecter:(RCTPromiseRejectBlock)reject
-                  )
+RCT_EXTERN_METHOD(sendJsonLdExpandResultFromJS:(NSString *)requestId
+                  result:(id)result)
+RCT_EXTERN_METHOD(notifyJsonLdExpansionFailureFromJS:(NSString *)requestId
+                  code:(NSString *)code
+                  message:(NSString *)message)
 
 RCT_EXTERN_METHOD(getMatchingCredentials:(id)vpRequest
                   availableWalletCredentials:(id)availableWalletCredentials
