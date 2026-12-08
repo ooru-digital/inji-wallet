@@ -31,7 +31,40 @@ function describeImageValue(label: string, value: unknown) {
  * must reject. `unusable` means no comparison could be attempted at all (no decodable portrait
  * in the credential), which is a different situation and must not be reported as a failed match.
  */
-export type FaceMatchOutcome = 'match' | 'mismatch' | 'unusable';
+export type FaceMatchOutcome =
+  | 'match'
+  | 'mismatch'
+  | 'unusable'
+  | 'noFaceInPortrait'
+  | 'timedOut';
+
+/** The SDK's error when the credential photo holds no face (e.g. a blank placeholder image). */
+const NO_FACE_IN_PORTRAIT_CODE = 'NO_FACE_IN_GALLERY';
+
+/**
+ * How long one comparison may take. A match runs on the phone in about a second, plus a few
+ * seconds the first time the model loads on a slow phone. Past this the SDK is not coming back,
+ * and the holder must not be left on "Verifying your face" for good.
+ */
+export const FACE_MATCH_TIMEOUT_MS = 30_000;
+
+class FaceMatchTimeout extends Error {}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new FaceMatchTimeout()), ms);
+    promise.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 /**
  * Compare the SnapKYC probe (live capture) against the credential portrait(s).
@@ -65,6 +98,8 @@ export async function compareProbeWithVcFace(
   }
 
   let comparedAny = false;
+  let portraitsWithoutFace = 0;
+  let timedOut = false;
 
   for (const vcImage of vcImages) {
     describeImageValue('credential portrait', vcImage);
@@ -78,10 +113,13 @@ export async function compareProbeWithVcFace(
     }
 
     // A comparison that errors (no face found, model failed) counts as tried, not as no photo:
-    // it ends in `mismatch` unless another portrait matches, so liveness alone never lets it pass.
+    // it fails the check unless another portrait matches, so liveness alone never lets it pass.
     comparedAny = true;
     try {
-      const result = await matchFaceWithSdk(probe, vcFaceBase64);
+      const result = await withTimeout(
+        matchFaceWithSdk(probe, vcFaceBase64),
+        FACE_MATCH_TIMEOUT_MS,
+      );
       if (__DEV__) {
         console.log('[SnapKYC] SDK face match', result);
       }
@@ -89,12 +127,25 @@ export async function compareProbeWithVcFace(
         return 'match';
       }
     } catch (error: any) {
+      if (error instanceof FaceMatchTimeout) {
+        timedOut = true;
+      } else if (error?.code === NO_FACE_IN_PORTRAIT_CODE) {
+        portraitsWithoutFace++;
+      }
       console.warn('[SnapKYC] Face match failed for credential portrait', {
-        code: error?.code,
+        code: error instanceof FaceMatchTimeout ? 'TIMEOUT' : error?.code,
         message: error?.message,
       });
     }
   }
 
-  return comparedAny ? 'mismatch' : 'unusable';
+  if (!comparedAny) {
+    return 'unusable';
+  }
+  // Still a failed check, but the holder is told the card's photo is the problem, not their
+  // face: no selfie could ever match a photo without a face in it.
+  if (portraitsWithoutFace > 0 && !timedOut) {
+    return 'noFaceInPortrait';
+  }
+  return timedOut ? 'timedOut' : 'mismatch';
 }

@@ -117,6 +117,20 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
         return;
       }
 
+      if (outcome === 'noFaceInPortrait') {
+        console.warn(
+          '[SnapKYC] The credential photo has no face to compare with',
+        );
+        settle(() => props.onInvalid('portraitHasNoFace'));
+        return;
+      }
+
+      if (outcome === 'timedOut') {
+        console.warn('[SnapKYC] The face match did not answer in time');
+        settle(() => props.onInvalid('notVerified'));
+        return;
+      }
+
       /**
        * `unusable` — no decodable portrait to compare against. mDOCs are not required to carry
        * one, so a genuine liveness verdict is the strongest assertion available and blocking here
@@ -200,12 +214,14 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 /**
  * Why the face check failed, so the failure page can say what to do: `mismatch` (the face is not
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
- * errored) or `portraitUnavailable` (the credential's photo could not be loaded, e.g. offline).
+ * errored or did not answer in time), `portraitUnavailable` (the credential's photo could not be
+ * loaded, e.g. offline) or `portraitHasNoFace` (the credential's photo has no face in it).
  */
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
-  | 'portraitUnavailable';
+  | 'portraitUnavailable'
+  | 'portraitHasNoFace';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -258,16 +274,21 @@ export const FaceVerificationFailedView: React.FC<{
   const {t} = useTranslation('FaceScanner');
   const {c} = useRevampTheme();
   const insets = useSafeAreaInsets();
-  // The tips are about the selfie; they don't help when the card's photo could not be loaded.
-  const tips =
-    reason === 'portraitUnavailable'
-      ? []
-      : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // The tips are about the selfie; they don't help when the card's photo is the problem.
+  const photoProblem =
+    reason === 'portraitUnavailable' || reason === 'portraitHasNoFace';
+  const tips = photoProblem
+    ? []
+    : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // Another selfie can't help when the card's photo has no face in it.
+  const canRetry = reason !== 'portraitHasNoFace';
   const message =
     reason === 'mismatch'
       ? t('notMatchedMessage')
       : reason === 'portraitUnavailable'
       ? t('portraitUnavailableMessage')
+      : reason === 'portraitHasNoFace'
+      ? t('portraitHasNoFaceMessage')
       : t('notVerifiedMessage');
 
   return (
@@ -286,18 +307,21 @@ export const FaceVerificationFailedView: React.FC<{
           onBack={onCancel}
           actions={
             <>
-              <Pressable
-                {...testIDProps('faceVerificationRetry')}
-                onPress={onRetry}
-                accessibilityRole="button"
-                style={({pressed}) => [
-                  styles.primary,
-                  {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
-                ]}>
-                <ScaledText style={[styles.primaryLabel, {color: c.onPrimary}]}>
-                  {t('tryAgain')}
-                </ScaledText>
-              </Pressable>
+              {canRetry && (
+                <Pressable
+                  {...testIDProps('faceVerificationRetry')}
+                  onPress={onRetry}
+                  accessibilityRole="button"
+                  style={({pressed}) => [
+                    styles.primary,
+                    {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
+                  ]}>
+                  <ScaledText
+                    style={[styles.primaryLabel, {color: c.onPrimary}]}>
+                    {t('tryAgain')}
+                  </ScaledText>
+                </Pressable>
+              )}
               <TextAction
                 testID="faceVerificationCancel"
                 label={t('cancel')}
