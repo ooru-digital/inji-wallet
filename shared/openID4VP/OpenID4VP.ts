@@ -35,9 +35,9 @@ const emitter = new NativeEventEmitter(NativeModules.InjiOpenID4VP);
 
 class OpenID4VP {
   private static instance: OpenID4VP | undefined;
-  // The SDK was set up with an empty trusted verifier list because the fetch failed; set it up
-  // again, with a fresh list, when the next verifier request starts.
-  private static usesFallbackTrustedVerifiers = false;
+  // The wallet config the instance's SDK was set up with, to tell when it has changed.
+  private static instanceWalletConfigKey: string | undefined;
+  private static setupQueue: Promise<unknown> = Promise.resolve();
   // Added once for the app's lifetime, even when setting the SDK up fails and is tried again.
   private static jsonLdListenersAdded = false;
   private InjiOpenID4VP = NativeModules.InjiOpenID4VP;
@@ -99,42 +99,66 @@ class OpenID4VP {
   };
 
   /**
-   * `startingRequest` is set only when a new verifier request begins: re-initialising the SDK
-   * in the middle of a request would drop that request's state.
+   * Calls run one at a time, so two concurrent first calls set up one SDK, and a request never
+   * starts while another call is still setting the SDK up.
    */
-  private static async getInstance(
-    startingRequest = false,
-  ): Promise<OpenID4VP> {
-    if (!OpenID4VP.instance) {
-      // Checked explicitly so an absent native module reports itself, rather than surfacing as
-      // "Cannot read property 'initSdk' of undefined" from the constructor below — an error with
-      // no .code/.userInfo, which is exactly the shape that reached setAuthenticationError as a
-      // bare "undefined" with nothing in logcat (the module's own Log.d never runs either).
-      if (NativeModules.InjiOpenID4VP == null) {
-        throw new Error(
-          'InjiOpenID4VP native module is not available. Registered native modules: ' +
-            Object.keys(NativeModules).sort().join(', '),
-        );
-      }
-      const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
-      const openID4VP = new OpenID4VP();
-      // Kept only once the SDK is set up, so a failure is tried again on the next call.
-      await openID4VP.initSdk(walletConfig);
-      OpenID4VP.instance = openID4VP;
-      OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
-    } else if (startingRequest && OpenID4VP.usesFallbackTrustedVerifiers) {
-      const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
-      try {
-        await OpenID4VP.instance.initSdk(walletConfig);
-      } catch (error) {
-        // The native side has dropped its SDK, so this instance can't be used either.
-        OpenID4VP.instance = undefined;
-        throw error;
-      }
-      OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
-    }
+  private static getInstance(startingRequest = false): Promise<OpenID4VP> {
+    const instance = OpenID4VP.setupQueue.then(() =>
+      OpenID4VP.prepareInstance(startingRequest),
+    );
+    OpenID4VP.setupQueue = instance.catch(() => undefined);
+    return instance;
+  }
 
-    return OpenID4VP.instance;
+  /**
+   * Each new verifier request (`startingRequest`) reloads the wallet config, as the trusted
+   * verifier list and the validation flag may have changed, and sets the SDK up again when they
+   * have. Other calls reuse the SDK: setting it up again in the middle of a request would drop
+   * that request's state.
+   */
+  private static async prepareInstance(
+    startingRequest: boolean,
+  ): Promise<OpenID4VP> {
+    if (OpenID4VP.instance && !startingRequest) {
+      return OpenID4VP.instance;
+    }
+    // Checked explicitly so an absent native module reports itself, rather than surfacing as
+    // "Cannot read property 'initSdk' of undefined" from the constructor below — an error with
+    // no .code/.userInfo, which is exactly the shape that reached setAuthenticationError as a
+    // bare "undefined" with nothing in logcat (the module's own Log.d never runs either).
+    if (NativeModules.InjiOpenID4VP == null) {
+      throw new Error(
+        'InjiOpenID4VP native module is not available. Registered native modules: ' +
+          Object.keys(NativeModules).sort().join(', '),
+      );
+    }
+    const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
+    if (!trustedVerifiersFetched && walletConfig.validate_trusted_verifier) {
+      // With an empty list every verifier would be rejected as untrusted: say the list couldn't
+      // be fetched instead.
+      throw Object.assign(new Error('Could not fetch the trusted verifiers'), {
+        code: 'api error - could not fetch the trusted verifiers',
+      });
+    }
+    const walletConfigKey = JSON.stringify(walletConfig);
+    if (
+      OpenID4VP.instance &&
+      walletConfigKey === OpenID4VP.instanceWalletConfigKey
+    ) {
+      return OpenID4VP.instance;
+    }
+    const openID4VP = OpenID4VP.instance ?? new OpenID4VP();
+    try {
+      await openID4VP.initSdk(walletConfig);
+    } catch (error) {
+      // The native side has dropped its SDK, so no instance is kept: the next call tries again.
+      OpenID4VP.instance = undefined;
+      OpenID4VP.instanceWalletConfigKey = undefined;
+      throw error;
+    }
+    OpenID4VP.instance = openID4VP;
+    OpenID4VP.instanceWalletConfigKey = walletConfigKey;
+    return openID4VP;
   }
 
   static async authenticateVerifier(urlEncodedAuthorizationRequest: string) {

@@ -67,18 +67,34 @@ describe('OpenID4VP trusted verifier list', () => {
     jest.spyOn(console, 'error').mockImplementation(jest.fn());
   });
 
-  it('keeps the SDK set up with a fetched list', async () => {
+  it('reloads the wallet config per request, and keeps the SDK while it is unchanged', async () => {
     mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
     const OpenID4VP = loadOpenID4VP();
 
     await OpenID4VP.authenticateVerifier('request-1');
     await OpenID4VP.authenticateVerifier('request-2');
 
+    expect(mockLoadWalletConfig).toHaveBeenCalledTimes(2);
     expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(1);
-    expect(mockLoadWalletConfig).toHaveBeenCalledTimes(1);
   });
 
-  it('sets the SDK up again with the fetched list once the fetch recovers', async () => {
+  it('picks up a verifier added to the list after the first request', async () => {
+    const added = {client_id: 'added-verifier'};
+    mockLoadWalletConfig
+      .mockResolvedValueOnce(fetched([verifier]))
+      .mockResolvedValueOnce(fetched([verifier, added]));
+    const OpenID4VP = loadOpenID4VP();
+
+    await OpenID4VP.authenticateVerifier('request-1');
+    await OpenID4VP.authenticateVerifier('request-2');
+
+    expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(2);
+    expect(nativeOpenID4VP.initSdk).toHaveBeenLastCalledWith('app', {
+      trusted_verifiers: [verifier, added],
+    });
+  });
+
+  it('sets the SDK up with the fetched list once the fetch recovers', async () => {
     mockLoadWalletConfig
       .mockResolvedValueOnce(fallback)
       .mockResolvedValueOnce(fetched([verifier]));
@@ -86,34 +102,50 @@ describe('OpenID4VP trusted verifier list', () => {
 
     await OpenID4VP.authenticateVerifier('request-1');
     await OpenID4VP.authenticateVerifier('request-2');
-    await OpenID4VP.authenticateVerifier('request-3');
 
     expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(2);
     expect(nativeOpenID4VP.initSdk).toHaveBeenLastCalledWith('app', {
       trusted_verifiers: [verifier],
     });
-    // Recovered, so the third request reuses the SDK.
-    expect(mockLoadWalletConfig).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps trying while the fetch still fails', async () => {
-    mockLoadWalletConfig.mockResolvedValue(fallback);
+  it('reports a failed fetch, instead of rejecting every verifier, when verifiers are validated', async () => {
+    mockLoadWalletConfig.mockResolvedValue({
+      walletConfig: {trusted_verifiers: [], validate_trusted_verifier: true},
+      trustedVerifiersFetched: false,
+    });
     const OpenID4VP = loadOpenID4VP();
 
-    await OpenID4VP.authenticateVerifier('request-1');
-    await OpenID4VP.authenticateVerifier('request-2');
-
-    expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(2);
-    expect(mockLoadWalletConfig).toHaveBeenCalledTimes(2);
+    await expect(
+      OpenID4VP.authenticateVerifier('request-1'),
+    ).rejects.toMatchObject({
+      code: 'api error - could not fetch the trusted verifiers',
+    });
+    expect(nativeOpenID4VP.initSdk).not.toHaveBeenCalled();
+    expect(nativeOpenID4VP.authenticateVerifier).not.toHaveBeenCalled();
   });
 
-  it('does not set the SDK up again in the middle of a request', async () => {
+  it('sets one SDK up for two concurrent first requests', async () => {
+    mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
+    const OpenID4VP = loadOpenID4VP();
+
+    await Promise.all([
+      OpenID4VP.authenticateVerifier('request-1'),
+      OpenID4VP.authenticateVerifier('request-2'),
+    ]);
+
+    expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(1);
+    expect(nativeOpenID4VP.authenticateVerifier).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not reload the config in the middle of a request', async () => {
     mockLoadWalletConfig.mockResolvedValue(fallback);
     const OpenID4VP = loadOpenID4VP();
 
     await OpenID4VP.authenticateVerifier('request-1');
     await OpenID4VP.sendErrorToVerifier('message', 'code');
 
+    expect(mockLoadWalletConfig).toHaveBeenCalledTimes(1);
     expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(1);
   });
 });
@@ -144,12 +176,13 @@ describe('OpenID4VP SDK setup', () => {
     const OpenID4VP = loadOpenID4VP();
     await OpenID4VP.authenticateVerifier('request-1');
 
+    mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
     nativeOpenID4VP.initSdk.mockRejectedValueOnce(new Error('bad config'));
     await expect(OpenID4VP.authenticateVerifier('request-2')).rejects.toThrow(
       'bad config',
     );
 
-    mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
+    // The same config as the failed attempt is set up again, as nothing is kept from it.
     await OpenID4VP.authenticateVerifier('request-3');
     expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(3);
     expect(nativeOpenID4VP.authenticateVerifier).toHaveBeenCalledTimes(2);
