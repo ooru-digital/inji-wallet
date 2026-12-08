@@ -27,6 +27,7 @@ import {
   selectIsOVPViaDeeplink,
   selectIsSelectingVcs,
   selectIsShareWithSelfie,
+  selectMiniViewSelectedVC,
   selectIsSharingVP,
   selectIsShowLoadingScreen,
   selectIsVerifyingIdentity,
@@ -114,21 +115,56 @@ export function useSendVPScreen(props) {
     [presentationDefinition],
   );
 
-  // A request item that only one card can satisfy starts with that card picked.
+  // The card whose Share button on Home opened the scanner, if the share started there.
+  const cardChosenOnHome = useSelector(
+    openID4VPService,
+    selectMiniViewSelectedVC,
+  );
+  const cardChosenOnHomeRequestId = cardChosenOnHome?.vcMetadata?.requestId;
+
+  // The card chosen on Home fits none of the request's items: nothing is picked for the
+  // holder, and the screen says so, rather than quietly sharing a different card.
+  const homeCardOutsideRequest =
+    !!cardChosenOnHomeRequestId &&
+    Object.keys(vcsMatchingAuthRequest ?? {}).length > 0 &&
+    !Object.values(vcsMatchingAuthRequest ?? {}).some(
+      vcs =>
+        Array.isArray(vcs) &&
+        vcs.some(
+          vc =>
+            VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+            cardChosenOnHomeRequestId,
+        ),
+    );
+
+  // A request item starts with a card picked when the choice is clear: the card the holder
+  // chose on Home, if it fits that item, or else the only card that does (unless the Home
+  // card fits nothing, see above).
   useEffect(() => {
     setInputDescriptorIdToSelectedVcKeys(previous => {
       let next = previous;
       Object.entries(vcsMatchingAuthRequest ?? {}).forEach(
         ([inputDescriptorId, vcs]) => {
-          if (
-            Array.isArray(vcs) &&
-            vcs.length === 1 &&
-            !previous[inputDescriptorId]
-          ) {
+          if (!Array.isArray(vcs) || previous[inputDescriptorId]) {
+            return;
+          }
+          const chosenOnHome = cardChosenOnHomeRequestId
+            ? vcs.find(
+                vc =>
+                  VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+                  cardChosenOnHomeRequestId,
+              )
+            : undefined;
+          const preselected =
+            chosenOnHome ??
+            (vcs.length === 1 && !homeCardOutsideRequest ? vcs[0] : undefined);
+          if (preselected) {
             next = {
               ...next,
               [inputDescriptorId]: [
-                VCMetadata.fromVcMetadataString(vcs[0].vcMetadata).getVcKey(),
+                VCMetadata.fromVcMetadataString(
+                  preselected.vcMetadata,
+                ).getVcKey(),
               ],
             };
           }
@@ -136,7 +172,11 @@ export function useSendVPScreen(props) {
       );
       return next;
     });
-  }, [vcsMatchingAuthRequest]);
+  }, [
+    vcsMatchingAuthRequest,
+    cardChosenOnHomeRequestId,
+    homeCardOutsideRequest,
+  ]);
 
   // Every request item the wallet has a card for needs one picked before sharing.
   const isSelectionComplete =
@@ -333,6 +373,7 @@ export function useSendVPScreen(props) {
     inputDescriptorIdToSelectedVcKeys,
     requestedCredentialGroups,
     isSelectionComplete,
+    homeCardOutsideRequest,
     isVerifyingIdentity: useSelector(
       openID4VPService,
       selectIsVerifyingIdentity,

@@ -421,6 +421,20 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                 </View>
               </View>
 
+              {controller.homeCardOutsideRequest && (
+                <View style={styles.selfieNote} testID="homeCardOutsideRequest">
+                  <Icon
+                    name="information-outline"
+                    type="material-community"
+                    size={20}
+                    color={COLORS.link}
+                  />
+                  <RNText style={styles.selfieNoteText}>
+                    {t('homeCardOutsideRequest')}
+                  </RNText>
+                </View>
+              )}
+
               {Object.entries(vcsMatchingAuthRequest).map(
                 ([inputDescriptorId, vcs]) => {
                   const group =

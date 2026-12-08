@@ -85,18 +85,6 @@ describe('VCShareFlowType enum', () => {
   it('should have OPENID4VP defined', () => {
     expect(VCShareFlowType.OPENID4VP).toBe('OpenID4VP');
   });
-
-  it('should have MINI_VIEW_SHARE_OPENID4VP defined', () => {
-    expect(VCShareFlowType.MINI_VIEW_SHARE_OPENID4VP).toBe(
-      'OpenID4VP share from mini view',
-    );
-  });
-
-  it('should have MINI_VIEW_SHARE_WITH_SELFIE_OPENID4VP defined', () => {
-    expect(VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE_OPENID4VP).toBe(
-      'OpenID4VP share with selfie from mini view',
-    );
-  });
 });
 
 describe('VCItemContainerFlowType enum', () => {

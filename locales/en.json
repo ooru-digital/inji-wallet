@@ -1381,6 +1381,7 @@
     "required": "Required",
     "requiredPickOne": "Required · pick one",
     "pickOneHint": "These cards match their request. Choose the one you want to use.",
+    "homeCardOutsideRequest": "The card you chose isn't one this request asks for. Choose a card below to continue.",
     "requestedCard": "Requested card",
     "shares": "Shares:",
     "sharesPickedDetails": "The details you pick below",

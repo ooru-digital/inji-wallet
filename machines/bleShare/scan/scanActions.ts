@@ -180,18 +180,12 @@ export const ScanActions = (model: any) => {
       flowType: (_context, event) => event.flowType,
     }),
 
+    // An online request always goes through the Share Request screen, also when it was scanned
+    // from a card's Share button on Home: that screen is the one with the trust question, the
+    // loader, what will be shared and the consent. The card chosen on Home reaches the
+    // OpenID4VP machine as selectedVC and starts out picked there.
     setOpenId4VPFlowType: assign({
-      openID4VPFlowType: (context: any) => {
-        let flowType = VCShareFlowType.OPENID4VP;
-        if (context.flowType === VCShareFlowType.MINI_VIEW_SHARE) {
-          flowType = VCShareFlowType.MINI_VIEW_SHARE_OPENID4VP;
-        } else if (
-          context.flowType === VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE
-        ) {
-          flowType = VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE_OPENID4VP;
-        }
-        return flowType;
-      },
+      openID4VPFlowType: () => VCShareFlowType.OPENID4VP,
     }),
 
     resetFlowType: assign({
