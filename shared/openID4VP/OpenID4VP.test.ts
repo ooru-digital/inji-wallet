@@ -156,6 +156,41 @@ describe('OpenID4VP presentation definition matching', () => {
     expect(result.success).toBe(true);
   });
 
+  it('checks the claims when no format is named', async () => {
+    const byName = {
+      input_descriptors: [
+        {
+          id: 'name',
+          constraints: {fields: [{path: ['$.credentialSubject.name']}]},
+        },
+      ],
+    };
+
+    const withName = await match(byName, [nameCard]);
+    expect(withName.success).toBe(true);
+    expect(withName.matchingVCs.name).toHaveLength(1);
+
+    const withoutName = await match(byName, [
+      card('degree-card', {degree: 'BSc'}),
+    ]);
+    expect(withoutName.success).toBe(false);
+  });
+
+  it('still requires a named format and the claims to match', async () => {
+    const otherFormat = {
+      input_descriptors: [
+        {
+          ...descriptor('name', 'name'),
+          format: {mso_mdoc: {alg: ['ES256']}},
+        },
+      ],
+    };
+    expect((await match(otherFormat, [nameCard])).success).toBe(false);
+
+    const wrongClaim = {input_descriptors: [descriptor('degree', 'degree')]};
+    expect((await match(wrongClaim, [nameCard])).success).toBe(false);
+  });
+
   it('applies a pick rule to its group', async () => {
     const definition = (count: number) => ({
       submission_requirements: [{rule: 'pick', from: 'A', count}],

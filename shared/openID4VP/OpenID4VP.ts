@@ -430,18 +430,21 @@ function getVcsMatchingPresentationExchangeAuthRequest(
     inputDescriptors.forEach(
       (inputDescriptor: {
         format: any;
-        constraints: {fields: undefined};
+        constraints?: {fields?: any[]};
         id: string | number;
       }) => {
         const format = inputDescriptor.format ?? presentationDefinition.format;
+        const fields = inputDescriptor.constraints?.fields;
         hasFormatOrConstraints =
           hasFormatOrConstraints ||
           format !== undefined ||
-          inputDescriptor.constraints.fields !== undefined;
+          fields !== undefined;
 
-        const areMatchingFormatAndProofType =
+        // A descriptor that names no format accepts any format; one that does must match it.
+        const isFormatAccepted =
+          format === undefined ||
           areVCFormatAndProofTypeMatchingRequest(format, vc);
-        if (areMatchingFormatAndProofType == false) {
+        if (!isFormatAccepted) {
           inputDescriptors.forEach(
             (inputDescriptor: {constraints: {fields: {path: any[]}[]}}) => {
               if (inputDescriptor.constraints?.fields) {
@@ -465,20 +468,14 @@ function getVcsMatchingPresentationExchangeAuthRequest(
           );
           return;
         }
-        const isMatchingConstraints = isVCMatchingRequestConstraints(
-          inputDescriptor.constraints,
-          vc,
-          requestedClaimsByVerifier,
-        );
-
-        let shouldInclude: boolean;
-        if (inputDescriptor.constraints.fields && format) {
-          shouldInclude =
-            isMatchingConstraints && areMatchingFormatAndProofType;
-        } else {
-          shouldInclude =
-            isMatchingConstraints || areMatchingFormatAndProofType;
-        }
+        // The format is accepted, so the claim constraints, if any, decide.
+        const shouldInclude =
+          !fields ||
+          isVCMatchingRequestConstraints(
+            inputDescriptor.constraints,
+            vc,
+            requestedClaimsByVerifier,
+          );
 
         if (shouldInclude) {
           if (!matchingVCs[inputDescriptor.id]) {
