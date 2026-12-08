@@ -25,6 +25,7 @@ import {ScaledText} from '../../components/revamp/ScaledText';
 import {fonts, radii} from '../../components/revamp/tokens';
 import {useRevampTheme} from '../../components/revamp/useRevampTheme';
 import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
+import {shouldDismissKeyboard} from './transactionCodeKeyboard';
 
 /** Asks for the code an issuer sends (by email or SMS) before it releases the card. */
 export const TransactionCodeModal: React.FC<ExtendedModalProps> = props => {
@@ -74,9 +75,7 @@ export const TransactionCodeModal: React.FC<ExtendedModalProps> = props => {
     if (!touched) setTouched(true);
     setTransactionCode(text);
     setErrorMessage(touched ? validateCode(text) : '');
-    // The number pad has no return key on iOS, so once the code is complete the keyboard would
-    // stay up over the Continue button. Close it on both platforms.
-    if (props.length && text.length === props.length) {
+    if (shouldDismissKeyboard(transactionCode, text, props.length)) {
       Keyboard.dismiss();
     }
   };
