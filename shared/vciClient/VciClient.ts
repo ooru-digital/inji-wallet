@@ -47,20 +47,29 @@ class VciClient {
     return VciClient.instance;
   }
 
+  // iOS only: the event name is this module's own, and the reply carries the request's id, so it
+  // never answers an OpenID4VP canonicalisation request.
   private addJsonLdCanonicalizerCallback = (): EmitterSubscription =>
-    emitter.addListener('onJsonLdCanonicalize', ({data}: {data: string}) => {
-      jsonLdCanonicalize(data)
-        .then(result => {
-          this.InjiVciClient.sendJsonLdCanonicalizeResultFromJS(result);
-        })
-        .catch(error => {
-          this.InjiVciClient.notifyCanonicalizationFailureFromJS(
-            'server_error',
-            'An error occurred during JSON-LD canonicalization',
-          );
-          console.error('Error during JSON-LD canonicalization: ', error);
-        });
-    });
+    emitter.addListener(
+      'onVciJsonLdCanonicalize',
+      ({requestId, data}: {requestId: string; data: string}) => {
+        jsonLdCanonicalize(data)
+          .then(result => {
+            this.InjiVciClient.sendJsonLdCanonicalizeResultFromJS(
+              requestId,
+              result,
+            );
+          })
+          .catch(error => {
+            this.InjiVciClient.notifyCanonicalizationFailureFromJS(
+              requestId,
+              'server_error',
+              'An error occurred during JSON-LD canonicalization',
+            );
+            console.error('Error during JSON-LD canonicalization: ', error);
+          });
+      },
+    );
 
   async sendProof(jwt: string) {
     this.InjiVciClient.sendProofFromJS(jwt);

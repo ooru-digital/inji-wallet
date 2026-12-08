@@ -2,11 +2,47 @@ import Foundation
 import OpenID4VP
 import React
 
+/// JSON-LD canonicalisation requests a module has sent to JS and not yet had answered, keyed by
+/// request id. Each module sends its own event name and JS echoes the id back, so a reply only
+/// ever resumes the request it answers, even with several requests in flight.
+final class PendingJsonLdCanonicalizations {
+  private var continuations: [String: CheckedContinuation<String, Error>] = [:]
+  private let lock = NSLock()
+
+  /// Registers the request, then hands its id to `send`: the continuation is stored before the
+  /// event goes out, so a fast reply always finds it.
+  func request(send: (String) -> Bool, unavailable: () -> Error) async throws -> String {
+    let requestId = UUID().uuidString
+    return try await withCheckedThrowingContinuation { continuation in
+      lock.lock()
+      continuations[requestId] = continuation
+      lock.unlock()
+      if !send(requestId) {
+        take(requestId)?.resume(throwing: unavailable())
+      }
+    }
+  }
+
+  func resolve(_ requestId: String, result: String) {
+    take(requestId)?.resume(returning: result)
+  }
+
+  func reject(_ requestId: String, error: Error) {
+    take(requestId)?.resume(throwing: error)
+  }
+
+  private func take(_ requestId: String) -> CheckedContinuation<String, Error>? {
+    lock.lock()
+    defer { lock.unlock() }
+    return continuations.removeValue(forKey: requestId)
+  }
+}
+
 @objc(InjiOpenID4VP)
 class RNOpenId4VpModule: NSObject, RCTBridgeModule {
   
   private var openID4VP: OpenID4VP?
-  private var pendingJsonLdCanonicalizeContinuation: CheckedContinuation<String, Error>?
+  private let pendingJsonLdCanonicalizations = PendingJsonLdCanonicalizations()
   private var pendingJsonLdExpandContinuation: (([String: Any]) -> Void)?
   private var jsonLdCanonicalizeCallback: RCTResponseSenderBlock?
   
@@ -33,18 +69,23 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
   }
   
   private func invokeJsonLdCanonicalize(_ data: String) async throws -> String {
-    if let bridge = RCTBridge.current() {
-      bridge.eventDispatcher().sendAppEvent(
-        withName: "onJsonLdCanonicalize",
-        body: [
-          "data": data,
-        ]
-      )
-    }
-    
-    return try await withCheckedThrowingContinuation { (continuation : CheckedContinuation<String, Error>) in
-      self.pendingJsonLdCanonicalizeContinuation = continuation
-    }
+    // Not "onJsonLdCanonicalize": React Native delivers events by name to every subscriber, and
+    // the VCI module asks for canonicalisation too.
+    return try await pendingJsonLdCanonicalizations.request(
+      send: { requestId in
+        guard let bridge = RCTBridge.current() else { return false }
+        bridge.eventDispatcher().sendAppEvent(
+          withName: "onOpenID4VPJsonLdCanonicalize",
+          body: ["requestId": requestId, "data": data]
+        )
+        return true
+      },
+      unavailable: {
+        OpenId4VPUtils.convertToOpenID4VPException(
+          errorCode: "server_error", error: "React Native bridge is not available",
+          moduleName: Self.moduleName())
+      }
+    )
   }
   
   private func invokeJsonLdExpand(_ data: [String: Any]) async throws -> [String: Any] {    
@@ -64,19 +105,16 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
     }
   }
   
-  @objc(sendJsonLdCanonicalizeResultFromJS:)
-  func sendJsonLdCanonicalizeResultFromJS(_ result: String) {
-    pendingJsonLdCanonicalizeContinuation?.resume(returning: result)
-    pendingJsonLdCanonicalizeContinuation = nil
+  @objc(sendJsonLdCanonicalizeResultFromJS:result:)
+  func sendJsonLdCanonicalizeResultFromJS(_ requestId: String, result: String) {
+    pendingJsonLdCanonicalizations.resolve(requestId, result: result)
   }
   
-  @objc
-  func notifyCanonicalizationFailureFromJS(_ code: String, message: String) {
+  @objc(notifyCanonicalizationFailureFromJS:code:message:)
+  func notifyCanonicalizationFailureFromJS(_ requestId: String, code: String, message: String) {
     let error = OpenId4VPUtils.convertToOpenID4VPException(
       errorCode: code, error: message, moduleName: Self.moduleName())
-    
-    pendingJsonLdCanonicalizeContinuation?.resume(throwing: error)
-    pendingJsonLdCanonicalizeContinuation = nil
+    pendingJsonLdCanonicalizations.reject(requestId, error: error)
   }
   
   @objc

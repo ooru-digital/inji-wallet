@@ -49,15 +49,21 @@ class OpenID4VP {
   }
 
   private addJsonLdCanonicalizerCallback = () => {
+    // The event name is this module's own, and the reply carries the request's id, so it never
+    // answers a VCI canonicalisation request.
     emitter.addListener(
-      'onJsonLdCanonicalize',
-      async ({data}: {data: string}) => {
+      'onOpenID4VPJsonLdCanonicalize',
+      async ({requestId, data}: {requestId: string; data: string}) => {
         try {
           const result = await jsonLdCanonicalize(data);
-          this.InjiOpenID4VP.sendJsonLdCanonicalizeResultFromJS(result);
+          this.InjiOpenID4VP.sendJsonLdCanonicalizeResultFromJS(
+            requestId,
+            result,
+          );
         } catch (error) {
           console.error('Error during canonicalization ', error);
           this.InjiOpenID4VP.notifyCanonicalizationFailureFromJS(
+            requestId,
             'server_error',
             'An error occurred during JSON-LD canonicalization',
           );
@@ -287,12 +293,6 @@ class OpenID4VP {
     const openID4VP = await OpenID4VP.getInstance();
 
     return openID4VP.InjiOpenID4VP.sendErrorToVerifier(errorMessage, errorCode);
-  }
-
-  static async sendCanonicalizedData(data: string) {
-    const openID4VP = await OpenID4VP.getInstance();
-
-    openID4VP.InjiOpenID4VP.sendJsonLdCanonicalizeResultFromJS(data);
   }
 
   private static processSelectedVCs(

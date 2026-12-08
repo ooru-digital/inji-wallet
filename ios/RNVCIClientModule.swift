@@ -28,7 +28,7 @@ class RNVCIClientModule: RCTEventEmitter {
   private var pendingIssuerTrustDecision: ((Bool) -> Void)?
   private var pendingSelectedCredentialsContinuation: CheckedContinuation<AnyObject, Error>?
   private var pendingSignVPContinuation: CheckedContinuation<NSArray, Error>?
-  private var pendingJsonLdCanonicalizeContinuation: CheckedContinuation<String, Error>?
+  private let pendingJsonLdCanonicalizations = PendingJsonLdCanonicalizations()
 
   override static func moduleName() -> String {
     return "InjiVciClient"
@@ -45,7 +45,7 @@ class RNVCIClientModule: RCTEventEmitter {
       "onCheckIssuerTrust",
       "onPresentationRequest",
       "onRequestSignedVPToken",
-      "onJsonLdCanonicalize",
+      "onVciJsonLdCanonicalize",
     ]
   }
 
@@ -504,20 +504,17 @@ class RNVCIClientModule: RCTEventEmitter {
     pendingIssuerTrustDecision = nil
   }
   
-  @objc(sendJsonLdCanonicalizeResultFromJS:)
-  func sendJsonLdCanonicalizeResultFromJS(_ result: String) {
-    pendingJsonLdCanonicalizeContinuation?.resume(returning: result)
-    pendingJsonLdCanonicalizeContinuation = nil
+  @objc(sendJsonLdCanonicalizeResultFromJS:result:)
+  func sendJsonLdCanonicalizeResultFromJS(_ requestId: String, result: String) {
+    pendingJsonLdCanonicalizations.resolve(requestId, result: result)
   }
   
-  @objc
-  func notifyCanonicalizationFailureFromJS(_ code: String, message: String) {
+  @objc(notifyCanonicalizationFailureFromJS:code:message:)
+  func notifyCanonicalizationFailureFromJS(_ requestId: String, code: String, message: String) {
     let error = OpenId4VPUtils.convertToOpenID4VPException(
       errorCode: code, error: message, moduleName: Self.moduleName()
     )
-
-    pendingJsonLdCanonicalizeContinuation?.resume(throwing: error)
-    pendingJsonLdCanonicalizeContinuation = nil
+    pendingJsonLdCanonicalizations.reject(requestId, error: error)
   }
 
   // MARK: - JSON Parsing
@@ -534,15 +531,21 @@ class RNVCIClientModule: RCTEventEmitter {
   }
   
   private func invokeJsonLdCanonicalize(_ data: String) async throws -> String {
-    sendEvent(
-      withName: "onJsonLdCanonicalize",
-      body: [
-        "data": data,
-      ]
+    // Not "onJsonLdCanonicalize": React Native delivers events by name to every subscriber, and
+    // the OpenID4VP module asks for canonicalisation too.
+    return try await pendingJsonLdCanonicalizations.request(
+      send: { requestId in
+        sendEvent(
+          withName: "onVciJsonLdCanonicalize",
+          body: ["requestId": requestId, "data": data]
+        )
+        return true
+      },
+      unavailable: {
+        OpenId4VPUtils.convertToOpenID4VPException(
+          errorCode: "server_error", error: "React Native bridge is not available",
+          moduleName: Self.moduleName())
+      }
     )
-    
-    return try await withCheckedThrowingContinuation { (continuation : CheckedContinuation<String, Error>) in
-      self.pendingJsonLdCanonicalizeContinuation = continuation
-    }
   }
 }

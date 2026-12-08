@@ -2,23 +2,29 @@ import {NativeModules} from 'react-native';
 
 jest.mock('../GlobalVariables', () => ({__AppId: {getValue: () => 'app'}}));
 jest.mock('../../components/VC/common/VCUtils', () => ({}));
-jest.mock('../constants', () => ({isIOS: () => false}));
+const mockIsIOS = jest.fn(() => false);
+jest.mock('../constants', () => ({isIOS: () => mockIsIOS()}));
 jest.mock('../VCMetadata', () => ({
   getVcKey: (vc: {vcMetadata: {id: string}}) => vc.vcMetadata.id,
   VCMetadata: {},
 }));
 
 const mockLoadWalletConfig = jest.fn();
+const mockJsonLdCanonicalize = jest.fn((data: string) =>
+  Promise.resolve(`canonical:${data}`),
+);
 jest.mock('./OpenID4VPHelper', () => ({
   loadWalletConfig: mockLoadWalletConfig,
   isDcqlFlow: jest.fn(),
-  jsonLdCanonicalize: jest.fn(),
+  jsonLdCanonicalize: mockJsonLdCanonicalize,
 }));
 
 const nativeOpenID4VP = {
   initSdk: jest.fn(),
   authenticateVerifier: jest.fn(() => Promise.resolve('{}')),
   sendErrorToVerifier: jest.fn(),
+  sendJsonLdCanonicalizeResultFromJS: jest.fn(),
+  notifyCanonicalizationFailureFromJS: jest.fn(),
 };
 NativeModules.InjiOpenID4VP = nativeOpenID4VP;
 
@@ -243,5 +249,45 @@ describe('OpenID4VP presentation definition matching', () => {
 
     // The nested pick holds through group A, but the second requirement needs group B.
     expect(result.success).toBe(false);
+  });
+});
+
+describe('OpenID4VP JSON-LD canonicalisation on iOS', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsIOS.mockReturnValue(true);
+    mockLoadWalletConfig.mockResolvedValue(fetched([]));
+  });
+
+  afterEach(() => {
+    mockIsIOS.mockReturnValue(false);
+  });
+
+  it('answers its own requests with their ids, and not the VCI ones', async () => {
+    // The module and the event emitter it subscribes to, from the same isolated registry.
+    let OpenID4VP: any;
+    let events: any;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      OpenID4VP = require('./OpenID4VP').default;
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      events = require('react-native').DeviceEventEmitter;
+    });
+    await OpenID4VP.authenticateVerifier('request');
+
+    events.emit('onVciJsonLdCanonicalize', {
+      requestId: 'vci-1',
+      data: 'issuance',
+    });
+    events.emit('onOpenID4VPJsonLdCanonicalize', {
+      requestId: 'ovp-1',
+      data: 'presentation',
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(mockJsonLdCanonicalize).toHaveBeenCalledTimes(1);
+    expect(
+      nativeOpenID4VP.sendJsonLdCanonicalizeResultFromJS,
+    ).toHaveBeenCalledWith('ovp-1', 'canonical:presentation');
   });
 });

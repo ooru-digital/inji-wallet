@@ -8,8 +8,10 @@ RCT_EXTERN_METHOD(initSdk:(NSString *)appId
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
-RCT_EXTERN_METHOD(sendJsonLdCanonicalizeResultFromJS:(NSString *)result)
-RCT_EXTERN_METHOD(notifyCanonicalizationFailureFromJS:(NSString *)code
+RCT_EXTERN_METHOD(sendJsonLdCanonicalizeResultFromJS:(NSString *)requestId
+                  result:(NSString *)result)
+RCT_EXTERN_METHOD(notifyCanonicalizationFailureFromJS:(NSString *)requestId
+                  code:(NSString *)code
                   message:(NSString *)message
                   )
 
