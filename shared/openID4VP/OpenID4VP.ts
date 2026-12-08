@@ -33,19 +33,25 @@ import {
 const emitter = new NativeEventEmitter(NativeModules.InjiOpenID4VP);
 
 class OpenID4VP {
-  private static instance: OpenID4VP;
+  private static instance: OpenID4VP | undefined;
   // The SDK was set up with an empty trusted verifier list because the fetch failed; set it up
   // again, with a fresh list, when the next verifier request starts.
   private static usesFallbackTrustedVerifiers = false;
+  // Added once for the app's lifetime, even when setting the SDK up fails and is tried again.
+  private static jsonLdListenersAdded = false;
   private InjiOpenID4VP = NativeModules.InjiOpenID4VP;
 
-  private constructor(walletConfig: Record<string, any>) {
-    if (isIOS()) {
+  private constructor() {
+    if (isIOS() && !OpenID4VP.jsonLdListenersAdded) {
       this.addJsonLdCanonicalizerCallback();
       this.addJsonLdExpanderCallback();
+      OpenID4VP.jsonLdListenersAdded = true;
     }
+  }
 
-    this.InjiOpenID4VP.initSdk(__AppId.getValue(), walletConfig);
+  /** Sets the native SDK up. Rejects when it can't be, e.g. the wallet config is invalid. */
+  private async initSdk(walletConfig: Record<string, any>) {
+    await this.InjiOpenID4VP.initSdk(__AppId.getValue(), walletConfig);
   }
 
   private addJsonLdCanonicalizerCallback = () => {
@@ -106,15 +112,20 @@ class OpenID4VP {
         );
       }
       const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
-      OpenID4VP.instance = new OpenID4VP(walletConfig);
+      const openID4VP = new OpenID4VP();
+      // Kept only once the SDK is set up, so a failure is tried again on the next call.
+      await openID4VP.initSdk(walletConfig);
+      OpenID4VP.instance = openID4VP;
       OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
     } else if (startingRequest && OpenID4VP.usesFallbackTrustedVerifiers) {
-      // Only the native SDK is set up again: a new instance would add the JSON-LD listeners twice.
       const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
-      OpenID4VP.instance.InjiOpenID4VP.initSdk(
-        __AppId.getValue(),
-        walletConfig,
-      );
+      try {
+        await OpenID4VP.instance.initSdk(walletConfig);
+      } catch (error) {
+        // The native side has dropped its SDK, so this instance can't be used either.
+        OpenID4VP.instance = undefined;
+        throw error;
+      }
       OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
     }
 
@@ -124,8 +135,8 @@ class OpenID4VP {
   static async authenticateVerifier(urlEncodedAuthorizationRequest: string) {
     // Each step is attributed, because a throw anywhere in here previously arrived at
     // setAuthenticationError as an indistinguishable "undefined". getInstance() in particular
-    // builds the wallet config and calls the fire-and-forget initSdk, none of which is otherwise
-    // visible from the failure.
+    // builds the wallet config and sets the SDK up, none of which is otherwise visible from the
+    // failure.
     let step = 'getInstance (walletConfig / initSdk)';
     try {
       const openID4VP = await OpenID4VP.getInstance(true);

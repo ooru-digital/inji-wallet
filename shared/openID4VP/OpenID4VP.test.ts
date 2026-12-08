@@ -105,6 +105,44 @@ describe('OpenID4VP trusted verifier list', () => {
   });
 });
 
+describe('OpenID4VP SDK setup', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(jest.fn());
+  });
+
+  it('does not keep an instance whose SDK failed to set up, and tries again', async () => {
+    mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
+    nativeOpenID4VP.initSdk.mockRejectedValueOnce(new Error('bad config'));
+    const OpenID4VP = loadOpenID4VP();
+
+    await expect(OpenID4VP.authenticateVerifier('request-1')).rejects.toThrow(
+      'bad config',
+    );
+    expect(nativeOpenID4VP.authenticateVerifier).not.toHaveBeenCalled();
+
+    await OpenID4VP.authenticateVerifier('request-2');
+    expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(2);
+    expect(nativeOpenID4VP.authenticateVerifier).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the instance when setting the SDK up again fails', async () => {
+    mockLoadWalletConfig.mockResolvedValue(fallback);
+    const OpenID4VP = loadOpenID4VP();
+    await OpenID4VP.authenticateVerifier('request-1');
+
+    nativeOpenID4VP.initSdk.mockRejectedValueOnce(new Error('bad config'));
+    await expect(OpenID4VP.authenticateVerifier('request-2')).rejects.toThrow(
+      'bad config',
+    );
+
+    mockLoadWalletConfig.mockResolvedValue(fetched([verifier]));
+    await OpenID4VP.authenticateVerifier('request-3');
+    expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(3);
+    expect(nativeOpenID4VP.authenticateVerifier).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('OpenID4VP presentation definition matching', () => {
   const ldpFormat = {ldp_vc: {proof_type: ['Ed25519Signature2020']}};
   const card = (id: string, subject: object) => ({
@@ -273,6 +311,9 @@ describe('OpenID4VP JSON-LD canonicalisation on iOS', () => {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       events = require('react-native').DeviceEventEmitter;
     });
+    // A failed setup is retried without adding the listeners a second time.
+    nativeOpenID4VP.initSdk.mockRejectedValueOnce(new Error('bad config'));
+    await expect(OpenID4VP.authenticateVerifier('request')).rejects.toThrow();
     await OpenID4VP.authenticateVerifier('request');
 
     events.emit('onVciJsonLdCanonicalize', {

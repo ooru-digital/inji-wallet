@@ -68,15 +68,9 @@ public class InjiOpenID4VPModule extends ReactContextBaseJavaModule {
 
     @SuppressLint("LogNotTimber")
     @ReactMethod
-    public void initSdk(String appId, ReadableMap walletConfigMap) {
+    public void initSdk(String appId, ReadableMap walletConfigMap, Promise promise) {
         Log.d(TAG, "Initializing InjiOpenID4VPModule with " + appId);
 
-        try {
-          WalletConfig walletConfig = parseWalletConfig(walletConfigMap);
-          openID4VP = new OpenID4VP(appId, walletConfig);
-        } catch (Exception exception) {
-          Log.e(TAG,"Error occurred during initialization of the OpenID4VP - " + exception);
-        }
         gson = new GsonBuilder()
                 .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
                 .disableHtmlEscaping()
@@ -84,11 +78,25 @@ public class InjiOpenID4VPModule extends ReactContextBaseJavaModule {
         gsonCamelCase = new GsonBuilder()
                 .disableHtmlEscaping()
                 .create();
+        try {
+          WalletConfig walletConfig = parseWalletConfig(walletConfigMap);
+          openID4VP = new OpenID4VP(appId, walletConfig);
+          promise.resolve(true);
+        } catch (Exception exception) {
+          Log.e(TAG,"Error occurred during initialization of the OpenID4VP - " + exception);
+          // Not left on an SDK built from an earlier config: JS treats the SDK as unavailable.
+          openID4VP = null;
+          promise.reject("OPENID4VP", "Could not initialise OpenID4VP: " + exception.getMessage(), exception);
+        }
     }
 
     @ReactMethod
     public void authenticateVerifier(String urlEncodedAuthorizationRequest,
             Promise promise) {
+        if (openID4VP == null) {
+            promise.reject("OPENID4VP", "OpenID4VP is not initialised");
+            return;
+        }
         try {
             AuthorizationRequest authRequest = openID4VP.authenticateVerifier(
                     urlEncodedAuthorizationRequest);

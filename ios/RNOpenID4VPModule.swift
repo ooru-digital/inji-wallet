@@ -64,6 +64,8 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
       resolve(true)
     } catch {
       os_log("Error occurred while initialization of OVP instance \(error)")
+      // Not left on an SDK built from an earlier config: JS treats the SDK as unavailable.
+      openID4VP = nil
       reject("OPENID4VP", error.localizedDescription, error)
     }
   }
@@ -134,9 +136,13 @@ class RNOpenId4VpModule: NSObject, RCTBridgeModule {
   func authenticateVerifier(_ urlEncodedAuthorizationRequest: String,
                             resolver resolve: @escaping RCTPromiseResolveBlock,
                             rejecter reject: @escaping RCTPromiseRejectBlock) {
+    guard let openID4VP else {
+      reject("OPENID4VP", "OpenID4VP is not initialised", nil)
+      return
+    }
     Task {
       do {
-        let authenticationResponse: AuthorizationRequest = try await openID4VP!.authenticateVerifier(
+        let authenticationResponse: AuthorizationRequest = try await openID4VP.authenticateVerifier(
           urlEncodedAuthorizationRequest: urlEncodedAuthorizationRequest
         )
         
