@@ -1,10 +1,10 @@
-import {claimPathPointersToJsonPath} from '../../shared/openID4VP/OpenID4VPHelper';
+import {claimPathPointersToJsonPath} from './OpenID4VPHelper';
 import {
   DisclosuresByRequest,
   MatchingVcsResult,
   MatchResult,
   VCInfo,
-} from '../../shared/openID4VP/openid4vp.types';
+} from './openid4vp.types';
 
 /**
  * The claims each DCQL credential query asks of each card it matched, keyed by query id and then

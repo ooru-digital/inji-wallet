@@ -65,7 +65,7 @@ import {
 import {
   selectedDisclosuresByRequest,
   toDcqlDisclosuresByRequest,
-} from './vpDisclosures';
+} from '../../shared/openID4VP/vpDisclosures';
 import {VC} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {VPShareOverlayProps} from './VPShareOverlay';
 import {ActivityLogEvents} from '../../machines/activityLog';

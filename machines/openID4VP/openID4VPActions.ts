@@ -14,6 +14,7 @@ import {parseJSON, VCShareFlowType} from '../../shared/Utils';
 import {ActivityLogEvents} from '../activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
 import {
+  DisclosuresByRequest,
   MatchingVcsResult,
   MatchingVCsResultForDcql,
   MatchingVCsResultForPresentationExchangeRequest,
@@ -22,6 +23,8 @@ import {
 } from '../../shared/openID4VP/openid4vp.types';
 import OpenID4VP from '../../shared/openID4VP/OpenID4VP';
 import {isDcqlFlow} from '../../shared/openID4VP/OpenID4VPHelper';
+import {toDcqlDisclosuresByRequest} from '../../shared/openID4VP/vpDisclosures';
+import {getVcKey} from '../../shared/VCMetadata';
 
 // TODO - get this presentation definition list which are alias for scope param
 // from the verifier end point after the endpoint is created and exposed.
@@ -79,7 +82,8 @@ export const openID4VPActions = (model: any) => {
 
     setSelectedVCs: model.assign({
       selectedVCs: (_, event) => event.selectedVCs,
-      selectedDisclosuresByRequest: (_, event) => event.selectedDisclosuresByRequest,
+      selectedDisclosuresByRequest: (_, event) =>
+        event.selectedDisclosuresByRequest,
     }),
 
     setUnsignedVPToken: model.assign({
@@ -93,43 +97,45 @@ export const openID4VPActions = (model: any) => {
       },
     }),
 
-    compareAndStoreSelectedVC: model.assign({
-      selectedVCs: context => {
-        const matchingVcs = {};
-        const matchingVcsResult = context.matchingVCsResult;
-        if (isDcqlFlow(context.authenticationResponse)) {
-          Object.entries(
-            (matchingVcsResult as MatchingVCsResultForDcql).matchingVCs,
-          ).map(([credetialQueryId, mathingResult]) => {
-            (mathingResult.matchingVcs as VcWithMatchedClaims[]).map(
-              ({matchingVcInfo}) => {
-                if (
-                  matchingVcInfo.metadata.requestId ===
-                  context.miniViewSelectedVC.vcMetadata.requestId
-                ) {
-                  matchingVcs[credetialQueryId] = [context.miniViewSelectedVC];
-                }
-              },
-            );
-          });
-        } else {
-          Object.entries(
-            (
-              matchingVcsResult as MatchingVCsResultForPresentationExchangeRequest
-            ).matchingVCs,
-          ).map(([inputDescriptorId, vcs]) =>
-            (vcs as VCInfo[]).map(vcData => {
-              if (
-                vcData.metadata.requestId ===
-                context.miniViewSelectedVC.vcMetadata.requestId
-              ) {
-                matchingVcs[inputDescriptorId] = [context.miniViewSelectedVC];
-              }
-            }),
-          );
-        }
-        return matchingVcs;
-      },
+    // A card shared from its mini view skips the selection screen, so its selection, and for
+    // DCQL the claims each matching query asks of it, are stored here instead of by
+    // setSelectedVCs.
+    compareAndStoreSelectedVC: model.assign(context => {
+      const selectedVC = context.miniViewSelectedVC;
+      const isSelectedVC = (vcInfo: VCInfo) =>
+        vcInfo.metadata.requestId === selectedVC.vcMetadata.requestId;
+      const selectedVCs: Record<string, VC[]> = {};
+      const selectedDisclosuresByRequest: DisclosuresByRequest = {};
+      const matchingVcsResult = context.matchingVCsResult;
+      if (isDcqlFlow(context.authenticationResponse)) {
+        const claimsByQuery = toDcqlDisclosuresByRequest(matchingVcsResult);
+        Object.entries(
+          (matchingVcsResult as MatchingVCsResultForDcql).matchingVCs,
+        ).forEach(([credentialQueryId, matchResult]) => {
+          const match = (
+            (matchResult.matchingVcs ?? []) as VcWithMatchedClaims[]
+          ).find(({matchingVcInfo}) => isSelectedVC(matchingVcInfo));
+          if (match) {
+            selectedVCs[credentialQueryId] = [selectedVC];
+            selectedDisclosuresByRequest[credentialQueryId] = {
+              [getVcKey(selectedVC)]:
+                claimsByQuery?.[credentialQueryId]?.[
+                  match.matchingVcInfo.vcKey
+                ] ?? [],
+            };
+          }
+        });
+      } else {
+        Object.entries(
+          (matchingVcsResult as MatchingVCsResultForPresentationExchangeRequest)
+            .matchingVCs,
+        ).forEach(([inputDescriptorId, vcs]) => {
+          if ((vcs as VCInfo[]).some(isSelectedVC)) {
+            selectedVCs[inputDescriptorId] = [selectedVC];
+          }
+        });
+      }
+      return {selectedVCs, selectedDisclosuresByRequest};
     }),
 
     setMiniViewShareSelectedVC: model.assign({
