@@ -21,18 +21,19 @@ import {
   getCredentialConfigurationNames,
   getOfferedCredentialConfigurationIds,
   isCredentialOfferAlreadyUsed,
+  withOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
 import {
   IssuanceError,
   IssuanceFailure,
 } from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
-import {setItem} from '../store';
+import {getItem, setItem} from '../store';
 import {
   API_CACHED_STORAGE_KEYS,
   AuthorizationType,
 } from '../../shared/constants';
-import {createCacheObject} from '../../shared/Utils';
+import {createCacheObject, isCacheExpired} from '../../shared/Utils';
 import {VerificationResult} from '../../shared/vcjs/verifyCredential';
 import {sign} from '@noble/secp256k1';
 import {
@@ -48,14 +49,44 @@ import {
  */
 const issuerMetadataRequests = new Map<string, Promise<issuerType>>();
 
+/** Metadata that came from the wallet's cache, which the caching step must not save again. */
+const metadataFromCache = new WeakSet<object>();
+
+/**
+ * The issuer's metadata cached by an earlier download or card, if it is less than an hour old.
+ * It can be a megabyte, so a fresh copy saves downloading it again.
+ */
+async function freshCachedIssuerMetadata(
+  issuer: string,
+): Promise<issuerType | undefined> {
+  const cached = await getItem(
+    API_CACHED_STORAGE_KEYS.fetchIssuerWellknownConfig(issuer),
+    null,
+    '',
+  ).catch(() => null);
+  if (
+    cached?.response &&
+    typeof cached.cachedTime === 'number' &&
+    !isCacheExpired(cached.cachedTime)
+  ) {
+    metadataFromCache.add(cached.response);
+    return cached.response;
+  }
+  return undefined;
+}
+
 export function requestIssuerMetadata(issuer: string): Promise<issuerType> {
   const pending = issuerMetadataRequests.get(issuer);
   if (pending) {
     return pending;
   }
-  const request = VciClient.getInstance().getIssuerMetadata(
-    issuer,
-  ) as Promise<issuerType>;
+  const request = freshCachedIssuerMetadata(issuer).then(
+    cached =>
+      cached ??
+      (VciClient.getInstance().getIssuerMetadata(
+        issuer,
+      ) as Promise<issuerType>),
+  );
   issuerMetadataRequests.set(issuer, request);
   // A failed request isn't kept, so the next caller asks again.
   request.catch(() => forgetIssuerMetadataRequest(issuer, request));
@@ -71,6 +102,9 @@ function forgetIssuerMetadataRequest(
     issuerMetadataRequests.delete(issuer);
   }
 }
+
+/** Counts offer downloads, so one that was replaced while fetching its offer stops there. */
+let latestOfferDownload = 0;
 
 export const IssuersService = () => {
   return {
@@ -224,6 +258,7 @@ export const IssuersService = () => {
       }
     },
     downloadCredentialFromOffer: (context: any) => async (sendBack: any) => {
+      const download = ++latestOfferDownload;
       // Never the metadata of an earlier download.
       issuerMetadataRequests.clear();
       const navigateToAuthView = (authorizationEndpoint: string) => {
@@ -299,8 +334,14 @@ export const IssuersService = () => {
       };
 
       try {
+        const offer = await withOfferInline(context.qrData);
+        // A newer download started while this one fetched its offer. Entering the library now would
+        // replace the newer download's callbacks with this one's.
+        if (download !== latestOfferDownload) {
+          return;
+        }
         return await VciClient.getInstance().requestCredentialByOffer(
-          context.qrData,
+          offer,
           getTxCode,
           getSignedProofJwt,
           navigateToAuthView,
@@ -384,7 +425,8 @@ export const IssuersService = () => {
           request = requestIssuerMetadata(credentialIssuer);
           return request;
         });
-        if (issuerMetadata) {
+        // A copy that came from the cache keeps its own time, or it would never expire.
+        if (issuerMetadata && !metadataFromCache.has(issuerMetadata)) {
           const wellknownCacheObject = createCacheObject(issuerMetadata);
           await setItem(
             API_CACHED_STORAGE_KEYS.fetchIssuerWellknownConfig(

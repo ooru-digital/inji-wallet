@@ -1,6 +1,24 @@
 import React from 'react';
 import {StyleSheet, Text, TextProps, useWindowDimensions} from 'react-native';
 
+/** Display text (titles, headings) from this size up is capped at HEADING_MAX_SCALE. */
+export const HEADING_MIN_SIZE = 22;
+export const HEADING_MAX_SCALE = 1.5;
+
+/**
+ * How far text of this size may grow with the system font size: the explicit cap if there is
+ * one, HEADING_MAX_SCALE for display text, otherwise no cap.
+ */
+export function fontCap(
+  fontSize: number | undefined,
+  maxFontSizeMultiplier?: number,
+): number | undefined {
+  return (
+    maxFontSizeMultiplier ??
+    ((fontSize ?? 0) >= HEADING_MIN_SIZE ? HEADING_MAX_SCALE : undefined)
+  );
+}
+
 /**
  * Text that applies the system font size itself instead of leaving it to Android.
  *
@@ -9,7 +27,9 @@ import {StyleSheet, Text, TextProps, useWindowDimensions} from 'react-native';
  * keeps its old measured size and is cut off. Sizes here are scaled and rounded to whole device
  * pixels, which makes both settings part of the attributes, so the text is measured again.
  *
- * `maxFontSizeMultiplier` caps the growth, as on React Native's own Text.
+ * `maxFontSizeMultiplier` caps the growth, as on React Native's own Text. Without one, display text
+ * (titles and headings) grows to at most HEADING_MAX_SCALE: at the largest font sizes it otherwise
+ * filled the screen and pushed everything else out, while body text keeps growing.
  */
 export const ScaledText: React.FC<TextProps> = ({
   style,
@@ -17,10 +37,9 @@ export const ScaledText: React.FC<TextProps> = ({
   ...props
 }) => {
   const {fontScale, scale} = useWindowDimensions();
-  const k = maxFontSizeMultiplier
-    ? Math.min(fontScale, maxFontSizeMultiplier)
-    : fontScale;
   const flat = StyleSheet.flatten(style) ?? {};
+  const cap = fontCap(flat.fontSize, maxFontSizeMultiplier);
+  const k = cap ? Math.min(fontScale, cap) : fontScale;
   const toPixels = (size: number) => Math.round(size * k * scale) / scale;
   const scaled = {
     ...(flat.fontSize != null && {fontSize: toPixels(flat.fontSize)}),

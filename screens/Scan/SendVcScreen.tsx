@@ -55,9 +55,15 @@ export const SendVcScreen: React.FC = () => {
     );
   }, []);
 
+  // Back cancels the share, like the Cancel button; while it's sending, it waits for the share.
   useFocusEffect(
     React.useCallback(() => {
-      const onBackPress = () => true;
+      const onBackPress = () => {
+        if (!controller.isSendingVc) {
+          controller.CANCEL();
+        }
+        return true;
+      };
 
       const disableBackHandler = BackHandler.addEventListener(
         'hardwareBackPress',
@@ -65,7 +71,7 @@ export const SendVcScreen: React.FC = () => {
       );
 
       return () => disableBackHandler.remove();
-    }, []),
+    }, [controller]),
   );
 
   return (

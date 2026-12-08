@@ -13,6 +13,7 @@ import {jsonLdExpand, parseJSON} from '../Utils';
 import {VCFormat} from '../VCFormat';
 import {getVcKey, VCMetadata} from '../VCMetadata';
 import {JSONPath} from 'jsonpath-plus';
+import {matchesFilter} from '../../machines/openID4VP/presentationFilter';
 import {
   getIssuerAuthenticationAlorithmForMdocVC as getIssuerAuthenticationAlgorithmForMdocVC,
   getMdocAuthenticationAlorithm as getMdocAuthenticationAlgorithm,
@@ -116,10 +117,14 @@ class OpenID4VP {
     } catch (e: any) {
       console.error(
         `[OpenID4VP] authenticateVerifier failed at step: ${step}`,
-        '\n  name:', e?.name,
-        '\n  message:', e?.message,
-        '\n  code:', e?.code,
-        '\n  stack:', e?.stack,
+        '\n  name:',
+        e?.name,
+        '\n  message:',
+        e?.message,
+        '\n  code:',
+        e?.code,
+        '\n  stack:',
+        e?.stack,
       );
       throw e;
     }
@@ -570,14 +575,7 @@ function isVCMatchingRequestConstraints(
       if (!jsonPathMatches || jsonPathMatches.length === 0) {
         return false;
       }
-      return jsonPathMatches.some(match => {
-        if (!field.filter) {
-          return true;
-        }
-        return (
-          field.filter.type === undefined || field.filter.type === typeof match
-        );
-      });
+      return jsonPathMatches.some(match => matchesFilter(match, field.filter));
     });
   });
 }

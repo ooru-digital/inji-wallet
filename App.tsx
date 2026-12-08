@@ -1,6 +1,7 @@
 import 'react-native-get-random-values';
 import React, {useContext, useEffect, useState} from 'react';
 import {AppLayout} from './screens/AppLayout';
+import {StorageLockScreen} from './screens/AppLock';
 import {useFont} from './shared/hooks/useFont';
 import {GlobalContextProvider} from './components/GlobalContextProvider';
 import {GlobalContext} from './shared/GlobalContext';
@@ -8,6 +9,7 @@ import {useSelector} from '@xstate/react';
 import {useTranslation} from 'react-i18next';
 import {
   APP_EVENTS,
+  selectIsBiometricCancelled,
   selectIsDecryptError,
   selectIsKeyInvalidateError,
   selectIsDeepLinkDetected,
@@ -101,13 +103,18 @@ const AppLayoutWrapper: React.FC = () => {
   );
 };
 
-const AppLoadingWrapper: React.FC = () => {
+const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
+  hasFontsLoaded,
+}) => {
   const {appService} = useContext(GlobalContext);
   const isReadError = useSelector(appService, selectIsReadError);
   const isKeyInvalidateError = useSelector(
     appService,
     selectIsKeyInvalidateError,
   );
+  // The storage asks for the fingerprint while the app is still starting, before AppLock is on
+  // screen, so a cancelled prompt left nothing but a blank page.
+  const storageLocked = useSelector(appService, selectIsBiometricCancelled);
   const controller = useApp();
   const {t} = useTranslation('WelcomeScreen');
   useEffect(() => {
@@ -124,6 +131,14 @@ const AppLoadingWrapper: React.FC = () => {
   }, [isKeyInvalidateError]);
   return (
     <>
+      {/* Unlike AppLock's copy, this retry doesn't also unlock auto-lock: at start-up there is no
+          auto-lock yet, so a successful fingerprint just lets start-up continue. It waits for the
+          fonts, so its text doesn't first draw in a fallback font. */}
+      {storageLocked && hasFontsLoaded && (
+        <StorageLockScreen
+          onRetry={() => appService.send(APP_EVENTS.RETRY_BIOMETRIC())}
+        />
+      )}
       <MessageOverlay
         isVisible={isKeyInvalidateError}
         title={t('errors.invalidateKeyError.title')}
@@ -164,7 +179,7 @@ const AppInitialization: React.FC = () => {
   return isReady && hasFontsLoaded ? (
     <AppLayoutWrapper />
   ) : (
-    <AppLoadingWrapper />
+    <AppLoadingWrapper hasFontsLoaded={hasFontsLoaded} />
   );
 };
 
