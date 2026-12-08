@@ -3,6 +3,10 @@ import {NativeModules} from 'react-native';
 jest.mock('../GlobalVariables', () => ({__AppId: {getValue: () => 'app'}}));
 jest.mock('../../components/VC/common/VCUtils', () => ({}));
 jest.mock('../constants', () => ({isIOS: () => false}));
+jest.mock('../VCMetadata', () => ({
+  getVcKey: (vc: {vcMetadata: {id: string}}) => vc.vcMetadata.id,
+  VCMetadata: {},
+}));
 
 const mockLoadWalletConfig = jest.fn();
 jest.mock('./OpenID4VPHelper', () => ({
@@ -92,5 +96,117 @@ describe('OpenID4VP trusted verifier list', () => {
     await OpenID4VP.sendErrorToVerifier('message', 'code');
 
     expect(nativeOpenID4VP.initSdk).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OpenID4VP presentation definition matching', () => {
+  const ldpFormat = {ldp_vc: {proof_type: ['Ed25519Signature2020']}};
+  const card = (id: string, subject: object) => ({
+    format: 'ldp_vc',
+    vcMetadata: {id},
+    verifiableCredential: {
+      credential: {
+        proof: {type: 'Ed25519Signature2020'},
+        credentialSubject: subject,
+      },
+    },
+  });
+  const descriptor = (id: string, claim: string, group?: string[]) => ({
+    id,
+    format: ldpFormat,
+    group,
+    constraints: {fields: [{path: [`$.credentialSubject.${claim}`]}]},
+  });
+  const nameCard = card('name-card', {name: 'Ada'});
+
+  async function match(presentationDefinition: object, cards: object[]) {
+    const OpenID4VP = loadOpenID4VP();
+    return OpenID4VP.getMatchingCredentials(
+      {presentation_definition: presentationDefinition},
+      cards,
+    );
+  }
+
+  it('fails when a required descriptor has no match', async () => {
+    const result = await match(
+      {
+        input_descriptors: [
+          descriptor('name', 'name'),
+          descriptor('degree', 'degree'),
+        ],
+      },
+      [nameCard],
+    );
+
+    expect(Object.keys(result.matchingVCs)).toEqual(['name']);
+    expect(result.success).toBe(false);
+  });
+
+  it('succeeds when every descriptor has a match', async () => {
+    const result = await match(
+      {
+        input_descriptors: [
+          descriptor('name', 'name'),
+          descriptor('degree', 'degree'),
+        ],
+      },
+      [nameCard, card('degree-card', {degree: 'BSc'})],
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('applies a pick rule to its group', async () => {
+    const definition = (count: number) => ({
+      submission_requirements: [{rule: 'pick', from: 'A', count}],
+      input_descriptors: [
+        descriptor('name', 'name', ['A']),
+        descriptor('degree', 'degree', ['A']),
+      ],
+    });
+
+    expect((await match(definition(1), [nameCard])).success).toBe(true);
+    expect((await match(definition(2), [nameCard])).success).toBe(false);
+  });
+
+  it('applies an all rule to its group only', async () => {
+    const result = await match(
+      {
+        submission_requirements: [{rule: 'all', from: 'A'}],
+        input_descriptors: [
+          descriptor('name', 'name', ['A']),
+          descriptor('degree', 'degree', ['B']),
+        ],
+      },
+      [nameCard],
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('applies nested requirements', async () => {
+    const result = await match(
+      {
+        submission_requirements: [
+          {
+            rule: 'pick',
+            count: 1,
+            from_nested: [
+              {rule: 'all', from: 'A'},
+              {rule: 'all', from: 'B'},
+            ],
+          },
+          {rule: 'all', from: 'B'},
+        ],
+        input_descriptors: [
+          descriptor('name', 'name', ['A']),
+          descriptor('degree', 'degree', ['B']),
+        ],
+      },
+      [nameCard],
+    );
+
+    // The nested pick holds through group A, but the second requirement needs group B.
+    expect(result.success).toBe(false);
   });
 });

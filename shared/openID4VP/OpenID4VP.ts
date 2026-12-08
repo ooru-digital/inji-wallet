@@ -498,11 +498,17 @@ function getVcsMatchingPresentationExchangeAuthRequest(
     );
   }
 
-  const success =
-    Object.keys(matchingVCs).length > 0 &&
-    Object.values(matchingVCs).every(
-      value => Array.isArray(value) && value.length > 0,
-    );
+  const matchedDescriptorIds = new Set(
+    Object.entries(matchingVCs)
+      .filter(([, value]) => Array.isArray(value) && value.length > 0)
+      .map(([id]) => id),
+  );
+  const success = hasFormatOrConstraints
+    ? satisfiesPresentationDefinition(
+        presentationDefinition,
+        matchedDescriptorIds,
+      )
+    : matchedDescriptorIds.size > 0;
 
   return {
     success,
@@ -510,6 +516,67 @@ function getVcsMatchingPresentationExchangeAuthRequest(
     requestedClaims: requestedClaimsByVerifier,
     purpose: presentationDefinition.purpose ?? '',
   };
+}
+
+type SubmissionRequirement = {
+  rule: 'all' | 'pick';
+  from?: string;
+  from_nested?: SubmissionRequirement[];
+  count?: number;
+  min?: number;
+  max?: number;
+};
+
+/**
+ * Whether the wallet's matches can answer the presentation definition (DIF Presentation Exchange
+ * 2.0). Without submission requirements every input descriptor needs a match; with them, each
+ * requirement's rule must hold over its group of descriptors, or over its nested requirements.
+ */
+function satisfiesPresentationDefinition(
+  presentationDefinition: any,
+  matchedDescriptorIds: Set<string>,
+): boolean {
+  const inputDescriptors: {id: string; group?: string[]}[] =
+    presentationDefinition.input_descriptors ?? [];
+  const requirements: SubmissionRequirement[] | undefined =
+    presentationDefinition.submission_requirements;
+
+  if (!requirements?.length) {
+    return (
+      inputDescriptors.length > 0 &&
+      inputDescriptors.every(descriptor =>
+        matchedDescriptorIds.has(descriptor.id),
+      )
+    );
+  }
+
+  const isSatisfied = (requirement: SubmissionRequirement): boolean => {
+    let total: number;
+    let satisfied: number;
+    if (requirement.from_nested) {
+      total = requirement.from_nested.length;
+      satisfied = requirement.from_nested.filter(isSatisfied).length;
+    } else {
+      const group = inputDescriptors.filter(descriptor =>
+        descriptor.group?.includes(requirement.from ?? ''),
+      );
+      total = group.length;
+      satisfied = group.filter(descriptor =>
+        matchedDescriptorIds.has(descriptor.id),
+      ).length;
+    }
+
+    if (requirement.rule === 'all') {
+      return total > 0 && satisfied === total;
+    }
+    if (requirement.count !== undefined) {
+      return satisfied >= requirement.count;
+    }
+    // A pick needs `min` (at least one by default); `max` only caps how many the holder sends.
+    return satisfied >= (requirement.min ?? 1);
+  };
+
+  return requirements.every(isSatisfied);
 }
 
 function areVCFormatAndProofTypeMatchingRequest(
