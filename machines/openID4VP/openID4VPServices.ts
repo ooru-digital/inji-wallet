@@ -97,7 +97,7 @@ export const openID4VPServices = () => {
         await OpenID4VP.prepareCredentialsForVPSharing(
           context.authenticationResponse,
           context.selectedVCs,
-          context.selectedDisclosuresByVc,
+          context.selectedDisclosuresByRequest,
         );
       await VciClient.getInstance().sendSelectedCredentialsForVPSharing(
         selectedCredentials,
@@ -112,7 +112,7 @@ export const openID4VPServices = () => {
       const unSignedVpTokens = await OpenID4VP.constructUnsignedVPToken(
         context.authenticationResponse,
         context.selectedVCs,
-        context.selectedDisclosuresByVc,
+        context.selectedDisclosuresByRequest,
       );
       const vpTokenSigningResults = await signDataForVpPreparation(
         unSignedVpTokens,

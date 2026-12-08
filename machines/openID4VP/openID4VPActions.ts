@@ -74,12 +74,12 @@ export const openID4VPActions = (model: any) => {
 
     resetSelectedVCs: model.assign({
       selectedVCs: () => ({}),
-      selectedDisclosuresByVc: () => ({}),
+      selectedDisclosuresByRequest: () => ({}),
     }),
 
     setSelectedVCs: model.assign({
       selectedVCs: (_, event) => event.selectedVCs,
-      selectedDisclosuresByVc: (_, event) => event.selectedDisclosuresByVc,
+      selectedDisclosuresByRequest: (_, event) => event.selectedDisclosuresByRequest,
     }),
 
     setUnsignedVPToken: model.assign({

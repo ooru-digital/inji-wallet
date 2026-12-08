@@ -22,6 +22,7 @@ import {isIOS} from '../constants';
 import {getDisclosuresForPath} from '../claimsPathMatching';
 import {
   CredentialSetOption,
+  DisclosuresByRequest,
   MatchingVcsResult,
   MatchingVCsResultForDcql,
   MatchingVCsResultForPresentationExchangeRequest,
@@ -266,19 +267,19 @@ class OpenID4VP {
   static async prepareCredentialsForVPSharing(
     vpRequest: object,
     selectedVCs: Record<string, VC[]>,
-    selectedDisclosuresByVc: any,
+    selectedDisclosuresByRequest: DisclosuresByRequest,
   ) {
     return this.processSelectedVCs(
       vpRequest,
       selectedVCs,
-      selectedDisclosuresByVc,
+      selectedDisclosuresByRequest,
     );
   }
 
   static async constructUnsignedVPToken(
     vpRequest: object,
     selectedVCs: Record<string, VC[]>,
-    selectedDisclosuresByVc: any,
+    selectedDisclosuresByRequest: DisclosuresByRequest,
   ) {
     const openID4VP = await OpenID4VP.getInstance();
     const unSignedVpTokens =
@@ -286,7 +287,7 @@ class OpenID4VP {
         this.processSelectedVCs(
           vpRequest,
           selectedVCs,
-          selectedDisclosuresByVc,
+          selectedDisclosuresByRequest,
         ),
       );
     return parseJSON(unSignedVpTokens);
@@ -313,7 +314,7 @@ class OpenID4VP {
   private static processSelectedVCs(
     vpRequest: object,
     selectedVCs: Record<string, VC[]>,
-    selectedDisclosuresByVc: Record<string, Array<string>>,
+    selectedDisclosuresByRequest: DisclosuresByRequest,
   ) {
     const updatedSelectedVCs: Record<
       string,
@@ -329,7 +330,8 @@ class OpenID4VP {
           credential: this.extractCredential(
             credential,
             credentialFormat,
-            selectedDisclosuresByVc[
+            // Only the claims for the request this card was selected for.
+            selectedDisclosuresByRequest?.[credentialRequestId]?.[
               VCMetadata.fromVcMetadataString(credential.vcMetadata).getVcKey()
             ],
             isDcqlRequestFlow,

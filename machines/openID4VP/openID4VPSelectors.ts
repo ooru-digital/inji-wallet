@@ -25,8 +25,8 @@ export function selectSelectedVCs(state: State) {
   return state.context.selectedVCs;
 }
 
-export function selectSelectedDisclosuresByVc(state: State) {
-  return state.context.selectedDisclosuresByVc;
+export function selectSelectedDisclosuresByRequest(state: State) {
+  return state.context.selectedDisclosuresByRequest;
 }
 
 export function selectAreAllVCsChecked(state: State) {

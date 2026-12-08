@@ -54,15 +54,16 @@ export const ScanLayout: React.FC = () => {
       sendVcScreenController.receiverInfo?.deviceName ||
       t('unknownVerifier');
   const sharedCards = controller.isVPSharingSuccess
-    ? Object.values(sendVPScreenController.userSelectedVCs ?? {})
-        .flat()
-        .map(vc => ({
-          vcMetadata: vc.vcMetadata,
-          selectedDisclosures:
-            sendVPScreenController.userSelectedDisclosuresByVc?.[
-              VCMetadata.fromVcMetadataString(vc.vcMetadata).getVcKey()
-            ],
-        }))
+    ? Object.entries(sendVPScreenController.userSelectedVCs ?? {}).flatMap(
+        ([requestId, vcs]) =>
+          vcs.map(vc => ({
+            vcMetadata: vc.vcMetadata,
+            selectedDisclosures:
+              sendVPScreenController.userSelectedDisclosuresByRequest?.[
+                requestId
+              ]?.[VCMetadata.fromVcMetadataString(vc.vcMetadata).getVcKey()],
+          })),
+      )
     : sendVcScreenController.selectedVc?.vcMetadata
     ? [{vcMetadata: sendVcScreenController.selectedVc.vcMetadata}]
     : [];

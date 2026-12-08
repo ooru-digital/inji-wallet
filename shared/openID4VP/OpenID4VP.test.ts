@@ -6,16 +6,21 @@ const mockIsIOS = jest.fn(() => false);
 jest.mock('../constants', () => ({isIOS: () => mockIsIOS()}));
 jest.mock('../VCMetadata', () => ({
   getVcKey: (vc: {vcMetadata: {id: string}}) => vc.vcMetadata.id,
-  VCMetadata: {},
+  VCMetadata: {
+    fromVcMetadataString: (metadata: {id: string}) => ({
+      getVcKey: () => metadata.id,
+    }),
+  },
 }));
 
 const mockLoadWalletConfig = jest.fn();
+const mockIsDcqlFlow = jest.fn(() => false);
 const mockJsonLdCanonicalize = jest.fn((data: string) =>
   Promise.resolve(`canonical:${data}`),
 );
 jest.mock('./OpenID4VPHelper', () => ({
   loadWalletConfig: mockLoadWalletConfig,
-  isDcqlFlow: jest.fn(),
+  isDcqlFlow: (request: unknown) => mockIsDcqlFlow(request),
   jsonLdCanonicalize: mockJsonLdCanonicalize,
 }));
 
@@ -371,5 +376,34 @@ describe('OpenID4VP JSON-LD canonicalisation on iOS', () => {
       'server_error',
       'An error occurred during JSON-LD expansion',
     );
+  });
+});
+
+describe('OpenID4VP disclosures for selected credentials', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    mockIsDcqlFlow.mockReturnValue(false);
+  });
+
+  it('shares a card with only the claims of the request it was selected for', async () => {
+    mockIsDcqlFlow.mockReturnValue(true);
+    const OpenID4VP = loadOpenID4VP();
+    const shareSdJwt = jest
+      .spyOn(OpenID4VP as any, 'processSdJwtVcForSharing')
+      .mockImplementation((_vc: unknown, disclosures: unknown) => disclosures);
+    const card = {
+      vcMetadata: {id: 'A', format: 'dc+sd-jwt'},
+      verifiableCredential: {credential: 'sd-jwt'},
+    };
+
+    const shared = await OpenID4VP.prepareCredentialsForVPSharing(
+      {dcql_query: {}},
+      {q1: [card], q2: [card]},
+      {q1: {A: ['name']}, q2: {A: ['address']}},
+    );
+
+    expect(shareSdJwt).toHaveBeenCalledTimes(2);
+    expect(shared.q1[0].credential).toEqual(['name']);
+    expect(shared.q2[0].credential).toEqual(['address']);
   });
 });

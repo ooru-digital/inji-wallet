@@ -35,7 +35,7 @@ import {
   selectPresentationDefinition,
   selectPurpose,
   selectRequestedClaimsByVerifier,
-  selectSelectedDisclosuresByVc,
+  selectSelectedDisclosuresByRequest,
   selectSelectedVCs,
   selectShowConfirmationPopup,
   selectIsVerifierRegistered,
@@ -56,12 +56,16 @@ import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
 import {formatTextWithGivenLimit} from '../../shared/Utils';
 import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
-import {claimPathPointersToJsonPath} from '../../shared/openID4VP/OpenID4VPHelper';
 import {
+  DisclosuresByRequest,
   MatchingVcsResult,
   MatchResult,
   VCInfo,
 } from '../../shared/openID4VP/openid4vp.types';
+import {
+  selectedDisclosuresByRequest,
+  toDcqlDisclosuresByRequest,
+} from './vpDisclosures';
 import {VC} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {VPShareOverlayProps} from './VPShareOverlay';
 import {ActivityLogEvents} from '../../machines/activityLog';
@@ -124,8 +128,8 @@ export function useSendVPScreen(props) {
       toVcsMatchingAuthRequest(matchingVcsResult, availableWalletCredentials),
     [matchingVcsResult, availableWalletCredentials],
   );
-  const dcqlDisclosuresByVc = useMemo(
-    () => toDcqlDisclosuresByVc(matchingVcsResult),
+  const dcqlDisclosuresByRequest = useMemo(
+    () => toDcqlDisclosuresByRequest(matchingVcsResult),
     [matchingVcsResult],
   );
 
@@ -202,6 +206,15 @@ export function useSendVPScreen(props) {
     );
     return selectedVcsData;
   };
+
+  const getSelectedDisclosures = (
+    holderPickedDisclosuresByVc: Record<string, string[]>,
+  ) =>
+    selectedDisclosuresByRequest(
+      inputDescriptorIdToSelectedVcKeys,
+      dcqlDisclosuresByRequest,
+      holderPickedDisclosuresByVc,
+    );
 
   const showConfirmationPopup = useSelector(
     openID4VPService,
@@ -348,12 +361,15 @@ export function useSendVPScreen(props) {
     generateAndStoreLogMessage,
     scanScreenError: useSelector(scanService, selectIsSendingVPError),
     vcsMatchingAuthRequest,
-    dcqlDisclosuresByVc,
-    userSelectedVCs: useSelector(openID4VPService, selectSelectedVCs),
-    userSelectedDisclosuresByVc: useSelector(
+    dcqlDisclosuresByRequest,
+    userSelectedVCs: useSelector(openID4VPService, selectSelectedVCs) as Record<
+      string,
+      VC[]
+    >,
+    userSelectedDisclosuresByRequest: useSelector(
       openID4VPService,
-      selectSelectedDisclosuresByVc,
-    ),
+      selectSelectedDisclosuresByRequest,
+    ) as DisclosuresByRequest,
     inputDescriptorIdToSelectedVcKeys,
     requestedCredentialGroups,
     isSelectionComplete,
@@ -409,11 +425,11 @@ export function useSendVPScreen(props) {
       });
     },
 
-    ACCEPT_REQUEST: selectedDisclosuresByVc => {
+    ACCEPT_REQUEST: (holderPickedDisclosuresByVc: Record<string, string[]>) => {
       openID4VPService.send(
         OpenID4VPEvents.ACCEPT_REQUEST(
           getSelectedVCs(),
-          selectedDisclosuresByVc,
+          getSelectedDisclosures(holderPickedDisclosuresByVc),
         ),
       );
     },
@@ -422,11 +438,13 @@ export function useSendVPScreen(props) {
       openID4VPService.send(OpenID4VPEvents.VERIFIER_TRUST_CONSENT_GIVEN());
     },
 
-    VERIFY_AND_ACCEPT_REQUEST: selectedDisclosuresByVc => {
+    VERIFY_AND_ACCEPT_REQUEST: (
+      holderPickedDisclosuresByVc: Record<string, string[]>,
+    ) => {
       openID4VPService.send(
         OpenID4VPEvents.VERIFY_AND_ACCEPT_REQUEST(
           getSelectedVCs(),
-          selectedDisclosuresByVc,
+          getSelectedDisclosures(holderPickedDisclosuresByVc),
         ),
       );
     },
@@ -458,29 +476,4 @@ function toVcsMatchingAuthRequest(
     },
   );
   return vcsMatchingAuthRequest;
-}
-
-// A DCQL request names the exact claims to disclose, so they are not the holder's to pick.
-// Returns undefined for presentation-definition requests, where the holder picks them.
-function toDcqlDisclosuresByVc(
-  matchingVcsResult: MatchingVcsResult | undefined,
-): Record<string, string[]> | undefined {
-  const matches: Array<VCInfo[] | MatchResult> = Object.values(
-    matchingVcsResult?.matchingVCs ?? {},
-  );
-  if (matches.length === 0 || matches.some(match => Array.isArray(match))) {
-    return undefined;
-  }
-  const disclosuresByVc: Record<string, string[]> = {};
-  (matches as MatchResult[]).forEach(match =>
-    match.matchingVcs?.forEach(({matchingVcInfo, matchedClaims}) => {
-      const paths = (matchedClaims ?? []).map(claim =>
-        claimPathPointersToJsonPath(claim.path),
-      );
-      disclosuresByVc[matchingVcInfo.vcKey] = Array.from(
-        new Set([...(disclosuresByVc[matchingVcInfo.vcKey] ?? []), ...paths]),
-      );
-    }),
-  );
-  return disclosuresByVc;
 }

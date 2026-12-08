@@ -358,14 +358,17 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     ? t('SendVcScreen:acceptRequestAndVerify')
     : t('SendVcScreen:acceptRequest');
 
-  const disclosuresByVc =
-    controller.dcqlDisclosuresByVc ?? selectedDisclosuresByVc;
+  // A DCQL request fixes the claims per query; otherwise the holder picks them on each card.
+  const disclosuresFor = (requestId: string, vcKey: string) =>
+    controller.dcqlDisclosuresByRequest
+      ? controller.dcqlDisclosuresByRequest[requestId]?.[vcKey]
+      : selectedDisclosuresByVc[vcKey];
 
   // A selected card with a photo is only shared after the holder's face is verified.
   const onShare = () =>
     selectedHasImage
-      ? controller.VERIFY_AND_ACCEPT_REQUEST(disclosuresByVc)
-      : controller.ACCEPT_REQUEST(disclosuresByVc);
+      ? controller.VERIFY_AND_ACCEPT_REQUEST(selectedDisclosuresByVc)
+      : controller.ACCEPT_REQUEST(selectedDisclosuresByVc);
 
   return (
     <React.Fragment>
@@ -467,9 +470,12 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                                   inputDescriptorId,
                                 )
                               }
-                              selectedDisclosures={disclosuresByVc[vcKey]}
+                              selectedDisclosures={disclosuresFor(
+                                inputDescriptorId,
+                                vcKey,
+                              )}
                               onDisclosuresChange={
-                                controller.dcqlDisclosuresByVc
+                                controller.dcqlDisclosuresByRequest
                                   ? undefined
                                   : disclosures =>
                                       handleDisclosureChange(vcKey, disclosures)

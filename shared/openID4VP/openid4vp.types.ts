@@ -18,6 +18,12 @@ export interface VPTokenSigningResult {
   signedData: string;
 }
 
+/**
+ * Claim paths to disclose, by credential request id (DCQL credential query or input descriptor)
+ * and then VC key: a card shared for two requests discloses, for each, only that request's claims.
+ */
+export type DisclosuresByRequest = Record<string, Record<string, string[]>>;
+
 export type MatchingVcsResult =
   | MatchingVCsResultForDcql
   | MatchingVCsResultForPresentationExchangeRequest;
