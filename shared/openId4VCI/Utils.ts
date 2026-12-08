@@ -101,6 +101,8 @@ export const updateCredentialInformation = async (
       'Error occurred while processing credential for rendering',
       e,
     );
+    // Rethrown so the download fails on the error screen, rather than storing an empty card.
+    throw e;
   }
 
   return {

@@ -364,6 +364,27 @@ describe('openId4VCI Utils', () => {
   });
 
   describe('updateCredentialInformation', () => {
+    it('rejects when the credential cannot be processed for rendering', async () => {
+      const {VCProcessor} = jest.requireMock(
+        '../../components/VC/common/VCProcessor',
+      );
+      VCProcessor.processForRendering.mockRejectedValueOnce(
+        new Error('bad CBOR'),
+      );
+      jest.spyOn(console, 'error').mockImplementation(jest.fn());
+
+      await expect(
+        updateCredentialInformation(
+          {
+            selectedCredentialType: {id: 'mDL', format: VCFormat.mso_mdoc},
+            selectedIssuer: {display: []},
+            vcMetadata: {id: 'test-id'},
+          },
+          {credential: 'not-cbor'} as any,
+        ),
+      ).rejects.toThrow('bad CBOR');
+    });
+
     it('should update credential information for MSO_MDOC format', async () => {
       const mockContext = {
         selectedCredentialType: {
