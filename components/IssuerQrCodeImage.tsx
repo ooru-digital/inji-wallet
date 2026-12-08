@@ -211,7 +211,12 @@ export const IssuerQrDialog: React.FC<IssuerQrDialogProps> = ({
               />
             ) : qrUnavailable ? (
               <View
-                {...testIDProps('issuerQrUnavailable')}
+                // Not testIDProps: on Android it puts the id in accessibilityLabel, which
+                // TalkBack reads instead of the message. A plain testID is still the element's
+                // id for tests: its resource-id on Android, accessibilityIdentifier on iOS.
+                testID="issuerQrUnavailable"
+                accessible
+                accessibilityLabel={t('issuerQr.unavailable')}
                 style={styles.qrPlaceholder}>
                 <Text size="smaller" align="center" color={C.inkMuted}>
                   {t('issuerQr.unavailable')}
