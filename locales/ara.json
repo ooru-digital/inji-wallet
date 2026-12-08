@@ -1220,6 +1220,10 @@
     "idsCount_plural": "{{count}} هويات",
     "authorizationPurpose": "حدّد البطاقة/البطاقات المطلوبة للتحقق واستلام بطاقتك الجديدة من جهة الإصدار الموثوقة.",
     "consentShare": "أوافق وأشارك",
+    "shareConsentNote": "بالمشاركة، توافق على إرسال <b>{{cards}}</b> إلى <b>{{verifier}}</b> للغرض المذكور أعلاه.",
+    "shareConsentNoteNoPurpose": "بالمشاركة، توافق على إرسال <b>{{cards}}</b> إلى <b>{{verifier}}</b>.",
+    "selectedCardsFallback": "البطاقات المحددة",
+    "declineRequest": "رفض الطلب",
     "requester": "جهة التحقق",
     "cardsSelected": "البطاقات المختارة",
     "cardSelected": "card selected",
@@ -1230,16 +1234,16 @@
     "unselectAll": "إلغاء تحديد الكل",
     "selectAll": "تحديد الكل",
     "consentDialog": {
-      "title": "الموافقة مطلوبة",
-      "message": "نحن نطلب موافقتك على مشاركة بيانات اعتمادك التي يمكن التحقق منها مع {{verifierName}}. وهذا سيمكننا من التحقق من هويتك وتلبية طلبات الخدمة الخاصة بك. اختر \"نعم، متابعة\" للموافقة أو \"رفض\" إذا كنت لا ترغب في مشاركة بيانات الاعتماد الخاصة بك مع {{verifierName}}.",
-      "confirmButton": "نعم، تابع",
-      "cancelButton": "انخفاض"
+      "title": "هل تريد مشاركة بطاقتك؟",
+      "message": "بالمشاركة، توافق على إرسال بطاقتك إلى {{verifierName}}.",
+      "confirmButton": "أوافق وأشارك",
+      "cancelButton": "رفض"
     },
-    "confirmationDialog": {
-      "title": "هل أنت متأكد؟",
-      "message": "سيؤدي رفض الموافقة إلى منعك من مشاركة بيانات اعتمادك التي يمكن التحقق منها.",
-      "confirmButton": "نعم، تابع",
-      "cancelButton": "عُد"
+    "declineDialog": {
+      "title": "هل تريد رفض هذا الطلب؟",
+      "message": "لن تتم مشاركة أي شيء. سيتم إبلاغ {{verifierName}} بأنك رفضت.",
+      "confirmButton": "رفض",
+      "cancelButton": "متابعة المشاركة"
     },
     "errors": {
       "noMatchingCredentials": {

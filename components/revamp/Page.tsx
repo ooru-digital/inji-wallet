@@ -612,10 +612,12 @@ export const AlertSheet: React.FC<{
   );
 };
 
+type DialogButton = {title: string; onPress: () => void; testID?: string};
+
 /**
- * A centred dialog for a short confirmation: a tinted icon, a title, a line of text and one
- * button that dismisses it. A backdrop tap and the hardware back button call `onRequestClose`,
- * which must hide the dialog; it is usually the button's own handler.
+ * A centred dialog for a short confirmation: a tinted icon, a title, a line of text, a button
+ * and, if given, a second one below it. A backdrop tap and the hardware back button call
+ * `onRequestClose`, which must hide the dialog; it is usually the button's own handler.
  */
 export const Dialog: React.FC<{
   isVisible: boolean;
@@ -623,7 +625,9 @@ export const Dialog: React.FC<{
   icon: (colour: string) => React.ReactNode;
   title: string;
   message?: string;
-  button: {title: string; onPress: () => void; testID?: string};
+  button: DialogButton & {variant?: 'primary' | 'danger'};
+  /** Shown below `button` as an outline button, e.g. to back out of what `button` does. */
+  secondaryButton?: DialogButton;
   onRequestClose: () => void;
   testID?: string;
 }> = props => {
@@ -663,8 +667,19 @@ export const Dialog: React.FC<{
               testID={props.button.testID}
               title={props.button.title}
               onPress={props.button.onPress}
+              variant={props.button.variant}
             />
           </View>
+          {props.secondaryButton ? (
+            <View style={styles.dialogSecondaryButton}>
+              <PageButton
+                testID={props.secondaryButton.testID}
+                title={props.secondaryButton.title}
+                onPress={props.secondaryButton.onPress}
+                variant="outline"
+              />
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -923,6 +938,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   dialogButton: {alignSelf: 'stretch', marginTop: 24},
+  dialogSecondaryButton: {alignSelf: 'stretch', marginTop: 10},
   snackbar: {
     position: 'absolute',
     left: 16,

@@ -352,6 +352,10 @@ export const openID4VPMachine = model.createMachine(
               cond: 'isAuthorizationFlow',
               actions: send('CONFIRM'),
             },
+            {
+              cond: 'isConsentGivenOnShareScreen',
+              actions: send('CONFIRM'),
+            },
           ],
           CONFIRM: [
             {
