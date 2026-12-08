@@ -61,8 +61,11 @@ export const pinInputMachine = model.createMachine(
           },
         },
         after: {
-          // allowance to wait for route transition to end
+          // allowance to wait for route transition to end. The delay restarts each time a digit
+          // moves on to the next box, so it is skipped once every box is filled: the screen may
+          // have closed the keyboard on the last digit, and focusing would reopen it.
           INITIAL_FOCUS_DELAY: {
+            cond: 'isIncomplete',
             actions: ['focusSelected'],
           },
         },
@@ -124,6 +127,10 @@ export const pinInputMachine = model.createMachine(
 
       isBlank: (_, event) => {
         return !event.value;
+      },
+
+      isIncomplete: ({inputRefs, values}) => {
+        return inputRefs.some((_, index) => !values[index]);
       },
 
       canGoBack: ({values, selectedIndex}, event) => {

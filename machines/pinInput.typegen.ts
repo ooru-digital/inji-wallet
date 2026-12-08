@@ -36,6 +36,7 @@ export interface Typegen0 {
     canGoBack: 'KEY_PRESS';
     hasNextInput: 'UPDATE_INPUT';
     isBlank: 'UPDATE_INPUT';
+    isIncomplete: 'xstate.after(INITIAL_FOCUS_DELAY)#pinInput.idle';
   };
   eventsCausingServices: {};
   matchesStates: 'idle' | 'selectingNext' | 'selectingPrev';
