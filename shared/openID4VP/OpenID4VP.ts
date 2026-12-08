@@ -5,9 +5,9 @@ import {
   VC,
 } from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {
-  getWalletConfig,
   isDcqlFlow,
   jsonLdCanonicalize,
+  loadWalletConfig,
 } from './OpenID4VPHelper';
 import {jsonLdExpand, parseJSON} from '../Utils';
 import {VCFormat} from '../VCFormat';
@@ -34,6 +34,9 @@ const emitter = new NativeEventEmitter(NativeModules.InjiOpenID4VP);
 
 class OpenID4VP {
   private static instance: OpenID4VP;
+  // The SDK was set up with an empty trusted verifier list because the fetch failed; set it up
+  // again, with a fresh list, when the next verifier request starts.
+  private static usesFallbackTrustedVerifiers = false;
   private InjiOpenID4VP = NativeModules.InjiOpenID4VP;
 
   private constructor(walletConfig: Record<string, any>) {
@@ -78,7 +81,13 @@ class OpenID4VP {
     });
   };
 
-  private static async getInstance(): Promise<OpenID4VP> {
+  /**
+   * `startingRequest` is set only when a new verifier request begins: re-initialising the SDK
+   * in the middle of a request would drop that request's state.
+   */
+  private static async getInstance(
+    startingRequest = false,
+  ): Promise<OpenID4VP> {
     if (!OpenID4VP.instance) {
       // Checked explicitly so an absent native module reports itself, rather than surfacing as
       // "Cannot read property 'initSdk' of undefined" from the constructor below — an error with
@@ -90,8 +99,17 @@ class OpenID4VP {
             Object.keys(NativeModules).sort().join(', '),
         );
       }
-      const walletConfig: Record<string, any> = await getWalletConfig();
+      const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
       OpenID4VP.instance = new OpenID4VP(walletConfig);
+      OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
+    } else if (startingRequest && OpenID4VP.usesFallbackTrustedVerifiers) {
+      // Only the native SDK is set up again: a new instance would add the JSON-LD listeners twice.
+      const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
+      OpenID4VP.instance.InjiOpenID4VP.initSdk(
+        __AppId.getValue(),
+        walletConfig,
+      );
+      OpenID4VP.usesFallbackTrustedVerifiers = !trustedVerifiersFetched;
     }
 
     return OpenID4VP.instance;
@@ -104,7 +122,7 @@ class OpenID4VP {
     // visible from the failure.
     let step = 'getInstance (walletConfig / initSdk)';
     try {
-      const openID4VP = await OpenID4VP.getInstance();
+      const openID4VP = await OpenID4VP.getInstance(true);
 
       step = 'InjiOpenID4VP.authenticateVerifier (native)';
       const authenticationResponse =

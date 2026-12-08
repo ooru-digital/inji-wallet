@@ -45,6 +45,7 @@ jest.mock('../api', () => ({
 
 import {
   getWalletConfig,
+  loadWalletConfig,
   signDataForVpPreparation,
   claimPathPointersToJsonPath,
 } from './OpenID4VPHelper';
@@ -111,6 +112,20 @@ describe('OpenID4VPHelper', () => {
       });
       expect(mockFetchTrustedVerifiersList).toHaveBeenCalled();
     })
+  });
+
+  describe('loadWalletConfig', () => {
+    it('reports a fetched trusted verifier list', async () => {
+      const {trustedVerifiersFetched} = await loadWalletConfig();
+      expect(trustedVerifiersFetched).toBe(true);
+    });
+
+    it('falls back to an empty list and reports that the fetch failed', async () => {
+      mockFetchTrustedVerifiersList.mockRejectedValue(new Error('offline'));
+      const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
+      expect(walletConfig.trusted_verifiers).toEqual([]);
+      expect(trustedVerifiersFetched).toBe(false);
+    });
   });
 
   describe('signDataForVpPreparation', () => {

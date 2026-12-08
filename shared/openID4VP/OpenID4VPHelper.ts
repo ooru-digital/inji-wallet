@@ -14,6 +14,17 @@ import {defaultWalletConfig} from './walletConfig/WalletConfig';
 import forge from 'node-forge';
 
 export async function getWalletConfig() {
+  return (await loadWalletConfig()).walletConfig;
+}
+
+/**
+ * The wallet configuration, and whether its trusted verifier list was fetched. When the fetch
+ * fails the list falls back to empty, and a config built that way should not be kept.
+ */
+export async function loadWalletConfig(): Promise<{
+  walletConfig: Record<string, any>;
+  trustedVerifiersFetched: boolean;
+}> {
   const config = await getAllConfigurations();
   let walletConfig = config.openid4vpWalletConfig;
   if (!walletConfig) {
@@ -28,6 +39,7 @@ export async function getWalletConfig() {
   walletConfig['validate_trusted_verifier'] =
     config.openid4vpClientValidation === 'true';
 
+  let trustedVerifiersFetched = true;
   try {
     const trustedVerifiersResponse =
       await CACHED_API.fetchTrustedVerifiersList();
@@ -39,9 +51,10 @@ export async function getWalletConfig() {
       e,
     );
     walletConfig['trusted_verifiers'] = [];
+    trustedVerifiersFetched = false;
   }
 
-  return walletConfig;
+  return {walletConfig, trustedVerifiersFetched};
 }
 
 export const jsonLdCanonicalize = async (data: string) => {
