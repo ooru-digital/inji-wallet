@@ -138,7 +138,15 @@ export const openID4VPServices = () => {
       }
 
       try {
-        new URL(redirectUri);
+        // The verifier chooses this URI, so only web pages are opened: another scheme (intent:,
+        // tel:, file:, a custom app scheme) would hand the verifier a way to launch other apps.
+        const {protocol} = new URL(redirectUri);
+        if (protocol !== 'https:' && protocol !== 'http:') {
+          console.warn(
+            `Not redirecting to the verifier's ${protocol} redirect_uri: only http(s) is opened`,
+          );
+          return;
+        }
         await openURLInSelectedBrowser(redirectUri);
       } catch (error) {
         console.warn('Error during redirection:', error);
