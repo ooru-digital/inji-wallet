@@ -5,7 +5,9 @@ import {
   CachesDirectoryPath,
   exists,
   mkdir,
+  moveFile,
   readFile,
+  unlink,
   writeFile,
 } from 'react-native-fs';
 
@@ -150,31 +152,61 @@ function getPortrait(url: string): Promise<string> {
 
 async function loadPortrait(url: string): Promise<string> {
   const path = `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
+  const saved = await readSavedPortrait(path);
+  if (saved) {
+    return saved;
+  }
+  const image = await downloadImageAsBase64(url);
+  await savePortrait(path, image);
+  return image;
+}
+
+/**
+ * The saved portrait, when it is an image. Anything else (e.g. an error page saved before
+ * downloads were checked) is deleted, so the portrait is downloaded again: passed on, it would
+ * read as "no reference face" and the share would go ahead on liveness alone.
+ */
+async function readSavedPortrait(path: string): Promise<string | undefined> {
   try {
-    if (await exists(path)) {
-      const saved = await readFile(path, 'utf8');
-      if (saved) {
-        return saved;
-      }
+    if (!(await exists(path))) {
+      return undefined;
     }
+    const image = toDecodableImageBase64(await readFile(path, 'utf8'));
+    if (image) {
+      return image;
+    }
+    await unlink(path);
   } catch (error) {
     console.warn('[SnapKYC] Could not read the saved credential portrait', {
       message: (error as Error)?.message,
     });
   }
+  return undefined;
+}
 
-  const base64 = await downloadImageAsBase64(url);
+/**
+ * Writes beside the cache file and moves it into place once complete, so an interrupted write
+ * never leaves a partial portrait where later reads trust it. Saving is optional: on failure the
+ * portrait is downloaded again next time.
+ */
+async function savePortrait(path: string, image: string): Promise<void> {
+  const tempPath = `${path}.${Date.now()}.tmp`;
   try {
     if (!(await exists(PORTRAIT_CACHE_DIR))) {
       await mkdir(PORTRAIT_CACHE_DIR);
     }
-    await writeFile(path, base64, 'utf8');
+    await writeFile(tempPath, image, 'utf8');
+    // iOS does not replace an existing file on move.
+    if (await exists(path)) {
+      await unlink(path);
+    }
+    await moveFile(tempPath, path);
   } catch (error) {
     console.warn('[SnapKYC] Could not save the credential portrait', {
       message: (error as Error)?.message,
     });
+    await unlink(tempPath).catch(() => undefined);
   }
-  return base64;
 }
 
 function waitFor<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -225,7 +257,12 @@ async function downloadImageAsBase64(url: string): Promise<string> {
     if (!base64) {
       throw new Error('Portrait download returned no data');
     }
-    return base64;
+    // A 200 can still be an error or captive-portal page: only an image is a reference face.
+    const image = toDecodableImageBase64(base64);
+    if (!image) {
+      throw new Error('Portrait download did not return an image');
+    }
+    return image;
   } finally {
     clearTimeout(timeoutId);
   }
