@@ -723,6 +723,20 @@ describe('openId4VCI Utils', () => {
         BindingMethod.DID_JWK,
       );
     });
+
+    it("falls back to the flow's own default", () => {
+      // The trusted-issuer flow has always sent a raw jwk header.
+      expect(selectBindingMethod([], BindingMethod.JWK)).toBe(
+        BindingMethod.JWK,
+      );
+      expect(selectBindingMethod(['x5c'], BindingMethod.JWK)).toBe(
+        BindingMethod.JWK,
+      );
+      // An advertised method still wins over the fallback.
+      expect(selectBindingMethod(['did:jwk'], BindingMethod.JWK)).toBe(
+        BindingMethod.DID_JWK,
+      );
+    });
   });
 
   describe('getJwtProofSigningAlgorithms', () => {

@@ -1,11 +1,14 @@
 import VciClient from '../../shared/vciClient/VciClient';
 import {getItem, setItem} from '../store';
 import {IssuersService, requestIssuerMetadata} from './IssuersService';
+import * as Utils from '../../shared/openId4VCI/Utils';
+import {BindingMethod} from '../../shared/openId4VCI/BindingMethods';
 
 jest.mock('../../shared/vciClient/VciClient', () => {
   const client = {
     getIssuerMetadata: jest.fn(),
     requestCredentialByOffer: jest.fn(() => Promise.resolve({})),
+    sendProof: jest.fn(),
   };
   return {__esModule: true, default: {getInstance: () => client}};
 });
@@ -212,5 +215,50 @@ describe('an offer download replaced while fetching its offer', () => {
     await first;
 
     expect(client.requestCredentialByOffer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('proof binding method when the issuer advertises none', () => {
+  const proofContext = {
+    publicKey: 'public',
+    privateKey: 'private',
+    keyType: 'ES256',
+    wellknownKeyTypes: ['ES256'],
+    cNonce: 'nonce',
+    cryptographicBindingMethods: [],
+    credentialOfferCredentialIssuer: issuer,
+    selectedIssuer: {credential_issuer_host: issuer, client_id: 'wallet'},
+    bindingMethod: BindingMethod.DID_JWK,
+  };
+  let constructProofJWT: jest.SpyInstance;
+
+  beforeEach(() => {
+    constructProofJWT = jest
+      .spyOn(Utils, 'constructProofJWT')
+      .mockResolvedValue('proof');
+  });
+
+  afterEach(() => {
+    constructProofJWT.mockRestore();
+  });
+
+  const bindingMethodSent = () => constructProofJWT.mock.calls[0][7];
+
+  it('keeps did:jwk for a credential offer', async () => {
+    await IssuersService().constructProof(proofContext);
+    expect(bindingMethodSent()).toBe(BindingMethod.DID_JWK);
+  });
+
+  it('keeps the raw jwk for a trusted issuer', async () => {
+    await IssuersService().constructAndSendProofForTrustedIssuers(proofContext);
+    expect(bindingMethodSent()).toBe(BindingMethod.JWK);
+  });
+
+  it('uses what a trusted issuer advertises', async () => {
+    await IssuersService().constructAndSendProofForTrustedIssuers({
+      ...proofContext,
+      cryptographicBindingMethods: ['did:key'],
+    });
+    expect(bindingMethodSent()).toBe(BindingMethod.DID_KEY);
   });
 });

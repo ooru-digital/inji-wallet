@@ -53,7 +53,7 @@ export const IssuersModel = createModel(
     wellknownKeyTypes: [] as string[],
     cryptographicBindingMethods: [] as string[],
     proofTypesSupported: [] as string[],
-    bindingMethod: DEFAULT_BINDING_METHOD as BindingMethod,
+    bindingMethod: DEFAULT_BINDING_METHOD.credentialOffer as BindingMethod,
     authEndpointToOpen: false as boolean,
     isTransactionCodeRequested: false as boolean,
     authEndpoint: '' as string,

@@ -17,6 +17,7 @@ import {
 } from '../../shared/openId4VCI/Utils';
 import VciClient from '../../shared/vciClient/VciClient';
 import {sendTokenRequest} from '../../shared/openId4VCI/TokenService';
+import {DEFAULT_BINDING_METHOD} from '../../shared/openId4VCI/BindingMethods';
 import {
   getCredentialConfigurationNames,
   getOfferedCredentialConfigurationIds,
@@ -465,7 +466,12 @@ export const IssuersService = () => {
         context.keyType,
         context.wellknownKeyTypes,
         context.cNonce,
-        context.bindingMethod,
+        // Chosen here, not taken from context.bindingMethod: when the issuer advertises nothing
+        // usable, this flow keeps the raw `jwk` header it has always sent.
+        selectBindingMethod(
+          context.cryptographicBindingMethods,
+          DEFAULT_BINDING_METHOD.trustedIssuer,
+        ),
       );
       await VciClient.getInstance().sendProof(proofJWT);
       return proofJWT;

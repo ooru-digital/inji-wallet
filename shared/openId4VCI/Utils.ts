@@ -563,7 +563,7 @@ export async function constructProofJWT(
   keyType: string,
   proofSigningAlgosSupported: string[] = [],
   cNonce?: string,
-  bindingMethod: BindingMethod = DEFAULT_BINDING_METHOD,
+  bindingMethod: BindingMethod = DEFAULT_BINDING_METHOD.credentialOffer,
 ): Promise<string> {
   const jwk = await getJWK(publicKey, keyType);
   if (keyType === KeyTypes.ES256 && jwk) {
@@ -734,11 +734,16 @@ export function assertJwtProofTypeSupported(
   }
 }
 
+/**
+ * The issuer's advertised binding method the wallet prefers, or `fallback` (the flow's own
+ * default, see DEFAULT_BINDING_METHOD) when it advertises none the wallet can produce.
+ */
 export function selectBindingMethod(
   cryptographicBindingMethodsSupported: string[] = [],
+  fallback: BindingMethod = DEFAULT_BINDING_METHOD.credentialOffer,
 ): BindingMethod {
   if (!cryptographicBindingMethodsSupported?.length) {
-    return DEFAULT_BINDING_METHOD;
+    return fallback;
   }
 
   const advertised = new Set(cryptographicBindingMethodsSupported);
@@ -746,7 +751,7 @@ export function selectBindingMethod(
   return (
     WALLET_BINDING_PREFERENCE.find(bindingMethod =>
       advertised.has(bindingMethod),
-    ) ?? DEFAULT_BINDING_METHOD
+    ) ?? fallback
   );
 }
 

@@ -20,7 +20,12 @@ export const WALLET_BINDING_PREFERENCE = [
 
 /**
  * Used when an issuer advertises no `cryptographic_binding_methods_supported`, or advertises only
- * methods the wallet cannot produce. This is what the wallet has always sent, so issuers that
- * omit the field keep working unchanged.
+ * methods the wallet cannot produce. Each flow keeps the proof header it has always sent, so
+ * issuers that omit the field keep working unchanged:
+ * - a credential offer (scanned or deep-linked) sent `kid: did:jwk:…`;
+ * - a trusted issuer picked from the wallet's issuer list sent a raw `jwk`.
  */
-export const DEFAULT_BINDING_METHOD = BindingMethod.DID_JWK;
+export const DEFAULT_BINDING_METHOD = {
+  credentialOffer: BindingMethod.DID_JWK,
+  trustedIssuer: BindingMethod.JWK,
+} as const;
