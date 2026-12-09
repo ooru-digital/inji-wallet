@@ -27,6 +27,7 @@ import {
 import {
   IssuanceError,
   IssuanceFailure,
+  isCredentialRequestRejected,
 } from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
 import {getItem, setItem} from '../store';
@@ -334,8 +335,12 @@ export const IssuersService = () => {
         });
       };
 
+      // Set once the issuer has handed over the offer. Reading the offer claims it on the issuer's
+      // side, so from then on "already used" is true of every later failure and says nothing.
+      let offerRead = false;
       try {
         const offer = await withOfferInline(context.qrData);
+        offerRead = offer !== context.qrData;
         // A newer download started while this one fetched its offer. Entering the library now would
         // replace the newer download's callbacks with this one's.
         if (download !== latestOfferDownload) {
@@ -352,7 +357,19 @@ export const IssuersService = () => {
           signPresentation,
         );
       } catch (error) {
-        // The library drops the issuer's answer when it can't fetch the offer, so ask directly.
+        if (offerRead) {
+          // The issuer turned down the card itself; the real reason is in the error, logged here.
+          if (isCredentialRequestRejected(error)) {
+            console.error('The issuer could not issue the credential:', error);
+            throw new IssuanceError(
+              (error as Error)?.message,
+              IssuanceFailure.ISSUER_COULD_NOT_ISSUE,
+            );
+          }
+          throw error;
+        }
+        // The offer itself couldn't be read, and the library drops the issuer's answer then,
+        // so ask directly.
         if (await isCredentialOfferAlreadyUsed(context.qrData)) {
           throw new IssuanceError(
             (error as Error)?.message,

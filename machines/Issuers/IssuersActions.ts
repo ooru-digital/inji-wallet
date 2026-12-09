@@ -52,6 +52,7 @@ const ISSUANCE_FAILURE_ERROR_MESSAGES: Partial<
   [IssuanceFailure.PRE_AUTHORIZED_CODE_INVALID]:
     ErrorMessage.PRE_AUTHORIZED_CODE_INVALID,
   [IssuanceFailure.OFFER_ALREADY_USED]: ErrorMessage.OFFER_ALREADY_USED,
+  [IssuanceFailure.ISSUER_COULD_NOT_ISSUE]: ErrorMessage.ISSUER_COULD_NOT_ISSUE,
   [IssuanceFailure.RATE_LIMITED]: ErrorMessage.TOO_MANY_REQUESTS,
 };
 

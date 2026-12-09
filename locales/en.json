@@ -600,6 +600,10 @@
         "title": "Offer already used",
         "message": "This QR code has already been used to add a card. Check your wallet for it. If it isn't there, ask the issuer to send you a new offer."
       },
+      "issuerCouldNotIssue": {
+        "title": "The issuer couldn't create your card",
+        "message": "Something went wrong on the issuer's side, so this card wasn't added. This QR code can't be used again; ask the issuer to send you a new offer."
+      },
       "biometricsCancelled": {
         "title": "Stop adding this card?",
         "message": "Your fingerprint is needed to finish. If you stop now, nothing is saved; you can scan the code again later.",

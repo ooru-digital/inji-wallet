@@ -359,6 +359,7 @@ export enum ErrorMessage {
   NETWORK_REQUEST_FAILED = 'networkRequestFailed',
   PRE_AUTHORIZED_CODE_INVALID = 'preAuthorizedCodeInvalid',
   OFFER_ALREADY_USED = 'offerAlreadyUsed',
+  ISSUER_COULD_NOT_ISSUE = 'issuerCouldNotIssue',
   TOO_MANY_REQUESTS = 'tooManyRequests',
   KEY_MANAGEMENT_ERROR = 'unknown_error',
   WALLET_GENERIC_ERROR = 'unknown_error',
