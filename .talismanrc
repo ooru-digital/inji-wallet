@@ -1,4 +1,8 @@
 fileignoreconfig:
+  - filename: shared/startupUnlock.ts
+    checksum: 8bb0d4e640df35cbd76a483b224d5db877a2c0393cf6c7ed18916086f348e0a7
+  - filename: shared/startupUnlock.test.ts
+    checksum: da81437b345ef22dc2d1200cc499334ed1388634f6109a70c7d083cbdc67be4f
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -360,7 +364,7 @@ fileignoreconfig:
   - filename: App.tsx
     checksum: d16d4a40b246abe25a5d2da7ec65163b5756fe8ba9390608a7fc7f8e721b2ed1
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
-    checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
+    checksum: beeb563d5dd2e6a9afd1720db8d78520176618f64410b6488403cf17da68029b
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java
     checksum: cef9be4bfafb54e2c885b2459f2819554cad6448b5dc372976706894df704e5d
   - filename: android/app/src/main/AndroidManifest.xml
