@@ -57,7 +57,9 @@
     "Wallet": "வாலட்"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "கடவுக்குறியீடு பொருந்தவில்லை."
+    "passcodeMismatchError": "கடவுக்குறியீடு பொருந்தவில்லை.",
+    "attemptsLeft": "கடவுக்குறி பொருந்தவில்லை. காத்திருக்க வேண்டியதற்கு முன் {{count}} முயற்சிகள் மீதமுள்ளன.",
+    "tooManyAttempts": "பல தவறான கடவுக்குறிகள். {{time}} இல் மீண்டும் முயற்சிக்கவும்."
   },
   "FaceScanner": {
     "faceVerificationTitle": "முக சரிபார்ப்பு",

@@ -57,7 +57,9 @@
     "Wallet": "Wallet"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "Hindi tumugma ang passcode."
+    "passcodeMismatchError": "Hindi tumugma ang passcode.",
+    "attemptsLeft": "Hindi tugma ang passcode. {{count}} subok na lang bago ka kailangang maghintay.",
+    "tooManyAttempts": "Masyadong maraming maling passcode. Subukang muli sa loob ng {{time}}."
   },
   "FaceScanner": {
     "faceVerificationTitle": "Pag-verify ng mukha",

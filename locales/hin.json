@@ -57,7 +57,9 @@
     "Wallet": "वॉलेट"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "पासकोड का मिलान नहीं हुआ।"
+    "passcodeMismatchError": "पासकोड का मिलान नहीं हुआ।",
+    "attemptsLeft": "पासकोड मेल नहीं खाया। इंतज़ार करने से पहले {{count}} प्रयास बाकी हैं।",
+    "tooManyAttempts": "बहुत सारे गलत पासकोड। {{time}} में फिर से कोशिश करें।"
   },
   "FaceScanner": {
     "faceVerificationTitle": "चेहरा सत्यापन",

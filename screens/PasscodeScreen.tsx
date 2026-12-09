@@ -147,6 +147,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
         <PasscodeVerify
           key="confirm"
           clearKey={attempt}
+          limitAttempts={false}
           testID="confirmPasscodePin"
           onSuccess={() => {
             resetRetryCount();
