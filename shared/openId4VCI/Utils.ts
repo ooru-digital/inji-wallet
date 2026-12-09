@@ -591,9 +591,12 @@ export async function constructProofJWT(
   }
 
   const jwtHeader = buildProofHeader(jwk, alg, bindingMethod, keyType);
+  // No c_nonce means no nonce claim at all: an issuer without nonce support rejects a proof
+  // that carries one, even `"nonce": null` (invalid_proof). iOS hands JS a null cNonce where
+  // Android leaves the key out.
   const jwtPayload = {
     ...(client_id ? {iss: client_id} : {}),
-    nonce,
+    ...(nonce ? {nonce} : {}),
     aud: selectedIssuer,
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 18000,
