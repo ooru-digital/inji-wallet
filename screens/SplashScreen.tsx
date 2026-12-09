@@ -1,6 +1,6 @@
 import {Dimensions, Image} from 'react-native';
 import {RootRouteProps} from '../routes';
-import React, {useContext, useEffect, useRef} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {APPLICATION_THEME} from 'react-native-dotenv';
 import {Column} from '../components/ui';
 import {Theme} from '../components/ui/styleUtils';
@@ -12,6 +12,8 @@ import {
   markLanguageListToReopen,
   takeLanguageRestartPass,
 } from '../shared/languageRestartPass';
+import {takeStorageUnlockedByFingerprint} from '../shared/startupUnlock';
+import {selectBiometricUnlockEnabled} from '../machines/settings';
 import CredIssuerWalletLogo from '../assets/images/png/CredIssuerWalletLogo.svg';
 
 const isPurpleTheme = APPLICATION_THEME?.toLowerCase() === 'purple';
@@ -36,6 +38,8 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
     restartPass.current = takeLanguageRestartPass();
   }
   const skippedLock = useRef(false);
+  // Where a skipped lock leads: back to Settings after a reload from there, Home otherwise.
+  const skippedLockTo = useRef<'settings' | 'home'>('home');
 
   // The timer below reads the latest state, not the one from when it was set.
   const latest = useRef(controller);
@@ -49,18 +53,56 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
       if (valid && latest.current.isUnAuthorized && authService) {
         authService.send(AuthEvents.LOGIN());
         skippedLock.current = true;
+        skippedLockTo.current = 'settings';
         // Only now that the lock is really skipped does the language list reopen by itself.
         markLanguageListToReopen();
       }
     });
   }, [controller.isUnAuthorized]);
 
+  // The holder just gave their fingerprint to open the wallet's storage: that is the unlock, so
+  // the wallet's own lock screen isn't shown again a second later. Only for a holder who chose
+  // biometric unlock: one who chose the passcode still gets the wallet's own lock, whatever the
+  // storage asked for. The setting is followed rather than read once, as it may load after this
+  // screen opens.
+  const [biometricUnlockOn, setBiometricUnlockOn] = useState(false);
+  useEffect(() => {
+    const settings = appService.children.get('settings');
+    if (!settings) {
+      return;
+    }
+    const read = (state: unknown) =>
+      setBiometricUnlockOn(!!selectBiometricUnlockEnabled(state as any));
+    read(settings.getSnapshot());
+    const subscription = settings.subscribe(read);
+    return () => subscription.unsubscribe();
+  }, [appService, controller.isUnAuthorized]);
+  useEffect(() => {
+    if (
+      controller.isUnAuthorized &&
+      !skippedLock.current &&
+      biometricUnlockOn &&
+      authService &&
+      takeStorageUnlockedByFingerprint()
+    ) {
+      authService.send(AuthEvents.LOGIN());
+      // Only once the unlock was sent: otherwise the usual lock screen still comes.
+      skippedLock.current = true;
+      skippedLockTo.current = 'home';
+    }
+  }, [controller.isUnAuthorized, biometricUnlockOn]);
+
   useEffect(() => {
     if (controller.isAuthorized && skippedLock.current) {
       props.navigation.reset({
         index: 0,
         routes: [
-          {name: 'Main', params: {screen: BOTTOM_TAB_ROUTES.settings}} as never,
+          skippedLockTo.current === 'settings'
+            ? ({
+                name: 'Main',
+                params: {screen: BOTTOM_TAB_ROUTES.settings},
+              } as never)
+            : ({name: 'Main'} as never),
         ],
       });
     }
