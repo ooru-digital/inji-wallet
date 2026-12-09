@@ -302,18 +302,19 @@ class RNVCIClientModule: RCTEventEmitter {
   private func getProofContinuationHook(
     credentialRequestProofMetadata: CredentialRequestProofMetadata
   ) async throws -> String {
-    sendEvent(
-      withName: "onRequestProof",
-      body: [
-        "credentialIssuer": credentialRequestProofMetadata.credentialIssuer,
-        "cNonce": credentialRequestProofMetadata.nonce,
-        "proofSigningAlgorithmsSupported": jsonString(
-          credentialRequestProofMetadata.proofSigningAlgorithmsSupported),
-        "cryptographicBindingMethodsSupported": jsonString(
-          credentialRequestProofMetadata.cryptographicBindingMethodsSupported),
-        "proofTypesSupported": jsonString(credentialRequestProofMetadata.proofTypesSupported),
-      ]
-    )
+    var body: [String: Any] = [
+      "credentialIssuer": credentialRequestProofMetadata.credentialIssuer,
+      "proofSigningAlgorithmsSupported": jsonString(
+        credentialRequestProofMetadata.proofSigningAlgorithmsSupported),
+      "cryptographicBindingMethodsSupported": jsonString(
+        credentialRequestProofMetadata.cryptographicBindingMethodsSupported),
+      "proofTypesSupported": jsonString(credentialRequestProofMetadata.proofTypesSupported),
+    ]
+    // Left out when there is none, as on Android: a nil Optional in the body reaches JS as null.
+    if let nonce = credentialRequestProofMetadata.nonce {
+      body["cNonce"] = nonce
+    }
+    sendEvent(withName: "onRequestProof", body: body)
 
     return try await withCheckedThrowingContinuation { continuation in
       self.pendingProofContinuation = { jwt in continuation.resume(returning: jwt) }
