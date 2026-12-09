@@ -33,9 +33,9 @@ describe('openID4VPModel', () => {
       const initialContext = openID4VPModel.initialContext;
 
       expect(initialContext.authenticationResponse).toEqual({});
-      expect(initialContext.vcsMatchingAuthRequest).toEqual({});
+      expect(initialContext.matchingVCsResult).toEqual({});
       expect(initialContext.selectedVCs).toEqual({});
-      expect(initialContext.selectedDisclosuresByVc).toEqual({});
+      expect(initialContext.selectedDisclosuresByRequest).toEqual({});
       expect(initialContext.miniViewSelectedVC).toEqual({});
     });
 
@@ -124,25 +124,27 @@ describe('openID4VPModel', () => {
           descriptor1: [{id: 'vc1'}] as any[],
           descriptor2: [{id: 'vc2'}] as any[],
         };
-        const selectedDisclosuresByVc = {
-          vc1: ['claim1', 'claim2'],
-          vc2: ['claim3'],
+        const selectedDisclosuresByRequest = {
+          descriptor1: {vc1: ['claim1', 'claim2']},
+          descriptor2: {vc2: ['claim3']},
         };
 
         const event = openID4VPModel.events.ACCEPT_REQUEST(
           selectedVCs,
-          selectedDisclosuresByVc,
+          selectedDisclosuresByRequest,
         );
 
         expect(event.selectedVCs).toEqual(selectedVCs);
-        expect(event.selectedDisclosuresByVc).toEqual(selectedDisclosuresByVc);
+        expect(event.selectedDisclosuresByRequest).toEqual(
+          selectedDisclosuresByRequest,
+        );
       });
 
       it('should create ACCEPT_REQUEST event with empty objects', () => {
         const event = openID4VPModel.events.ACCEPT_REQUEST({}, {});
 
         expect(event.selectedVCs).toEqual({});
-        expect(event.selectedDisclosuresByVc).toEqual({});
+        expect(event.selectedDisclosuresByRequest).toEqual({});
       });
     });
 
@@ -157,15 +159,17 @@ describe('openID4VPModel', () => {
     describe('VERIFY_AND_ACCEPT_REQUEST', () => {
       it('should create VERIFY_AND_ACCEPT_REQUEST event with selectedVCs and disclosures', () => {
         const selectedVCs = {descriptor1: [{id: 'vc1'}] as any[]};
-        const selectedDisclosuresByVc = {vc1: ['claim1']};
+        const selectedDisclosuresByRequest = {descriptor1: {vc1: ['claim1']}};
 
         const event = openID4VPModel.events.VERIFY_AND_ACCEPT_REQUEST(
           selectedVCs,
-          selectedDisclosuresByVc,
+          selectedDisclosuresByRequest,
         );
 
         expect(event.selectedVCs).toEqual(selectedVCs);
-        expect(event.selectedDisclosuresByVc).toEqual(selectedDisclosuresByVc);
+        expect(event.selectedDisclosuresByRequest).toEqual(
+          selectedDisclosuresByRequest,
+        );
       });
     });
 

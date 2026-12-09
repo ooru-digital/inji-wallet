@@ -1,18 +1,12 @@
 import {CACHED_API} from '../../shared/api';
-import {fetchKeyPair} from '../../shared/cryptoutil/cryptoUtil';
-import {getJWK, hasKeyPair} from '../../shared/openId4VCI/Utils';
-import base64url from 'base64url';
 import OpenID4VP from '../../shared/openID4VP/OpenID4VP';
 import {OVP_ERROR_CODE, OVP_ERROR_MESSAGES} from '../../shared/constants';
 import {getVerifierKey, VCShareFlowType} from '../../shared/Utils';
-import {
-  isClientValidationRequired,
-  signDataForVpPreparation,
-  signDataForVpPreparationV2,
-} from '../../shared/openID4VP/OpenID4VPHelper';
+import {signDataForVpPreparation} from '../../shared/openID4VP/OpenID4VPHelper';
 import {NativeModules} from 'react-native';
 import VciClient from '../../shared/vciClient/VciClient';
 import {SelectedCredentialsForVPSharing} from '../VerifiableCredential/VCMetaMachine/vc';
+import {openURLInSelectedBrowser} from '../../shared/browserUtils';
 
 export const signatureSuite = 'JsonWebSignature2020';
 
@@ -20,10 +14,6 @@ export const openID4VPServices = () => {
   return {
     fetchTrustedVerifiers: async () => {
       return await CACHED_API.fetchTrustedVerifiersList();
-    },
-
-    shouldValidateClient: async () => {
-      return await isClientValidationRequired();
     },
 
     getAuthenticationResponse: (context: any) => async () => {
@@ -48,7 +38,6 @@ export const openID4VPServices = () => {
       }
       return await OpenID4VP.authenticateVerifier(
         context.urlEncodedAuthorizationRequest,
-        context.trustedVerifiers,
       );
     },
 
@@ -89,16 +78,6 @@ export const openID4VPServices = () => {
       }
     },
 
-    getKeyPair: async (context: any) => {
-      if (!!(await hasKeyPair(context.keyType))) {
-        return await fetchKeyPair(context.keyType);
-      }
-    },
-
-    getSelectedKey: async (context: any) => {
-      return await fetchKeyPair(context.keyType);
-    },
-
     shareDeclineStatus: async () => {
       return await OpenID4VP.sendErrorToVerifier(
         OVP_ERROR_MESSAGES.DECLINED,
@@ -106,11 +85,19 @@ export const openID4VPServices = () => {
       );
     },
 
+    getMatchingCredentialsForVPRequest: (context: any) => async () => {
+      return await OpenID4VP.getMatchingCredentials(
+        context.authenticationResponse,
+        context.availableWalletCredentials,
+      );
+    },
+
     sendSelectedCredentialsForVP: (context: any) => async () => {
       const selectedCredentials: SelectedCredentialsForVPSharing =
         await OpenID4VP.prepareCredentialsForVPSharing(
+          context.authenticationResponse,
           context.selectedVCs,
-          context.selectedDisclosuresByVc,
+          context.selectedDisclosuresByRequest,
         );
       await VciClient.getInstance().sendSelectedCredentialsForVPSharing(
         selectedCredentials,
@@ -118,25 +105,21 @@ export const openID4VPServices = () => {
     },
 
     signVP: (context: any) => async () => {
-      return await signDataForVpPreparationV2(context.unsignedVPToken, context);
+      return await signDataForVpPreparation(context.unsignedVPToken);
     },
 
     sendVP: (context: any) => async () => {
-      const jwk = await getJWK(context.publicKey, context.keyType);
-      const holderId = 'did:jwk:' + base64url(JSON.stringify(jwk)) + '#0';
-
       const unSignedVpTokens = await OpenID4VP.constructUnsignedVPToken(
+        context.authenticationResponse,
         context.selectedVCs,
-        context.selectedDisclosuresByVc,
-        holderId,
-        signatureSuite,
+        context.selectedDisclosuresByRequest,
       );
-      const vpTokenSigningResultMap = await signDataForVpPreparation(
+      const vpTokenSigningResults = await signDataForVpPreparation(
         unSignedVpTokens,
-        context,
       );
+
       const verifierResponse = await OpenID4VP.shareVerifiablePresentation(
-        vpTokenSigningResultMap,
+        vpTokenSigningResults,
       );
       if (verifierResponse['status_code'] !== 200) {
         console.error(
@@ -146,6 +129,28 @@ export const openID4VPServices = () => {
         throw new Error('VERIFIER_RESPONSE_ERROR');
       }
       return verifierResponse;
+    },
+
+    redirectToVerifier: (_: any, event: any) => async () => {
+      const redirectUri = event?.data?.redirect_uri;
+      if (!redirectUri || typeof redirectUri !== 'string') {
+        return;
+      }
+
+      try {
+        // The verifier chooses this URI, so only web pages are opened: another scheme (intent:,
+        // tel:, file:, a custom app scheme) would hand the verifier a way to launch other apps.
+        const {protocol} = new URL(redirectUri);
+        if (protocol !== 'https:' && protocol !== 'http:') {
+          console.warn(
+            `Not redirecting to the verifier's ${protocol} redirect_uri: only http(s) is opened`,
+          );
+          return;
+        }
+        await openURLInSelectedBrowser(redirectUri);
+      } catch (error) {
+        console.warn('Error during redirection:', error);
+      }
     },
   };
 };

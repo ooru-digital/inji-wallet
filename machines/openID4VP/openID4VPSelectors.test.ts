@@ -1,6 +1,6 @@
 import {
   selectIsGetVCsSatisfyingAuthRequest,
-  selectVCsMatchingAuthRequest,
+  selectMatchingVcsResult,
   selectSelectedVCs,
   selectAreAllVCsChecked,
   selectIsGetVPSharingConsent,
@@ -43,16 +43,16 @@ describe('openID4VPSelectors', () => {
     });
   });
 
-  describe('selectVCsMatchingAuthRequest', () => {
-    it('should return vcsMatchingAuthRequest from context', () => {
-      const mockVCs = [{id: 'vc1'}, {id: 'vc2'}];
+  describe('selectMatchingVcsResult', () => {
+    it('should return matchingVCsResult from context', () => {
+      const mockResult = {matchingVCs: {q1: []}, success: true};
       const state = {
         context: {
-          vcsMatchingAuthRequest: mockVCs,
+          matchingVCsResult: mockResult,
         },
       } as any;
 
-      expect(selectVCsMatchingAuthRequest(state)).toEqual(mockVCs);
+      expect(selectMatchingVcsResult(state)).toEqual(mockResult);
     });
   });
 

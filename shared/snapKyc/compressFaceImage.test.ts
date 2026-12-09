@@ -1,4 +1,15 @@
-import {resolvePortraitImages} from './compressFaceImage';
+import {exists, moveFile, readFile, unlink, writeFile} from 'react-native-fs';
+import {prefetchPortraits, resolvePortraitImages} from './compressFaceImage';
+
+jest.mock('react-native-fs', () => ({
+  CachesDirectoryPath: '/caches',
+  exists: jest.fn().mockResolvedValue(false),
+  mkdir: jest.fn().mockResolvedValue(undefined),
+  moveFile: jest.fn().mockResolvedValue(undefined),
+  readFile: jest.fn(),
+  unlink: jest.fn().mockResolvedValue(undefined),
+  writeFile: jest.fn().mockResolvedValue(undefined),
+}));
 
 // A PNG's first bytes, as base64.
 const PNG_BASE64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString(
@@ -10,27 +21,36 @@ const respondWith = (response: Partial<Response>) =>
 
 const pngBlob = {size: 7, type: 'image/png'};
 
+// What the download reads as: a PNG unless a test says otherwise.
+let downloadedDataUri = `data:image/png;base64,${PNG_BASE64}`;
+
 class FakeFileReader {
   result: string | null = null;
   error: Error | null = null;
   onloadend: (() => void) | null = null;
   onerror: (() => void) | null = null;
   readAsDataURL() {
-    this.result = `data:image/png;base64,${PNG_BASE64}`;
+    this.result = downloadedDataUri;
     this.onloadend?.();
   }
 }
+
+const HTML_BASE64 = Buffer.from('<html>Sign in to Wi-Fi</html>').toString(
+  'base64',
+);
 
 describe('resolvePortraitImages', () => {
   const originalFetch = global.fetch;
   const originalFileReader = (global as any).FileReader;
 
   beforeEach(() => {
+    jest.clearAllMocks();
     (global as any).FileReader = FakeFileReader;
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
+    downloadedDataUri = `data:image/png;base64,${PNG_BASE64}`;
     global.fetch = originalFetch;
     (global as any).FileReader = originalFileReader;
     jest.restoreAllMocks();
@@ -74,6 +94,77 @@ describe('resolvePortraitImages', () => {
     await expect(
       resolvePortraitImages(['https://storage.example/huge.png']),
     ).resolves.toEqual([]);
+  });
+
+  it('downloads a photo once when several face checks ask for it together', async () => {
+    global.fetch = respondWith({blob: async () => pngBlob as any});
+    const url = 'https://storage.example/shared.png';
+
+    prefetchPortraits([url, undefined, 'not a link']);
+    const results = await Promise.all([
+      resolvePortraitImages([url, url]),
+      resolvePortraitImages([url]),
+    ]);
+
+    expect(results).toEqual([[PNG_BASE64], [PNG_BASE64]]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    // Written beside the cache file, then moved into place.
+    const [tempPath] = (writeFile as jest.Mock).mock.calls[0];
+    expect(tempPath).toMatch(/credential-portraits\/[0-9a-f]{64}\.\d+\.tmp$/);
+    expect(writeFile).toHaveBeenCalledWith(tempPath, PNG_BASE64, 'utf8');
+    expect(moveFile).toHaveBeenCalledWith(
+      tempPath,
+      tempPath.replace(/\.\d+\.tmp$/, ''),
+    );
+  });
+
+  it('removes the partial file and still returns the photo when saving fails', async () => {
+    global.fetch = respondWith({blob: async () => pngBlob as any});
+    (writeFile as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(
+      resolvePortraitImages(['https://storage.example/unsaved.png']),
+    ).resolves.toEqual([PNG_BASE64]);
+    const [tempPath] = (writeFile as jest.Mock).mock.calls[0];
+    expect(unlink).toHaveBeenCalledWith(tempPath);
+    expect(moveFile).not.toHaveBeenCalled();
+  });
+
+  it('leaves out, and does not save, a download that is not an image', async () => {
+    global.fetch = respondWith({
+      blob: async () => ({size: 30, type: 'text/html'} as any),
+    });
+    downloadedDataUri = `data:text/html;base64,${HTML_BASE64}`;
+
+    await expect(
+      resolvePortraitImages(['https://storage.example/portal.png']),
+    ).resolves.toEqual([]);
+    expect(writeFile).not.toHaveBeenCalled();
+  });
+
+  it('downloads again when the saved photo is not an image', async () => {
+    global.fetch = respondWith({blob: async () => pngBlob as any});
+    (exists as jest.Mock).mockResolvedValueOnce(true);
+    (readFile as jest.Mock).mockResolvedValueOnce(HTML_BASE64);
+
+    await expect(
+      resolvePortraitImages(['https://storage.example/stale.png']),
+    ).resolves.toEqual([PNG_BASE64]);
+    expect(unlink).toHaveBeenCalledWith(
+      expect.stringMatching(/credential-portraits\/[0-9a-f]{64}$/),
+    );
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a saved photo instead of downloading it again', async () => {
+    global.fetch = jest.fn();
+    (exists as jest.Mock).mockResolvedValueOnce(true);
+    (readFile as jest.Mock).mockResolvedValueOnce(PNG_BASE64);
+
+    await expect(
+      resolvePortraitImages(['https://storage.example/saved.png']),
+    ).resolves.toEqual([PNG_BASE64]);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('does not download plain http links', async () => {

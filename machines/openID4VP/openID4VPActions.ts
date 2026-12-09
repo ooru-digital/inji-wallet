@@ -1,5 +1,4 @@
 import {assign} from 'xstate';
-import {matchesFilter} from './presentationFilter';
 import {send, sendParent} from 'xstate/lib/actions';
 import {
   OVP_ERROR_CODE,
@@ -7,24 +6,30 @@ import {
   SHOW_FACE_AUTH_CONSENT_SHARE_FLOW,
 } from '../../shared/constants';
 import {VC} from '../VerifiableCredential/VCMetaMachine/vc';
+import {getFaceAttribute} from '../../components/VC/common/VCUtils';
+import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 import {StoreEvents} from '../store';
-import {JSONPath} from 'jsonpath-plus';
 
 import {parseJSON, VCShareFlowType} from '../../shared/Utils';
 import {ActivityLogEvents} from '../activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
-import OpenID4VP from '../../shared/openID4VP/OpenID4VP';
-import {VCFormat} from '../../shared/VCFormat';
 import {
-  getIssuerAuthenticationAlorithmForMdocVC,
-  getMdocAuthenticationAlorithm,
-} from '../../components/VC/common/VCUtils';
+  DisclosuresByRequest,
+  MatchingVcsResult,
+  MatchingVCsResultForDcql,
+  MatchingVCsResultForPresentationExchangeRequest,
+  VCInfo,
+  VcWithMatchedClaims,
+} from '../../shared/openID4VP/openid4vp.types';
+import OpenID4VP from '../../shared/openID4VP/OpenID4VP';
+import {isDcqlFlow} from '../../shared/openID4VP/OpenID4VPHelper';
+import {toDcqlDisclosuresByRequest} from '../../shared/openID4VP/vpDisclosures';
+import {getVcKey} from '../../shared/VCMetadata';
 
 // TODO - get this presentation definition list which are alias for scope param
 // from the verifier end point after the endpoint is created and exposed.
 
 export const openID4VPActions = (model: any) => {
-  let result;
   return {
     setPresentationRequest: model.assign({
       presentationRequest: (_, event) => event.presentationRequest,
@@ -42,37 +47,43 @@ export const openID4VPActions = (model: any) => {
       flowType: (_, event) => event.flowType,
     }),
 
-    getVcsMatchingAuthRequest: model.assign({
-      vcsMatchingAuthRequest: (context, event) => {
-        result = getVcsMatchingAuthRequest(context, event);
-        return result.matchingVCs;
-      },
-      requestedClaims: () => result.requestedClaims,
-
-      purpose: context => {
-        const response = context.authenticationResponse;
-        const pd = response['presentation_definition'];
-        return pd.purpose ?? '';
-      },
-
-      hasNoMatchingVCs: () => {
-        return (
-          !result.matchingVCs ||
-          Object.keys(result.matchingVCs).length === 0 ||
-          Object.values(result.matchingVCs).every(
-            value => Array.isArray(value) && value.length === 0,
-          )
-        );
-      },
+    setMatchingVCs: model.assign({
+      matchingVCsResult: (_: any, event: {data: MatchingVcsResult}) =>
+        event.data,
+      requestedClaims: (
+        _: any,
+        event: {data: MatchingVCsResultForPresentationExchangeRequest},
+      ) => Array.from(event.data.requestedClaims ?? []).join(','),
+      purpose: (
+        _: any,
+        event: {data: MatchingVCsResultForPresentationExchangeRequest},
+      ) => event.data.purpose,
+      hasNoMatchingVCs: (
+        _: any,
+        event: {data: MatchingVCsResultForPresentationExchangeRequest},
+      ) => event.data.success === false,
     }),
+
+    sendNoMatchingVcsErrorToVerifier: () => {
+      void OpenID4VP.sendErrorToVerifier(
+        OVP_ERROR_MESSAGES.NO_MATCHING_VCS,
+        OVP_ERROR_CODE.NO_MATCHING_VCS,
+      );
+    },
 
     setAuthenticationResponseForPresentationAuthFlow: model.assign({
       authenticationResponse: (context, _) => context.presentationRequest,
     }),
 
+    resetSelectedVCs: model.assign({
+      selectedVCs: () => ({}),
+      selectedDisclosuresByRequest: () => ({}),
+    }),
+
     setSelectedVCs: model.assign({
       selectedVCs: (_, event) => event.selectedVCs,
-      selectedDisclosuresByVc: (_, event) => event.selectedDisclosuresByVc,
+      selectedDisclosuresByRequest: (_, event) =>
+        event.selectedDisclosuresByRequest,
     }),
 
     setUnsignedVPToken: model.assign({
@@ -86,22 +97,45 @@ export const openID4VPActions = (model: any) => {
       },
     }),
 
-    compareAndStoreSelectedVC: model.assign({
-      selectedVCs: context => {
-        const matchingVcs = {};
-        Object.entries(context.vcsMatchingAuthRequest).map(
-          ([inputDescriptorId, vcs]) =>
-            (vcs as VC[]).map(vcData => {
-              if (
-                vcData.vcMetadata.requestId ===
-                context.miniViewSelectedVC.vcMetadata.requestId
-              ) {
-                matchingVcs[inputDescriptorId] = [vcData];
-              }
-            }),
-        );
-        return matchingVcs;
-      },
+    // A card shared from its mini view skips the selection screen, so its selection, and for
+    // DCQL the claims each matching query asks of it, are stored here instead of by
+    // setSelectedVCs.
+    compareAndStoreSelectedVC: model.assign(context => {
+      const selectedVC = context.miniViewSelectedVC;
+      const isSelectedVC = (vcInfo: VCInfo) =>
+        vcInfo.metadata.requestId === selectedVC.vcMetadata.requestId;
+      const selectedVCs: Record<string, VC[]> = {};
+      const selectedDisclosuresByRequest: DisclosuresByRequest = {};
+      const matchingVcsResult = context.matchingVCsResult;
+      if (isDcqlFlow(context.authenticationResponse)) {
+        const claimsByQuery = toDcqlDisclosuresByRequest(matchingVcsResult);
+        Object.entries(
+          (matchingVcsResult as MatchingVCsResultForDcql).matchingVCs,
+        ).forEach(([credentialQueryId, matchResult]) => {
+          const match = (
+            (matchResult.matchingVcs ?? []) as VcWithMatchedClaims[]
+          ).find(({matchingVcInfo}) => isSelectedVC(matchingVcInfo));
+          if (match) {
+            selectedVCs[credentialQueryId] = [selectedVC];
+            selectedDisclosuresByRequest[credentialQueryId] = {
+              [getVcKey(selectedVC)]:
+                claimsByQuery?.[credentialQueryId]?.[
+                  match.matchingVcInfo.vcKey
+                ] ?? [],
+            };
+          }
+        });
+      } else {
+        Object.entries(
+          (matchingVcsResult as MatchingVCsResultForPresentationExchangeRequest)
+            .matchingVCs,
+        ).forEach(([inputDescriptorId, vcs]) => {
+          if ((vcs as VCInfo[]).some(isSelectedVC)) {
+            selectedVCs[inputDescriptorId] = [selectedVC];
+          }
+        });
+      }
+      return {selectedVCs, selectedDisclosuresByRequest};
     }),
 
     setMiniViewShareSelectedVC: model.assign({
@@ -167,14 +201,6 @@ export const openID4VPActions = (model: any) => {
 
     resetIsShareWithSelfie: model.assign({isShareWithSelfie: () => false}),
 
-    loadKeyPair: assign({
-      publicKey: (_, event: any) => event.data?.publicKey as string,
-      privateKey: (context: any, event: any) =>
-        event.data?.privateKey
-          ? event.data.privateKey
-          : (context.privateKey as string),
-    }),
-
     incrementOpenID4VPRetryCount: model.assign({
       openID4VPRetryCount: context => context.openID4VPRetryCount + 1,
     }),
@@ -188,10 +214,9 @@ export const openID4VPActions = (model: any) => {
         // Logs the error itself, not just event.data.userInfo. userInfo/code are only populated
         // when the rejection comes from the native module's own Promise.reject — anything thrown
         // on the JS side of OpenID4VP.authenticateVerifier (the InjiOpenID4VP native module being
-        // absent, initSdk/getWalletMetadata throwing, or JSON.parse failing on the SDK's response)
-        // is an ordinary Error with neither field, which is how this reported a bare "undefined"
-        // and discarded the real cause. Returning undefined from here also put undefined into
-        // context.error, which is what useOvpErrorModal's error.includes(...) then crashed on.
+        // absent, initSdk throwing, or JSON.parse failing on the SDK's response) is an ordinary
+        // Error with neither field, which is how this reported a bare "undefined" and discarded
+        // the real cause.
         const data: any = event.data;
         console.error(
           'Error occurred during the authenticateVerifier call:',
@@ -206,18 +231,7 @@ export const openID4VPActions = (model: any) => {
           '\n  stack:',
           data?.stack,
         );
-        return (
-          data?.code ??
-          data?.message ??
-          (data != null ? String(data) : 'authenticateVerifier failed')
-        );
-      },
-    }),
-
-    setTrustedVerifiersApiCallError: model.assign({
-      error: (_, event) => {
-        console.error('Error while fetching trusted verifiers:', event.data);
-        return 'api error - ' + event.data.message;
+        return data?.code ?? 'unknown_error';
       },
     }),
 
@@ -231,13 +245,24 @@ export const openID4VPActions = (model: any) => {
 
     setSignVPError: model.assign({
       error: (_, event) => {
+        console.error(
+          'Error during send VP:',
+          event.data.message,
+          event.data.code,
+          event.data.cause,
+        );
         return 'sign vp-' + event.data.message + '-' + event.data.code;
       },
     }),
 
     setSendVPShareError: model.assign({
       error: (_, event) => {
-        console.error('Error:', event.data.message, event.data.code);
+        console.error(
+          'Error during send VP:',
+          event.data.message,
+          event.data.code,
+          event.data.cause,
+        );
         return 'send vp-' + event.data.message + '-' + event.data.code;
       },
     }),
@@ -305,234 +330,19 @@ export const openID4VPActions = (model: any) => {
     resetIsShowLoadingScreen: model.assign({
       showLoadingScreen: () => false,
     }),
+
+    setAvailableWalletCredentials: model.assign({
+      availableWalletCredentials: (_, event) => event.vcs,
+    }),
+
+    // Cards downloaded before portraits were saved on the device: their photo starts loading while
+    // the holder reviews the request, not when the face check opens. Saved photos are not re-fetched.
+    prefetchCardPortraits: (_: any, event: {vcs: VC[]}) => {
+      prefetchPortraits(
+        (event.vcs ?? []).map(vc =>
+          getFaceAttribute(vc.verifiableCredential, vc.vcMetadata?.format),
+        ),
+      );
+    },
   };
 };
-
-function getVcsMatchingAuthRequest(context, event) {
-  const vcs = event.vcs;
-  const matchingVCs: Record<string, any[]> = {};
-  const requestedClaimsByVerifier = new Set<string>();
-  const presentationDefinition =
-    context.authenticationResponse['presentation_definition'];
-  const inputDescriptors = presentationDefinition['input_descriptors'];
-  let hasFormatOrConstraints = false;
-
-  vcs.forEach(vc => {
-    inputDescriptors.forEach(inputDescriptor => {
-      const format = inputDescriptor.format ?? presentationDefinition.format;
-      hasFormatOrConstraints =
-        hasFormatOrConstraints ||
-        format !== undefined ||
-        inputDescriptor.constraints.fields !== undefined;
-
-      const areMatchingFormatAndProofType =
-        areVCFormatAndProofTypeMatchingRequest(format, vc);
-      if (areMatchingFormatAndProofType == false) {
-        inputDescriptors.forEach(inputDescriptor => {
-          if (inputDescriptor.constraints?.fields) {
-            inputDescriptor.constraints.fields.forEach(field => {
-              if (field.path) {
-                field.path.forEach(path => {
-                  try {
-                    const pathArray = JSONPath.toPathArray(path);
-                    const claimName = pathArray[pathArray.length - 1];
-                    requestedClaimsByVerifier.add(claimName);
-                  } catch (error) {
-                    console.error('Error parsing path:', path, error);
-                  }
-                });
-              }
-            });
-          }
-        });
-        return;
-      }
-      const isMatchingConstraints = isVCMatchingRequestConstraints(
-        inputDescriptor.constraints,
-        vc,
-        requestedClaimsByVerifier,
-      );
-
-      let shouldInclude: boolean;
-      if (inputDescriptor.constraints.fields && format) {
-        shouldInclude = isMatchingConstraints && areMatchingFormatAndProofType;
-      } else {
-        shouldInclude = isMatchingConstraints || areMatchingFormatAndProofType;
-      }
-
-      if (shouldInclude) {
-        if (!matchingVCs[inputDescriptor.id]) {
-          matchingVCs[inputDescriptor.id] = [];
-        }
-        matchingVCs[inputDescriptor.id].push(vc);
-      }
-    });
-  });
-
-  if (!hasFormatOrConstraints && inputDescriptors.length > 0) {
-    matchingVCs[inputDescriptors[0].id] = vcs;
-  }
-
-  if (Object.keys(matchingVCs).length === 0) {
-    // Error is only sent when there are no VCs matching the request
-    void OpenID4VP.sendErrorToVerifier(
-      OVP_ERROR_MESSAGES.NO_MATCHING_VCS,
-      OVP_ERROR_CODE.NO_MATCHING_VCS,
-    );
-  }
-
-  return {
-    matchingVCs,
-    requestedClaims: Array.from(requestedClaimsByVerifier).join(','),
-    purpose: presentationDefinition.purpose ?? '',
-  };
-}
-
-function areVCFormatAndProofTypeMatchingRequest(
-  requestFormat: Record<string, any> | undefined,
-  vc: any,
-): boolean {
-  if (!requestFormat) {
-    return false;
-  }
-  const vcFormatType = vc.format;
-  if (vcFormatType === VCFormat.ldp_vc) {
-    const vcProofType = vc?.verifiableCredential?.credential?.proof?.type;
-    return Object.entries(requestFormat).some(
-      ([type, value]) =>
-        type === vcFormatType && value.proof_type.includes(vcProofType),
-    );
-  }
-
-  if (vcFormatType === VCFormat.mso_mdoc) {
-    try {
-      const issuerAuth =
-        vc.verifiableCredential.processedCredential.issuerSigned?.issuerAuth ??
-        vc.verifiableCredential.processedCredential.issuerAuth;
-      const issuerAuthenticationAlgorithm =
-        getIssuerAuthenticationAlorithmForMdocVC(issuerAuth[0]['1']);
-      const mdocAuthenticationAlgorithm = getMdocAuthenticationAlorithm(
-        issuerAuth[2],
-      );
-
-      return Object.entries(requestFormat).some(
-        ([type, value]) =>
-          type === vcFormatType &&
-          value.alg.includes(issuerAuthenticationAlgorithm) &&
-          value.alg.includes(mdocAuthenticationAlgorithm),
-      );
-    } catch (error) {
-      console.error('Error in processing mdoc VC format:', error);
-      return false;
-    }
-  }
-
-  if (
-    vcFormatType === VCFormat.dc_sd_jwt ||
-    vcFormatType === VCFormat.vc_sd_jwt
-  ) {
-    try {
-      const sdJwt = vc.verifiableCredential?.credential;
-      const alg = extractAlgFromSdJwt(sdJwt);
-
-      return Object.entries(requestFormat).some(
-        ([type, value]) =>
-          type === vcFormatType && value['sd-jwt_alg_values']?.includes(alg),
-      );
-    } catch (e) {
-      console.error('Error processing SD-JWT alg match:', e);
-      return false;
-    }
-  }
-
-  return false;
-}
-
-function isVCMatchingRequestConstraints(
-  constraints: any,
-  credential: any,
-  requestedClaimsByVerifier: Set<string>,
-): boolean {
-  if (!constraints.fields) {
-    return false;
-  }
-  return constraints.fields.every(field => {
-    return field.path.some(path => {
-      const pathArray = JSONPath.toPathArray(path);
-      const claimName = pathArray[pathArray.length - 1];
-      requestedClaimsByVerifier.add(claimName);
-      const processedCredential = fetchCredentialBasedOnFormat(credential);
-      const jsonPathMatches = JSONPath({
-        path: path,
-        json: processedCredential,
-      });
-      if (!jsonPathMatches || jsonPathMatches.length === 0) {
-        return false;
-      }
-      return jsonPathMatches.some(match => matchesFilter(match, field.filter));
-    });
-  });
-}
-function extractAlgFromSdJwt(sdJwtCompact: string): string {
-  const parts = sdJwtCompact.trim().split('~');
-  const jwt = parts[0];
-
-  const jwtParts = jwt.split('.');
-  if (jwtParts.length < 3) {
-    throw new Error('Invalid SD-JWT format');
-  }
-
-  const headerJson = JSON.parse(base64UrlDecode(jwtParts[0]));
-  if (!headerJson.alg) {
-    throw new Error('Missing alg in SD-JWT header');
-  }
-  return headerJson.alg;
-}
-
-function base64UrlDecode(input: string): string {
-  input = input.replace(/-/g, '+').replace(/_/g, '/');
-  while (input.length % 4) {
-    input += '=';
-  }
-  return Buffer.from(input, 'base64').toString('utf8');
-}
-
-function fetchCredentialBasedOnFormat(vc: any) {
-  const format = vc.format;
-  let credential;
-  switch (format.toString()) {
-    case VCFormat.ldp_vc: {
-      credential = vc.verifiableCredential.credential;
-      break;
-    }
-    case VCFormat.mso_mdoc: {
-      credential = getProcessedDataForMdoc(
-        vc.verifiableCredential.processedCredential,
-      );
-      break;
-    }
-    case VCFormat.vc_sd_jwt:
-    case VCFormat.dc_sd_jwt: {
-      credential =
-        vc.verifiableCredential.processedCredential.fullResolvedPayload;
-      break;
-    }
-  }
-  return credential;
-}
-
-function getProcessedDataForMdoc(processedCredential: any) {
-  const namespaces =
-    processedCredential.issuerSigned?.nameSpaces ??
-    processedCredential.nameSpaces;
-  const processedData = {...namespaces};
-  for (const ns in processedData) {
-    const elementsArray = processedData[ns];
-    const asObject: Record<string, any> = {};
-    elementsArray.forEach((item: any) => {
-      asObject[item.elementIdentifier] = item.elementValue;
-    });
-    processedData[ns] = asObject;
-  }
-  return processedData;
-}

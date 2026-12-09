@@ -24,6 +24,7 @@ import {wt} from './walletText';
 import {Copilot} from '../ui/Copilot';
 import {useCopilot} from 'react-native-copilot';
 import {COPILOT_FINAL_STEP} from '../../shared/constants';
+import {isSdJwtFormat} from '../../shared/VCFormat';
 import {VCMetadata} from '../../shared/VCMetadata';
 import {VCShareFlowType} from '../../shared/Utils';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
@@ -368,6 +369,11 @@ export const WalletHome: React.FC<{
 
   const actionsFor = ({key, vcMetadata}: HomeEntry): CardActions => {
     const card = loaded[key];
+    const issuerQr = card?.data.issuerQr;
+    // An SD-JWT shows only CredIssuer's QR, so with none (and no lookup pending) it has no Show QR.
+    const hasQr =
+      !isSdJwtFormat(vcMetadata.format) ||
+      !!(issuerQr?.url || issuerQr?.isFetching);
     return {
       share: () => {
         if (!card) return;
@@ -377,13 +383,14 @@ export const WalletHome: React.FC<{
         );
         navigation.navigate(BOTTOM_TAB_ROUTES.share);
       },
-      showQr: () => {
-        // CredIssuer's page when the card has its QR or is still looking it up; it shows the
-        // wallet-generated QR itself if the lookup then comes back empty.
-        const issuerQr = card?.data.issuerQr;
-        setQrInIssuerDialog(!!(issuerQr?.url || issuerQr?.isFetching));
-        setQrFor(key);
-      },
+      showQr: hasQr
+        ? () => {
+            // CredIssuer's page when the card has its QR or is still looking it up; it shows the
+            // wallet-generated QR itself if the lookup then comes back empty.
+            setQrInIssuerDialog(!!(issuerQr?.url || issuerQr?.isFetching));
+            setQrFor(key);
+          }
+        : undefined,
       togglePin: () => {
         if (!card) return;
         const pinning = !vcMetadata.isPinned;
@@ -551,7 +558,7 @@ export const WalletHome: React.FC<{
             meta={qrEntry.vcMetadata}
             onClose={() => setQrFor(null)}
           />
-        ) : (
+        ) : isSdJwtFormat(qrEntry.vcMetadata.format) ? null : (
           <QrCodeOverlay
             verifiableCredential={qrCard.controller.credential}
             meta={qrEntry.vcMetadata}
@@ -592,6 +599,8 @@ const IssuerCardQrDialog: React.FC<{
       onLoadError={issuerQr?.onLoadError}
       fallbackQrValue={needsFallback ? fallbackQr : null}
       fallbackFailed={needsFallback && fallbackFailed}
+      // An SD-JWT has no wallet-generated QR to fall back to.
+      qrUnavailable={needsFallback && isSdJwtFormat(meta.format)}
       credentialName={card.data.title}
       issuerName={card.data.issuerName}
       issuerLogoUrl={card.data.issuerLogoUrl}
@@ -666,12 +675,14 @@ const ActiveDetails: React.FC<{
           onPress={actions.share}
           icon={col => <ShareIcon color={col} />}
         />
-        <Action
-          label={wt('home.showQr')}
-          disabled={isInactive(data.status)}
-          onPress={actions.showQr}
-          icon={col => <QrIcon color={col} />}
-        />
+        {actions.showQr ? (
+          <Action
+            label={wt('home.showQr')}
+            disabled={isInactive(data.status)}
+            onPress={actions.showQr}
+            icon={col => <QrIcon color={col} />}
+          />
+        ) : null}
         <Action
           label={pinned ? wt('home.unpin') : wt('home.pin')}
           onPress={actions.togglePin}
@@ -797,19 +808,21 @@ const PinnedCard: React.FC<{
         card
       )}
       <View style={styles.pinnedButtons}>
-        <Pressable
-          onPress={actions.showQr}
-          style={({pressed}) => [
-            styles.bigBtn,
-            shadows.raised,
-            {backgroundColor: c.primary},
-            pressed && styles.pressed,
-          ]}>
-          <QrIcon color={c.onPrimary} size={18} strokeWidth={1.6} />
-          <ScaledText style={[styles.bigBtnText, {color: c.onPrimary}]}>
-            {wt('home.showQr')}
-          </ScaledText>
-        </Pressable>
+        {actions.showQr ? (
+          <Pressable
+            onPress={actions.showQr}
+            style={({pressed}) => [
+              styles.bigBtn,
+              shadows.raised,
+              {backgroundColor: c.primary},
+              pressed && styles.pressed,
+            ]}>
+            <QrIcon color={c.onPrimary} size={18} strokeWidth={1.6} />
+            <ScaledText style={[styles.bigBtnText, {color: c.onPrimary}]}>
+              {wt('home.showQr')}
+            </ScaledText>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={actions.share}
           style={({pressed}) => [

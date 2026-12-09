@@ -3,6 +3,10 @@ import {AppServices} from '../../shared/GlobalContext';
 import {VC} from '../VerifiableCredential/VCMetaMachine/vc';
 import {KeyTypes} from '../../shared/cryptoutil/KeyTypes';
 import {VPActivityLogType} from '../../components/VPShareActivityLogEvent';
+import {
+  DisclosuresByRequest,
+  MatchingVcsResult,
+} from '../../shared/openID4VP/openid4vp.types';
 
 const openID4VPEvents = {
   AUTHENTICATE: (
@@ -18,18 +22,18 @@ const openID4VPEvents = {
   }),
   ACCEPT_REQUEST: (
     selectedVCs: Record<string, VC[]>,
-    selectedDisclosuresByVc: any,
+    selectedDisclosuresByRequest: DisclosuresByRequest,
   ) => ({
     selectedVCs,
-    selectedDisclosuresByVc,
+    selectedDisclosuresByRequest,
   }),
   VERIFIER_TRUST_CONSENT_GIVEN: () => ({}),
   VERIFY_AND_ACCEPT_REQUEST: (
     selectedVCs: Record<string, VC[]>,
-    selectedDisclosuresByVc,
+    selectedDisclosuresByRequest: DisclosuresByRequest,
   ) => ({
     selectedVCs,
-    selectedDisclosuresByVc,
+    selectedDisclosuresByRequest,
   }),
   CONFIRM: () => ({}),
   CHECK_FOR_CONSENT: () => ({}),
@@ -67,10 +71,10 @@ export const openID4VPModel = createModel(
     urlEncodedAuthorizationRequest: '' as string,
     presentationRequest: {} as object,
     authenticationResponse: {},
-    vcsMatchingAuthRequest: {} as Record<string, VC[]>,
+    matchingVCsResult: {} as MatchingVcsResult,
     checkedAll: false as boolean,
     selectedVCs: {} as Record<string, VC[]>,
-    selectedDisclosuresByVc: {} as Record<string, string[]>,
+    selectedDisclosuresByRequest: {} as DisclosuresByRequest,
     isShareWithSelfie: false as boolean,
     showFaceAuthConsent: true as boolean,
     purpose: '' as string,
@@ -90,6 +94,7 @@ export const openID4VPModel = createModel(
     showTrustConsentModal: false as boolean,
     unsignedVPToken: {} as object,
     hasNoMatchingVCs: false as boolean,
+    availableWalletCredentials: [] as VC[],
   },
   {events: openID4VPEvents},
 );

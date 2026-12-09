@@ -142,6 +142,10 @@ function stripProtectedFlags(node: any): any {
   return node;
 }
 
+export async function jsonLdExpand(data: any) {
+  return await jsonld.expand(data);
+}
+
 export async function canonicalize(unsignedVp: any) {
   try {
     const jsonldProof = {...unsignedVp['proof']};

@@ -37,7 +37,7 @@ import {
   fieldItemIterator,
   getCredentialType,
 } from '../common/VCUtils';
-import {VCFormat} from '../../../shared/VCFormat';
+import {isSdJwtFormat, VCFormat} from '../../../shared/VCFormat';
 import {isShareable} from '../../../shared/shareability';
 
 import testIDProps, {toLogoUrl} from '../../../shared/commonUtil';
@@ -73,6 +73,10 @@ export const VCDetailView: React.FC<VCItemDetailsProps> = (
   const issuerQrCodeUrl = issuerQr.url;
   const showIssuerQrCode = !!issuerQrCodeUrl;
   const setFailedIssuerQrCodeUrl = issuerQr.onLoadError;
+  // An SD-JWT shows only CredIssuer's QR, never a wallet-generated one.
+  const isSdJwt = isSdJwtFormat(
+    props.verifiableCredentialData.vcMetadata?.format,
+  );
 
   const {width: deviceWidth} = Dimensions.get('window');
   const CARD_WIDTH = deviceWidth * 0.8;
@@ -254,7 +258,7 @@ export const VCDetailView: React.FC<VCItemDetailsProps> = (
                         credentialName={getCredentialType(props.wellknown)}
                         issuerLogoUrl={logo?.url}
                       />
-                    ) : (
+                    ) : isSdJwt ? null : (
                       <QrCodeOverlay
                         verifiableCredential={
                           props.credentialWrapper as unknown as VerifiableCredential

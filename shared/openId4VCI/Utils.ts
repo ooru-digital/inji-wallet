@@ -1,4 +1,5 @@
 import base64url from 'base64url';
+import {Buffer} from 'buffer';
 import jose from 'node-jose';
 import {NativeModules} from 'react-native';
 import {vcVerificationBannerDetails} from '../../components/BannerNotificationContainer';
@@ -28,6 +29,12 @@ import {getVerifiableCredential} from '../../machines/VerifiableCredential/VCIte
 import {getErrorEventData, sendErrorEvent} from '../telemetry/TelemetryUtils';
 import {TelemetryConstants} from '../telemetry/TelemetryConstants';
 import {KeyTypes} from '../cryptoutil/KeyTypes';
+import {didKeyVerificationMethod} from '../cryptoutil/didKey';
+import {
+  BindingMethod,
+  DEFAULT_BINDING_METHOD,
+  WALLET_BINDING_PREFERENCE,
+} from './BindingMethods';
 import {VCFormat} from '../VCFormat';
 import {UnsupportedVcFormat} from '../error/UnsupportedVCFormat';
 import {VCMetadata} from '../VCMetadata';
@@ -68,23 +75,19 @@ export const updateCredentialInformation = async (
   context: any,
   credential: VerifiableCredential,
 ): Promise<CredentialWrapper> => {
-  let processedCredential;
-  if (context.selectedCredentialType.format === VCFormat.mso_mdoc) {
-    processedCredential = await VCProcessor.processForRendering(
-      credential,
-      context.selectedCredentialType.format,
-    );
-  } else if (
-    context.selectedCredentialType.format === VCFormat.vc_sd_jwt ||
-    context.selectedCredentialType.format === VCFormat.dc_sd_jwt
-  ) {
-    processedCredential = await VCProcessor.processForRendering(
-      credential,
-      context.selectedCredentialType.format,
-    );
-  }
   let verifiableCredential;
   try {
+    let processedCredential;
+    if (
+      context.selectedCredentialType.format === VCFormat.mso_mdoc ||
+      context.selectedCredentialType.format === VCFormat.vc_sd_jwt ||
+      context.selectedCredentialType.format === VCFormat.dc_sd_jwt
+    ) {
+      processedCredential = await VCProcessor.processForRendering(
+        credential,
+        context.selectedCredentialType.format,
+      );
+    }
     verifiableCredential = {
       ...credential,
       credentialConfigurationId: context.selectedCredentialType.id,
@@ -98,6 +101,8 @@ export const updateCredentialInformation = async (
       'Error occurred while processing credential for rendering',
       e,
     );
+    // Rethrown so the download fails on the error screen, rather than storing an empty card.
+    throw e;
   }
 
   return {
@@ -136,7 +141,19 @@ export const getCredentialIssuersWellKnownConfig = async (
         wellknownResponse,
         credentialConfigurationId,
       );
-      if (
+      // OpenID4VCI Final 1.0: credential_metadata.claims is a flat array of
+      // claim description objects (Appendix B.2). Array order defines display
+      // order (Appendix B.3), superseding any legacy `order` field.
+      const normalizedClaims = matchingWellknownDetails.claims;
+      if (Array.isArray(normalizedClaims)) {
+        const extracted = normalizedClaims
+          .map(c => serializeClaimPath(c?.path, format))
+          .filter((p): p is string => !!p);
+        if (extracted.length > 0) {
+          fields = extracted;
+          wellknownFieldsFlag = true;
+        }
+      } else if (
         matchingWellknownDetails.order != null &&
         matchingWellknownDetails.order.length > 0
       ) {
@@ -202,6 +219,50 @@ export const getCredentialIssuersWellKnownConfig = async (
       wellknownFieldsFlag || matchingWellknownDetails?.order?.length > 0,
   };
 };
+// OpenID4VCI Final 1.0 moved per-credential `display` and `claims` into a
+// nested `credential_metadata` object. Lift them up so consumers can keep
+// reading `display`/`claims` directly. Legacy issuers (pre-Final-1.0) that
+// still put these at the top level continue to work via the `??` fallback.
+function normalizeCredentialMetadata(entry: any): any {
+  if (!entry || !entry.credential_metadata) return entry;
+  const cm = entry.credential_metadata;
+  return {
+    ...entry,
+    display: cm.display ?? entry.display,
+    claims: cm.claims ?? entry.claims,
+  };
+}
+
+// Serializes an Appendix C claims path pointer into the internal field key
+// convention used elsewhere in this codebase.
+//  - string segments → object keys
+//  - non-negative integer segments → preserved as digit strings; walkers
+//    resolve them via bracket access (works for both arrays and numeric
+//    map keys).
+//  - null segments (wildcard "all array elements") → dropped. Walkers
+//    auto-iterate remaining path across array values, so the pointer still
+//    resolves correctly.
+export function serializeClaimPath(
+  path: unknown,
+  format: string,
+): string | null {
+  if (!Array.isArray(path) || path.length === 0) return null;
+  const segs: string[] = [];
+  for (const p of path) {
+    if (typeof p === 'string') segs.push(p);
+    else if (typeof p === 'number' && Number.isInteger(p) && p >= 0)
+      segs.push(String(p));
+    // null (wildcard) is skipped — see comment above.
+  }
+  if (segs.length === 0) return null;
+  if (format === VCFormat.mso_mdoc) return segs.join('~');
+  if (format === VCFormat.ldp_vc) {
+    const stripped = segs[0] === 'credentialSubject' ? segs.slice(1) : segs;
+    return stripped.length ? stripped.join('.') : null;
+  }
+  return segs.join('.');
+}
+
 const flattenClaimPaths = (
   claims: Record<string, any>,
   prefix = '',
@@ -299,6 +360,199 @@ export enum ErrorMessage {
   PRE_AUTHORIZED_CODE_INVALID = 'preAuthorizedCodeInvalid',
   OFFER_ALREADY_USED = 'offerAlreadyUsed',
   TOO_MANY_REQUESTS = 'tooManyRequests',
+  KEY_MANAGEMENT_ERROR = 'unknown_error',
+  WALLET_GENERIC_ERROR = 'unknown_error',
+  STORAGE_ERROR = 'storage_error',
+  PARSING_ERROR = 'parsing_error',
+}
+
+export enum VCIServerErrorCode {
+  INVALID_REQUEST = 'invalid_request',
+  UNAUTHORIZED_CLIENT = 'unauthorized_client',
+  ACCESS_DENIED = 'access_denied',
+  UNSUPPORTED_RESPONSE_TYPE = 'unsupported_response_type',
+  INVALID_SCOPE = 'invalid_scope',
+
+  SERVER_ERROR = 'server_error',
+  TEMPORARILY_UNAVAILABLE = 'temporarily_unavailable',
+
+  INVALID_CLIENT = 'invalid_client',
+  INVALID_GRANT = 'invalid_grant',
+  UNSUPPORTED_GRANT_TYPE = 'unsupported_grant_type',
+
+  AUTHORIZATION_PENDING = 'authorization_pending',
+  SLOW_DOWN = 'slow_down',
+
+  INVALID_CREDENTIAL_REQUEST = 'invalid_credential_request',
+  UNSUPPORTED_CREDENTIAL_TYPE = 'unsupported_credential_type',
+  UNSUPPORTED_CREDENTIAL_FORMAT = 'unsupported_credential_format',
+
+  INVALID_PROOF = 'invalid_proof',
+  INVALID_ENCRYPTION_PARAMETERS = 'invalid_encryption_parameters',
+
+  INVALID_TOKEN = 'invalid_token',
+  INSUFFICIENT_SCOPE = 'insufficient_scope',
+
+  INVALID_CREDENTIAL_OFFER = 'invalid_credential_offer',
+  CREDENTIAL_OFFER_FETCH_FAILED = 'credential_offer_fetch_failed',
+  UNSUPPORTED_GRANT = 'unsupported_grant',
+
+  BIOMETRIC_CANCELLED = 'biometric_cancelled',
+  USER_CANCELLED = 'user_cancelled',
+
+  NETWORK_ERROR = 'network_error',
+  TIMEOUT_ERROR = 'timeout_error',
+
+  VERIFICATION_FAILED = 'verification_failed',
+
+  UNKNOWN_ERROR = 'unknown_error',
+}
+
+export const retryableErrors = new Set([
+  VCIServerErrorCode.SERVER_ERROR,
+  VCIServerErrorCode.INVALID_GRANT,
+  VCIServerErrorCode.SLOW_DOWN,
+  VCIServerErrorCode.INVALID_PROOF,
+  VCIServerErrorCode.INVALID_ENCRYPTION_PARAMETERS,
+  VCIServerErrorCode.CREDENTIAL_OFFER_FETCH_FAILED,
+  VCIServerErrorCode.NETWORK_ERROR,
+  VCIServerErrorCode.TIMEOUT_ERROR,
+  ErrorMessage.PARSING_ERROR,
+  ErrorMessage.STORAGE_ERROR,
+  VCIServerErrorCode.UNKNOWN_ERROR,
+  VCIServerErrorCode.ACCESS_DENIED,
+  VCIServerErrorCode.UNSUPPORTED_GRANT_TYPE,
+  ErrorMessage.KEY_MANAGEMENT_ERROR,
+  ErrorMessage.WALLET_GENERIC_ERROR,
+  VCIServerErrorCode.INVALID_CREDENTIAL_OFFER,
+  ErrorMessage.NO_INTERNET,
+]);
+
+export const goBackErrors = new Set([
+  VCIServerErrorCode.UNAUTHORIZED_CLIENT,
+  VCIServerErrorCode.UNSUPPORTED_RESPONSE_TYPE,
+  VCIServerErrorCode.INVALID_SCOPE,
+  VCIServerErrorCode.UNSUPPORTED_CREDENTIAL_TYPE,
+  VCIServerErrorCode.UNSUPPORTED_CREDENTIAL_FORMAT,
+  VCIServerErrorCode.INSUFFICIENT_SCOPE,
+  VCIServerErrorCode.UNSUPPORTED_GRANT,
+]);
+
+export const goHomeErrors = new Set([
+  VCIServerErrorCode.INVALID_REQUEST,
+  VCIServerErrorCode.INVALID_CLIENT,
+  VCIServerErrorCode.TEMPORARILY_UNAVAILABLE,
+  VCIServerErrorCode.INVALID_CREDENTIAL_REQUEST,
+]);
+
+export const ErrorLogMessages: Record<VCIServerErrorCode, string> = {
+  [VCIServerErrorCode.INVALID_REQUEST]:
+    'Invalid request sent to authorization server.',
+
+  [VCIServerErrorCode.UNAUTHORIZED_CLIENT]:
+    'Client is not authorized to perform this request.',
+
+  [VCIServerErrorCode.ACCESS_DENIED]:
+    'Authorization request was denied by the user or server.',
+
+  [VCIServerErrorCode.UNSUPPORTED_RESPONSE_TYPE]:
+    'Authorization server does not support the requested response type.',
+
+  [VCIServerErrorCode.INVALID_SCOPE]:
+    'Requested scope is invalid or unsupported.',
+
+  [VCIServerErrorCode.SERVER_ERROR]:
+    'Authorization server encountered an internal error.',
+
+  [VCIServerErrorCode.TEMPORARILY_UNAVAILABLE]:
+    'Authorization server is temporarily unavailable.',
+
+  [VCIServerErrorCode.INVALID_CLIENT]:
+    'Client authentication with the authorization server failed.',
+
+  [VCIServerErrorCode.INVALID_GRANT]:
+    'Provided authorization grant is invalid or expired.',
+
+  [VCIServerErrorCode.UNSUPPORTED_GRANT_TYPE]:
+    'Authorization server does not support the requested grant type.',
+
+  [VCIServerErrorCode.AUTHORIZATION_PENDING]:
+    'Authorization still pending; polling should continue.',
+
+  [VCIServerErrorCode.SLOW_DOWN]:
+    'Authorization server requested slower polling.',
+
+  [VCIServerErrorCode.INVALID_CREDENTIAL_REQUEST]:
+    'Credential request is invalid or malformed.',
+
+  [VCIServerErrorCode.UNSUPPORTED_CREDENTIAL_TYPE]:
+    'Issuer does not support the requested credential type.',
+
+  [VCIServerErrorCode.UNSUPPORTED_CREDENTIAL_FORMAT]:
+    'Issuer does not support the requested credential format.',
+
+  [VCIServerErrorCode.INVALID_PROOF]:
+    'Provided proof is invalid or failed verification.',
+
+  [VCIServerErrorCode.INVALID_ENCRYPTION_PARAMETERS]:
+    'Invalid encryption parameters were provided.',
+
+  [VCIServerErrorCode.INVALID_TOKEN]: 'Access token is invalid or expired.',
+
+  [VCIServerErrorCode.INSUFFICIENT_SCOPE]:
+    'Access token does not contain the required scope.',
+
+  [VCIServerErrorCode.INVALID_CREDENTIAL_OFFER]:
+    'Credential offer received is invalid.',
+
+  [VCIServerErrorCode.CREDENTIAL_OFFER_FETCH_FAILED]:
+    'Failed to fetch credential offer from issuer.',
+
+  [VCIServerErrorCode.UNSUPPORTED_GRANT]:
+    'Issuer does not support this credential issuance grant.',
+
+  [VCIServerErrorCode.BIOMETRIC_CANCELLED]:
+    'User cancelled biometric authentication.',
+
+  [VCIServerErrorCode.USER_CANCELLED]: 'User cancelled the operation.',
+
+  [VCIServerErrorCode.NETWORK_ERROR]:
+    'Network request failed while communicating with issuer.',
+
+  [VCIServerErrorCode.TIMEOUT_ERROR]: 'Network request timed out.',
+
+  [VCIServerErrorCode.PARSING_ERROR]: 'Failed to parse response from issuer.',
+
+  [VCIServerErrorCode.VERIFICATION_FAILED]: 'Credential verification failed.',
+
+  [VCIServerErrorCode.STORAGE_ERROR]: 'Failed to store credential or metadata.',
+
+  [VCIServerErrorCode.UNKNOWN_ERROR]:
+    'Unknown error occurred during credential issuance flow.',
+};
+
+/**
+ * Builds the proof JWT header for the selected binding method. OpenID4VCI requires exactly one
+ * of `jwk` or `kid`, so the `jwk` binding must not also carry a `kid`.
+ */
+export function buildProofHeader(
+  jwk: any,
+  alg: string,
+  bindingMethod: BindingMethod,
+  keyType: string,
+): Record<string, any> {
+  const header: Record<string, any> = {alg, typ: 'openid4vci-proof+jwt'};
+
+  switch (bindingMethod) {
+    case BindingMethod.JWK:
+      return {...header, jwk};
+    case BindingMethod.DID_JWK:
+      return {...header, kid: `did:jwk:${base64url(JSON.stringify(jwk))}#0`};
+    case BindingMethod.DID_KEY:
+      return {...header, kid: didKeyVerificationMethod(jwk, keyType)};
+    default:
+      throw new Error(`Unsupported binding method: ${bindingMethod}`);
+  }
 }
 
 export async function constructProofJWT(
@@ -308,8 +562,8 @@ export async function constructProofJWT(
   client_id: string | null,
   keyType: string,
   proofSigningAlgosSupported: string[] = [],
-  isCredentialOfferFlow: boolean,
   cNonce?: string,
+  bindingMethod: BindingMethod = DEFAULT_BINDING_METHOD.credentialOffer,
 ): Promise<string> {
   const jwk = await getJWK(publicKey, keyType);
   if (keyType === KeyTypes.ES256 && jwk) {
@@ -332,13 +586,11 @@ export async function constructProofJWT(
     throw new Error(`Unsupported algorithm for keyType: ${keyType}`);
   }
 
-  const jwtHeader: Record<string, any> = {
-    alg,
-    typ: 'openid4vci-proof+jwt',
-    ...(isCredentialOfferFlow
-      ? {kid: `did:jwk:${base64url(JSON.stringify(jwk))}#0`}
-      : {jwk}),
-  };
+  if (!jwk) {
+    throw new Error(`Failed to construct JWK for keyType: ${keyType}`);
+  }
+
+  const jwtHeader = buildProofHeader(jwk, alg, bindingMethod, keyType);
   const jwtPayload = {
     ...(client_id ? {iss: client_id} : {}),
     nonce,
@@ -465,6 +717,44 @@ export async function hasKeyPair(keyType: any): Promise<boolean> {
   }
 }
 
+export function getJwtProofSigningAlgorithms(credentialType: any): string[] {
+  const proofTypesSupported = credentialType?.proof_types_supported;
+
+  return (proofTypesSupported?.jwt?.proof_signing_alg_values_supported ??
+    []) as string[];
+}
+
+export function assertJwtProofTypeSupported(
+  proofTypesSupported: string[] = [],
+) {
+  if (proofTypesSupported?.length && !proofTypesSupported.includes('jwt')) {
+    throw new Error(
+      `Wallet can only produce jwt proofs - issuer supports [${proofTypesSupported}]`,
+    );
+  }
+}
+
+/**
+ * The issuer's advertised binding method the wallet prefers, or `fallback` (the flow's own
+ * default, see DEFAULT_BINDING_METHOD) when it advertises none the wallet can produce.
+ */
+export function selectBindingMethod(
+  cryptographicBindingMethodsSupported: string[] = [],
+  fallback: BindingMethod = DEFAULT_BINDING_METHOD.credentialOffer,
+): BindingMethod {
+  if (!cryptographicBindingMethodsSupported?.length) {
+    return fallback;
+  }
+
+  const advertised = new Set(cryptographicBindingMethodsSupported);
+
+  return (
+    WALLET_BINDING_PREFERENCE.find(bindingMethod =>
+      advertised.has(bindingMethod),
+    ) ?? fallback
+  );
+}
+
 export function selectCredentialRequestKey(
   proofSigningAlgosSupported: string[],
   keyOrder: Record<string, string>,
@@ -488,7 +778,9 @@ export function getMatchingCredentialIssuerMetadata(
 ): any {
   for (const credentialTypeKey in wellknown.credential_configurations_supported) {
     if (credentialTypeKey === credentialConfigurationId) {
-      return wellknown.credential_configurations_supported[credentialTypeKey];
+      return normalizeCredentialMetadata(
+        wellknown.credential_configurations_supported[credentialTypeKey],
+      );
     }
   }
   console.error(

@@ -6,3 +6,6 @@ export enum VCFormat {
   vc_sd_jwt = 'vc+sd-jwt',
   dc_sd_jwt = 'dc+sd-jwt',
 }
+
+export const isSdJwtFormat = (format?: string) =>
+  format === VCFormat.vc_sd_jwt || format === VCFormat.dc_sd_jwt;
