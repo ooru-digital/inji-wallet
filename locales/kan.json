@@ -57,7 +57,9 @@
     "Wallet": "ವಾಲೆಟ್"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "ಪಾಸ್ಕೋಡ್ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ."
+    "passcodeMismatchError": "ಪಾಸ್ಕೋಡ್ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ.",
+    "attemptsLeft": "ಪಾಸ್‌ಕೋಡ್ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ಕಾಯಬೇಕಾಗುವ ಮೊದಲು {{count}} ಪ್ರಯತ್ನಗಳು ಉಳಿದಿವೆ.",
+    "tooManyAttempts": "ಹಲವಾರು ತಪ್ಪು ಪಾಸ್‌ಕೋಡ್‌ಗಳು. {{time}} ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
   },
   "FaceScanner": {
     "faceVerificationTitle": "ಮುಖ ಪರಿಶೀಲನೆ",

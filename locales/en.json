@@ -79,7 +79,9 @@
     "verify": "Verify"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "Passcode did not match."
+    "passcodeMismatchError": "Passcode did not match.",
+    "attemptsLeft": "Passcode did not match. {{count}} tries left before you have to wait.",
+    "tooManyAttempts": "Too many wrong passcodes. Try again in {{time}}."
   },
   "QrScanner": {
     "cameraAccessDisabled": "Camera access disabled!",
