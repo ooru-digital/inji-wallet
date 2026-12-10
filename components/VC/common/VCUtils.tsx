@@ -20,6 +20,7 @@ import {
   getMatchingCredentialIssuerMetadata,
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
+import {imageBytesToDataUri} from '../../../shared/snapKyc/imageData';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -347,8 +348,16 @@ export function getFaceField(obj: any): string | null {
 
   for (const [key, value] of Object.entries(obj)) {
     const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && typeof value === 'string') {
-      return value;
+    if (IMAGE_KEYS.includes(normalizedKey)) {
+      if (typeof value === 'string') {
+        return value;
+      }
+      // mdoc portraits are a CBOR byte string, which reaches here as bytes, not text. Passed over,
+      // the card read as having no photo and sharing it asked for no selfie.
+      const fromBytes = imageBytesToDataUri(value);
+      if (fromBytes) {
+        return fromBytes;
+      }
     }
 
     if (typeof value === 'object') {
