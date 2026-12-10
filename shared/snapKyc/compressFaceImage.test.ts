@@ -78,6 +78,20 @@ describe('resolvePortraitImages', () => {
     );
   });
 
+  it('leaves out, without downloading, a photo given as a plain http link', async () => {
+    // Over http the photo could be swapped on the way; passed on as it is, it isn't image data and
+    // the face check accepted liveness alone (credflow-api#5803).
+    global.fetch = jest.fn();
+
+    await expect(
+      resolvePortraitImages(['http://storage.example/photo.png']),
+    ).resolves.toEqual([]);
+    await expect(
+      resolvePortraitImages(['  HTTP://storage.example/photo.png ']),
+    ).resolves.toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('leaves out a link that cannot be downloaded', async () => {
     global.fetch = respondWith({ok: false, status: 403});
 
@@ -164,15 +178,6 @@ describe('resolvePortraitImages', () => {
     await expect(
       resolvePortraitImages(['https://storage.example/saved.png']),
     ).resolves.toEqual([PNG_BASE64]);
-    expect(global.fetch).not.toHaveBeenCalled();
-  });
-
-  it('does not download plain http links', async () => {
-    global.fetch = jest.fn();
-
-    await expect(
-      resolvePortraitImages(['http://storage.example/photo.png']),
-    ).resolves.toEqual(['http://storage.example/photo.png']);
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });
