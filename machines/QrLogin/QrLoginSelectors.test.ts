@@ -355,6 +355,17 @@ describe('QrLoginSelectors', () => {
       expect(result[0].face).toBe(PHOTO);
     });
 
+    it('uses biometrics.face when the face field is empty', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {credential: {credentialSubject: {face: ''}}},
+          credential: {biometrics: {face: PHOTO}},
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
     it('still uses biometrics.face when the card has no photo field', () => {
       const result = selectVerifiableCredentialData(
         withSelectedVc({
