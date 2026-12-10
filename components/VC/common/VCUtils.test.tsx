@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import {
+  getFaceAttribute,
   getFaceField,
   getFieldValue,
   getSharedFieldLabels,
@@ -773,5 +774,53 @@ describe('isImageValue, photos it must not drop', () => {
   it('accepts a photo link with a space in it', () => {
     expect(isImageValue('https://host/photos/Jane Doe.jpg')).toBe(true);
     expect(isImageValue('https://')).toBe(false);
+  });
+});
+
+describe('getFaceAttribute: mdoc portrait stored as bytes', () => {
+  // A JPEG's first bytes, then some data.
+  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4];
+  const JPEG_DATA_URI = `data:image/jpeg;base64,${Buffer.from(
+    JPEG_BYTES,
+  ).toString('base64')}`;
+  const mdoc = (portrait: unknown) => ({
+    processedCredential: {
+      issuerSigned: {
+        nameSpaces: {
+          'org.iso.18013.5.1': [
+            {elementIdentifier: 'family_name', elementValue: 'Doe'},
+            {elementIdentifier: 'portrait', elementValue: portrait},
+          ],
+        },
+      },
+    },
+  });
+
+  it('finds a portrait given as a number array', () => {
+    expect(getFaceAttribute(mdoc(JPEG_BYTES), VCFormat.mso_mdoc)).toBe(
+      JPEG_DATA_URI,
+    );
+  });
+
+  it('finds a portrait given as a Buffer-shaped object', () => {
+    expect(
+      getFaceAttribute(
+        mdoc({type: 'Buffer', data: JPEG_BYTES}),
+        VCFormat.mso_mdoc,
+      ),
+    ).toBe(JPEG_DATA_URI);
+  });
+
+  it('still returns a portrait given as text unchanged', () => {
+    // Long enough to count as a photo (isImageValue); real portraits run to kilobytes.
+    const text = Buffer.from([
+      ...JPEG_BYTES,
+      ...new Array(120).fill(7),
+    ]).toString('base64');
+    expect(getFaceAttribute(mdoc(text), VCFormat.mso_mdoc)).toBe(text);
+  });
+
+  it('finds no photo when the bytes are not an image', () => {
+    expect(getFaceAttribute(mdoc([1, 2, 3, 4]), VCFormat.mso_mdoc)).toBeNull();
   });
 });
