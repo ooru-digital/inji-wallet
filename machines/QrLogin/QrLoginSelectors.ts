@@ -79,14 +79,15 @@ export function selectVerifiableCredentialData(state: State) {
         getMosipLogo(),
       // The same photo lookup as the other sharing flows (any photo field name, any card format).
       // Reading only `face` left most cards without a photo, so the face check confirmed a live
-      // person but not that it was the card's holder.
+      // person but not that it was the card's holder. An empty value counts as missing, so the
+      // next place is still tried.
       face:
         getFaceAttribute(
           state.context.selectedVc?.verifiableCredential,
           vcMetadata.format,
-        ) ??
+        ) ||
         state.context.selectedVc?.verifiableCredential?.credential
-          ?.credentialSubject?.face ??
+          ?.credentialSubject?.face ||
         state.context.selectedVc?.credential?.biometrics?.face,
       wellKnown: state.context.selectedVc?.verifiableCredential?.wellKnown,
     },
