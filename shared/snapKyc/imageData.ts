@@ -1,0 +1,101 @@
+import {Buffer} from 'buffer';
+
+/** Pure helpers for telling image data apart from anything else. No file or network access. */
+
+const DATA_URI_REGEX = /data:(?<mime>[\w/\-.]+);(?<encoding>\w+),(?<data>.*)/;
+
+export function extractBase64FromDataUri(dataUri: string): string | undefined {
+  const matches = DATA_URI_REGEX.exec(dataUri);
+  return matches?.groups?.data;
+}
+
+/** Leading bytes of the formats BitmapFactory can decode on Android. */
+const IMAGE_SIGNATURES: Array<{
+  format: string;
+  magic: number[];
+  /** More bytes the format needs further in. */
+  then?: {offset: number; bytes: number[]};
+}> = [
+  {format: 'jpeg', magic: [0xff, 0xd8, 0xff]},
+  {format: 'png', magic: [0x89, 0x50, 0x4e, 0x47]},
+  {format: 'gif', magic: [0x47, 0x49, 0x46, 0x38]},
+  {format: 'bmp', magic: [0x42, 0x4d]},
+  // WEBP is "RIFF", the size, then "WEBP". RIFF alone also starts WAV, AVI and other non-images.
+  {
+    format: 'webp',
+    magic: [0x52, 0x49, 0x46, 0x46],
+    then: {offset: 8, bytes: [0x57, 0x45, 0x42, 0x50]},
+  },
+];
+
+/** Returns the detected image format, or undefined when the bytes are not an image. */
+export function detectImageFormat(bytes: Buffer): string | undefined {
+  return IMAGE_SIGNATURES.find(
+    ({magic, then}) =>
+      bytes.length >= magic.length &&
+      magic.every((byte, index) => bytes[index] === byte) &&
+      (!then ||
+        (bytes.length >= then.offset + then.bytes.length &&
+          then.bytes.every(
+            (byte, index) => bytes[then.offset + index] === byte,
+          ))),
+  )?.format;
+}
+
+/**
+ * Coerces a credential portrait / captured probe into standard base64 that Android's
+ * `BitmapFactory.decodeByteArray` can actually decode.
+ *
+ * Undecodable data makes `decodeByteArray` return null in the native face match, so the
+ * validation happens before the call rather than as an error from inside it.
+ *
+ * mdoc portraits arrive as a CBOR byte string that pixelpass' `toJson` may render as base64,
+ * base64url, a plain number array, or a Buffer-shaped object — hence the several shapes here.
+ */
+export function toDecodableImageBase64(value: unknown): string | undefined {
+  let bytes: Buffer | undefined;
+
+  if (typeof value === 'string') {
+    const payload = extractBase64FromDataUri(value) ?? value;
+    // base64url -> base64; Buffer tolerates missing padding.
+    const normalized = payload.trim().replace(/-/g, '+').replace(/_/g, '/');
+    if (!normalized) {
+      return undefined;
+    }
+    bytes = Buffer.from(normalized, 'base64');
+  } else if (Array.isArray(value)) {
+    bytes = Buffer.from(value as number[]);
+  } else if (
+    value &&
+    typeof value === 'object' &&
+    Array.isArray((value as {data?: unknown}).data)
+  ) {
+    // {type: 'Buffer', data: [...]} — how a Buffer survives a JSON round trip.
+    bytes = Buffer.from((value as {data: number[]}).data);
+  }
+
+  if (!bytes || bytes.length === 0 || !detectImageFormat(bytes)) {
+    return undefined;
+  }
+
+  return bytes.toString('base64');
+}
+
+/**
+ * A photo stored as image bytes (a number array, a Buffer-shaped object or a Uint8Array, as mdoc
+ * portraits arrive) as a `data:image/...;base64,` URI, the form the rest of the wallet reads.
+ * Anything that isn't image bytes, including text, gives undefined.
+ */
+export function imageBytesToDataUri(value: unknown): string | undefined {
+  if (value == null || typeof value === 'string') {
+    return undefined;
+  }
+  const array =
+    value instanceof Uint8Array ? Array.from(value) : (value as unknown);
+  const base64 = toDecodableImageBase64(array);
+  if (!base64) {
+    return undefined;
+  }
+  const format = detectImageFormat(Buffer.from(base64, 'base64'));
+  return format ? `data:image/${format};base64,${base64}` : undefined;
+}

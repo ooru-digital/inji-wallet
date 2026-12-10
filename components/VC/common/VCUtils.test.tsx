@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
-import {getFieldValue, getSharedFieldLabels} from './VCUtils';
+import {getFaceAttribute, getFieldValue, getSharedFieldLabels} from './VCUtils';
 import {VCFormat} from '../../../shared/VCFormat';
 import * as i18n from '../../../i18n';
 
@@ -674,5 +674,63 @@ describe('getSharedFieldLabels', () => {
     expect(
       getSharedFieldLabels(credential, VCFormat.dc_sd_jwt, {claims: {}}),
     ).toEqual(['Given Name']);
+  });
+});
+
+describe('getFaceAttribute: mdoc portrait stored as bytes', () => {
+  // A JPEG's first bytes, then some data.
+  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4];
+  const JPEG_DATA_URI = `data:image/jpeg;base64,${Buffer.from(
+    JPEG_BYTES,
+  ).toString('base64')}`;
+  const mdoc = (portrait: unknown) => ({
+    processedCredential: {
+      issuerSigned: {
+        nameSpaces: {
+          'org.iso.18013.5.1': [
+            {elementIdentifier: 'family_name', elementValue: 'Doe'},
+            {elementIdentifier: 'portrait', elementValue: portrait},
+          ],
+        },
+      },
+    },
+  });
+
+  it('finds a portrait given as a number array', () => {
+    expect(getFaceAttribute(mdoc(JPEG_BYTES), VCFormat.mso_mdoc)).toBe(
+      JPEG_DATA_URI,
+    );
+  });
+
+  it('finds a portrait given as a Buffer-shaped object', () => {
+    expect(
+      getFaceAttribute(
+        mdoc({type: 'Buffer', data: JPEG_BYTES}),
+        VCFormat.mso_mdoc,
+      ),
+    ).toBe(JPEG_DATA_URI);
+  });
+
+  it('still returns a portrait given as text unchanged', () => {
+    const text = Buffer.from(JPEG_BYTES).toString('base64');
+    expect(getFaceAttribute(mdoc(text), VCFormat.mso_mdoc)).toBe(text);
+  });
+
+  it('finds a WebP portrait (RIFF, size, then WEBP)', () => {
+    const webp = [
+      0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1,
+    ];
+    expect(getFaceAttribute(mdoc(webp), VCFormat.mso_mdoc)).toBe(
+      `data:image/webp;base64,${Buffer.from(webp).toString('base64')}`,
+    );
+  });
+
+  it('finds no photo in RIFF data that is not WebP (e.g. WAV audio)', () => {
+    const wav = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45];
+    expect(getFaceAttribute(mdoc(wav), VCFormat.mso_mdoc)).toBeNull();
+  });
+
+  it('finds no photo when the bytes are not an image', () => {
+    expect(getFaceAttribute(mdoc([1, 2, 3, 4]), VCFormat.mso_mdoc)).toBeNull();
   });
 });
