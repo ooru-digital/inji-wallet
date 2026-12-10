@@ -1391,6 +1391,8 @@
   "WelcomeScreen": {
     "unsupportedDeviceTitle": "هذا الهاتف غير مدعوم",
     "unsupportedDeviceMessage": "لا يمكن تشغيل محفظة CredIssuer على هذا الهاتف. يُرجى استخدامها على هاتف آخر.",
+    "storageSetupFailedTitle": "تعذّر إعداد التخزين الآمن",
+    "storageSetupFailedMessage": "تعذّر على محفظة CredIssuer إعداد التخزين الآمن لبطاقاتك على هذا الهاتف. تأكّد من أن للهاتف قفل شاشة (رمز PIN أو نمط أو كلمة مرور)، ثم حاول مرة أخرى.",
     "title": "حل هوية مفتوحة المصدر",
     "unlockApplication": "فتح التطبيق",
     "failedToReadKeys": "فشلت قراءة المفاتيح",

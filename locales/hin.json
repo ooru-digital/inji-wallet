@@ -1393,6 +1393,8 @@
   "WelcomeScreen": {
     "unsupportedDeviceTitle": "यह फ़ोन समर्थित नहीं है",
     "unsupportedDeviceMessage": "CredIssuer वॉलेट इस फ़ोन पर नहीं चल सकता। कृपया इसे किसी दूसरे फ़ोन पर इस्तेमाल करें।",
+    "storageSetupFailedTitle": "सुरक्षित स्टोरेज सेट नहीं हो सका",
+    "storageSetupFailedMessage": "CredIssuer वॉलेट इस फ़ोन पर आपके कार्ड के लिए सुरक्षित स्टोरेज सेट नहीं कर सका। पक्का करें कि फ़ोन पर स्क्रीन लॉक (PIN, पैटर्न या पासवर्ड) लगा है, फिर से कोशिश करें।",
     "title": "ओपन सोर्स आइडेंटिटी सॉल्यूशन",
     "unlockApplication": "एप्लिकेशन अनलॉक करें",
     "failedToReadKeys": "कुंजियाँ पढ़ने में विफल",

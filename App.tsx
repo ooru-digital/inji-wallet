@@ -1,7 +1,11 @@
 import 'react-native-get-random-values';
 import React, {useContext, useEffect, useState} from 'react';
 import {AppLayout} from './screens/AppLayout';
-import {StorageLockScreen, UnsupportedDeviceScreen} from './screens/AppLock';
+import {
+  StorageLockScreen,
+  StorageSetupFailedScreen,
+  UnsupportedDeviceScreen,
+} from './screens/AppLock';
 import {useFont} from './shared/hooks/useFont';
 import {GlobalContextProvider} from './components/GlobalContextProvider';
 import {GlobalContext} from './shared/GlobalContext';
@@ -11,6 +15,7 @@ import {
   APP_EVENTS,
   selectIsBiometricCancelled,
   selectIsUnsupportedDevice,
+  selectIsStorageSetupFailed,
   selectIsDecryptError,
   selectIsKeyInvalidateError,
   selectIsDeepLinkDetected,
@@ -117,6 +122,10 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
     appService,
     selectIsUnsupportedDevice,
   );
+  const isStorageSetupFailed = useSelector(
+    appService,
+    selectIsStorageSetupFailed,
+  );
   const controller = useApp();
   const {t} = useTranslation('WelcomeScreen');
   useEffect(() => {
@@ -137,6 +146,11 @@ const AppLoadingWrapper: React.FC<{hasFontsLoaded: boolean}> = ({
           auto-lock yet, so a successful fingerprint just lets start-up continue. It waits for the
           fonts, so its text doesn't first draw in a fallback font. */}
       {isUnsupportedDevice && hasFontsLoaded && <UnsupportedDeviceScreen />}
+      {isStorageSetupFailed && hasFontsLoaded && (
+        <StorageSetupFailedScreen
+          onRetry={() => appService.send(APP_EVENTS.RETRY_STORAGE_SETUP())}
+        />
+      )}
       {storageLocked && hasFontsLoaded && (
         <StorageLockScreen
           onRetry={() => appService.send(APP_EVENTS.RETRY_BIOMETRIC())}
