@@ -1,5 +1,8 @@
 import {StateFrom} from 'xstate';
-import {getMosipLogo} from '../../components/VC/common/VCUtils';
+import {
+  getFaceAttribute,
+  getMosipLogo,
+} from '../../components/VC/common/VCUtils';
 import {VCMetadata} from '../../shared/VCMetadata';
 import {qrLoginMachine} from './QrLoginMachine';
 import {Credential} from '../VerifiableCredential/VCMetaMachine/vc';
@@ -74,7 +77,15 @@ export function selectVerifiableCredentialData(state: State) {
       issuerLogo:
         state.context.selectedVc?.verifiableCredential?.issuerLogo ||
         getMosipLogo(),
+      // The same photo lookup as the other sharing flows (any photo field name, any card format).
+      // Reading only `face` left most cards without a photo, so the face check confirmed a live
+      // person but not that it was the card's holder. An empty value counts as missing, so the
+      // next place is still tried.
       face:
+        getFaceAttribute(
+          state.context.selectedVc?.verifiableCredential,
+          vcMetadata.format,
+        ) ||
         state.context.selectedVc?.verifiableCredential?.credential
           ?.credentialSubject?.face ||
         state.context.selectedVc?.credential?.biometrics?.face,
