@@ -1,7 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
-import {getFieldValue, getSharedFieldLabels} from './VCUtils';
+import {
+  getFaceField,
+  getFieldValue,
+  getSharedFieldLabels,
+  isImageValue,
+  photoOrUndefined,
+} from './VCUtils';
 import {VCFormat} from '../../../shared/VCFormat';
 import * as i18n from '../../../i18n';
 
@@ -674,5 +680,76 @@ describe('getSharedFieldLabels', () => {
     expect(
       getSharedFieldLabels(credential, VCFormat.dc_sd_jwt, {claims: {}}),
     ).toEqual(['Given Name']);
+  });
+});
+
+describe('isImageValue', () => {
+  const base64Photo = '/9j/' + 'A'.repeat(200);
+
+  it('accepts a data: image URI, a web address and long base64', () => {
+    expect(isImageValue('data:image/png;base64,AAAA')).toBe(true);
+    expect(isImageValue('https://example.org/photo.jpg')).toBe(true);
+    expect(isImageValue(base64Photo)).toBe(true);
+    const wrapped = [base64Photo.slice(0, 100), base64Photo.slice(100)].join(
+      String.fromCharCode(10),
+    );
+    expect(isImageValue(wrapped)).toBe(true);
+  });
+
+  it('rejects empty values, placeholders and non-strings', () => {
+    expect(isImageValue('')).toBe(false);
+    expect(isImageValue('data:image/png;base64,')).toBe(false);
+    expect(isImageValue('data:image/png;base64,   ')).toBe(false);
+    expect(isImageValue('   ')).toBe(false);
+    expect(isImageValue('N/A')).toBe(false);
+    expect(isImageValue('none')).toBe(false);
+    expect(isImageValue(null)).toBe(false);
+    expect(isImageValue(undefined)).toBe(false);
+    expect(isImageValue(42)).toBe(false);
+  });
+});
+
+describe('getFaceField', () => {
+  it('treats a card with an empty photo field as having no photo', () => {
+    expect(getFaceField({fullName: 'Jane', face: ''})).toBeNull();
+    expect(getFaceField({fullName: 'Jane', photo: 'N/A'})).toBeNull();
+  });
+
+  it('still finds a real photo, also when nested or after an empty one', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+    expect(getFaceField({face: photo})).toBe(photo);
+    expect(getFaceField({person: {portrait: photo}})).toBe(photo);
+    expect(getFaceField({face: '', holder: {photo}})).toBe(photo);
+  });
+});
+
+describe('photoOrUndefined', () => {
+  it('keeps a real photo and drops placeholders, so a fallback face needs a photo too', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+    expect(photoOrUndefined(photo)).toBe(photo);
+    expect(photoOrUndefined('N/A')).toBeUndefined();
+    expect(photoOrUndefined('none')).toBeUndefined();
+    expect(photoOrUndefined('')).toBeUndefined();
+    expect(photoOrUndefined(undefined)).toBeUndefined();
+  });
+});
+
+describe('isImageValue, photos it must not drop', () => {
+  const base64 = '/9j/' + 'A'.repeat(200);
+
+  it('accepts a data URI with a generic or missing type when it carries enough data', () => {
+    expect(isImageValue(`data:application/octet-stream;base64,${base64}`)).toBe(
+      true,
+    );
+    expect(isImageValue(`data:;base64,${base64}`)).toBe(true);
+    expect(isImageValue('data:application/octet-stream;base64,')).toBe(false);
+    expect(isImageValue('data:application/octet-stream;base64,AAAA')).toBe(
+      false,
+    );
+  });
+
+  it('accepts a photo link with a space in it', () => {
+    expect(isImageValue('https://host/photos/Jane Doe.jpg')).toBe(true);
+    expect(isImageValue('https://')).toBe(false);
   });
 });

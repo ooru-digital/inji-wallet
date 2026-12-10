@@ -1,5 +1,8 @@
 import {StateFrom} from 'xstate';
-import {getMosipLogo} from '../../components/VC/common/VCUtils';
+import {
+  getMosipLogo,
+  photoOrUndefined,
+} from '../../components/VC/common/VCUtils';
 import {VCMetadata} from '../../shared/VCMetadata';
 import {qrLoginMachine} from './QrLoginMachine';
 import {Credential} from '../VerifiableCredential/VCMetaMachine/vc';
@@ -75,9 +78,13 @@ export function selectVerifiableCredentialData(state: State) {
         state.context.selectedVc?.verifiableCredential?.issuerLogo ||
         getMosipLogo(),
       face:
-        state.context.selectedVc?.verifiableCredential?.credential
-          ?.credentialSubject?.face ||
-        state.context.selectedVc?.credential?.biometrics?.face,
+        photoOrUndefined(
+          state.context.selectedVc?.verifiableCredential?.credential
+            ?.credentialSubject?.face,
+        ) ??
+        photoOrUndefined(
+          state.context.selectedVc?.credential?.biometrics?.face,
+        ),
       wellKnown: state.context.selectedVc?.verifiableCredential?.wellKnown,
     },
   ];

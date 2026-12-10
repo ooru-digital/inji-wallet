@@ -342,12 +342,50 @@ export function getSharedFieldLabels(
   return Array.from(new Set(labels.filter(Boolean)));
 }
 
+// Shortest base64 we accept as a photo. Real face images run to kilobytes; this only keeps out
+// empty strings and placeholders such as "N/A" or "none".
+const MIN_BASE64_IMAGE_LENGTH = 100;
+
+/**
+ * Whether a photo field's value is an actual image: a data: URI with image data, a web address,
+ * or long enough base64. An empty string or a placeholder is not, so a card without a real photo
+ * doesn't send the holder to the selfie step. This only rules out values that can't be a photo;
+ * anything that might be one still counts, so a real photo never skips the selfie.
+ */
+export function isImageValue(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  const dataUri = /^data:([^,]*),([\s\S]*)$/i.exec(trimmed);
+  if (dataUri) {
+    const payload = dataUri[2].replace(/\s+/g, '');
+    // An image type needs some data after the comma. A generic or missing type (for example
+    // application/octet-stream, which toDecodableImageBase64 reads by its bytes) needs as much
+    // data as bare base64 does.
+    return /^image\//i.test(dataUri[1].trim())
+      ? payload.length > 0
+      : payload.length >= MIN_BASE64_IMAGE_LENGTH;
+  }
+  // Any web address, spaces included (https://host/photos/Jane Doe.jpg).
+  if (/^https?:\/\/./i.test(trimmed)) return true;
+  // Base64 may come wrapped over several lines.
+  const compact = trimmed.replace(/\s+/g, '');
+  return (
+    compact.length >= MIN_BASE64_IMAGE_LENGTH &&
+    /^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)
+  );
+}
+
+/** The value if it is an actual photo (see isImageValue), otherwise undefined. */
+export function photoOrUndefined(value: unknown): string | undefined {
+  return isImageValue(value) ? value : undefined;
+}
+
 export function getFaceField(obj: any): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 
   for (const [key, value] of Object.entries(obj)) {
     const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && typeof value === 'string') {
+    if (IMAGE_KEYS.includes(normalizedKey) && isImageValue(value)) {
       return value;
     }
 
