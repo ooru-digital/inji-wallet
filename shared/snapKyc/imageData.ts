@@ -10,21 +10,35 @@ export function extractBase64FromDataUri(dataUri: string): string | undefined {
 }
 
 /** Leading bytes of the formats BitmapFactory can decode on Android. */
-const IMAGE_SIGNATURES: Array<{format: string; magic: number[]}> = [
+const IMAGE_SIGNATURES: Array<{
+  format: string;
+  magic: number[];
+  /** More bytes the format needs further in. */
+  then?: {offset: number; bytes: number[]};
+}> = [
   {format: 'jpeg', magic: [0xff, 0xd8, 0xff]},
   {format: 'png', magic: [0x89, 0x50, 0x4e, 0x47]},
   {format: 'gif', magic: [0x47, 0x49, 0x46, 0x38]},
   {format: 'bmp', magic: [0x42, 0x4d]},
-  // WEBP is "RIFF"…"WEBP"; the RIFF prefix is enough to tell it apart from junk.
-  {format: 'webp', magic: [0x52, 0x49, 0x46, 0x46]},
+  // WEBP is "RIFF", the size, then "WEBP". RIFF alone also starts WAV, AVI and other non-images.
+  {
+    format: 'webp',
+    magic: [0x52, 0x49, 0x46, 0x46],
+    then: {offset: 8, bytes: [0x57, 0x45, 0x42, 0x50]},
+  },
 ];
 
 /** Returns the detected image format, or undefined when the bytes are not an image. */
 export function detectImageFormat(bytes: Buffer): string | undefined {
   return IMAGE_SIGNATURES.find(
-    ({magic}) =>
+    ({magic, then}) =>
       bytes.length >= magic.length &&
-      magic.every((byte, index) => bytes[index] === byte),
+      magic.every((byte, index) => bytes[index] === byte) &&
+      (!then ||
+        (bytes.length >= then.offset + then.bytes.length &&
+          then.bytes.every(
+            (byte, index) => bytes[then.offset + index] === byte,
+          ))),
   )?.format;
 }
 
