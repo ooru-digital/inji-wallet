@@ -75,11 +75,14 @@ import {
   ProcessingModal,
   ProgressIndicator,
 } from '../../components/ui/processingScreen/ProcessingModal';
+import type {CredmanAddRequest} from '../../shared/credman/credmanIssuance';
 
 export type IssuersScreenParams = {
   service: unknown;
   /** Set when opened from an "Add to Wallet" link: the offer is already known, so there is nothing to scan. */
   credentialOfferUrl?: string;
+  /** Set when "Add <card>" was picked in Credential Manager's sheet: download this card. */
+  credmanAdd?: CredmanAddRequest;
 };
 
 export const IssuersScreen: React.FC<
@@ -91,6 +94,10 @@ export const IssuersScreen: React.FC<
     props.route.params as IssuersScreenParams | undefined
   )?.credentialOfferUrl;
   const isCredentialOfferLink = credentialOfferUrl !== undefined;
+  // The issuer, then the card, are picked for the user once each is on screen; null once done.
+  const credmanAdd = useRef(
+    (props.route.params as IssuersScreenParams | undefined)?.credmanAdd ?? null,
+  );
   // "Try again" and closing an error both reset the machine to selectingIssuer, so this records
   // which one the user chose.
   const isRetryingCredentialOffer = useRef(false);
@@ -171,6 +178,36 @@ export const IssuersScreen: React.FC<
       controller.SELECTED_ISSUER(issuer.issuer_id);
     }
   };
+
+  useEffect(() => {
+    const request = credmanAdd.current;
+    if (!request || !controller.isSelectingIssuer) {
+      return;
+    }
+    const issuer = controller.issuers.find(
+      item => item.issuer_id === request.issuerId,
+    );
+    if (issuer) {
+      selectIssuer(issuer);
+    } else if (!controller.isFetchingIssuers && controller.issuers.length) {
+      // The issuer is gone from the list: leave the user on it.
+      credmanAdd.current = null;
+    }
+  }, [controller.isSelectingIssuer, controller.issuers]);
+
+  useEffect(() => {
+    const request = credmanAdd.current;
+    if (!request || !controller.isSelectingCredentialType) {
+      return;
+    }
+    credmanAdd.current = null;
+    const credentialType = controller.supportedCredentialTypes.find(
+      type => type.id === request.configurationId,
+    );
+    if (credentialType) {
+      controller.SELECTED_CREDENTIAL_TYPE(credentialType);
+    }
+  }, [controller.isSelectingCredentialType, controller.supportedCredentialTypes]);
 
   // An eSignet download has no offer to name the card and issuer, so they come from the issuer
   // and credential type the user picked.

@@ -1,5 +1,7 @@
 package io.mosip.residentapp.mdoc
 
+import android.app.Activity
+import android.content.Context
 import android.util.Base64
 import android.util.Log
 import androidx.biometric.BiometricPrompt
@@ -41,16 +43,22 @@ import java.security.spec.X509EncodedKeySpec
  * so it can show the prompt. Swallowing those in the action callback skips biometric unlock.
  */
 class InjiSecureKeystoreSecureArea(
-    private val reactContext: ReactApplicationContext,
+    context: Context,
     private val publicKey: EcPublicKey,
+    /** Activity that hosts the biometric prompt when the key must be unlocked to sign. */
+    private val activityProvider: () -> Activity?,
 ) : SecureArea {
+
+    /** Proximity presentment: the prompt is shown over the React Native activity. */
+    constructor(reactContext: ReactApplicationContext, publicKey: EcPublicKey) :
+        this(reactContext, publicKey, { reactContext.currentActivity })
 
     private val keystore: SecureKeystoreImpl =
         SecureKeystoreImpl(
             KeyGeneratorImpl(),
             CipherBoxImpl(),
             Biometrics(),
-            PreferencesImpl(reactContext),
+            PreferencesImpl(context),
         )
 
     private val cipherBox = CipherBoxImpl()
@@ -91,7 +99,7 @@ class InjiSecureKeystoreSecureArea(
 
         val privateKey = keystore.getKeyOrThrow(INJI_ES256_ALIAS) as PrivateKey
         val signingContext =
-            reactContext.currentActivity
+            activityProvider()
                 ?: throw IllegalStateException(
                     "Cannot unlock ES256 for DeviceAuth: no current Activity for biometric prompt",
                 )
@@ -171,13 +179,13 @@ class InjiSecureKeystoreSecureArea(
          * Load the live Android Keystore ES256 public key (same alias used for DeviceAuth signing).
          * TEMP debug helper for MSO-vs-keystore compare.
          */
-        fun retrieveEs256PublicKey(reactContext: ReactApplicationContext): EcPublicKeyDoubleCoordinate {
+        fun retrieveEs256PublicKey(context: Context): EcPublicKeyDoubleCoordinate {
             val keystore =
                 SecureKeystoreImpl(
                     KeyGeneratorImpl(),
                     CipherBoxImpl(),
                     Biometrics(),
-                    PreferencesImpl(reactContext),
+                    PreferencesImpl(context),
                 )
             val pem = keystore.retrieveKey(INJI_ES256_ALIAS)
             return parsePemEcP256PublicKey(pem)

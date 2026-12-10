@@ -107,6 +107,33 @@
         </activity>
         <activity android:name="com.facebook.react.devsupport.DevSettingsActivity" />
 
+        <!-- Opened by Credential Manager when CredIssuer Wallet is picked to save a credential
+             another app offers (CredentialManager.createCredential); see credman/. -->
+        <activity
+            android:name=".credman.CreateCredentialActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="androidx.credentials.registry.provider.action.CREATE_CREDENTIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Opened by Credential Manager when one of the wallet's cards is picked for a verifier's
+             request (Digital Credentials API / CredentialManager.getCredential); see credman/. -->
+        <activity
+            android:name=".credman.GetCredentialActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/CredmanTranslucent">
+            <intent-filter>
+                <action android:name="androidx.credentials.registry.provider.action.GET_CREDENTIAL" />
+                <action android:name="androidx.identitycredentials.action.GET_CREDENTIALS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Answers an mdoc reader tapped against the phone (ISO 18013-5 NFC engagement). -->
         <service
             android:name=".mdoc.MdocNfcEngagementService"

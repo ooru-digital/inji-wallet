@@ -354,6 +354,14 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // Credential Manager digital-credential issuance: lists the wallet when another app (e.g. the
+    // Aadhaar app) offers a credential through CredentialManager.createCredential. The registry is
+    // alpha-only; it pulls androidx.credentials 1.7.0-alpha03 and play-services-identity-credentials.
+    implementation("androidx.credentials.registry:registry-provider:1.0.0-alpha05")
+    implementation("androidx.credentials.registry:registry-provider-play-services:1.0.0-alpha05")
+    // Multipaz's Credential Manager registration (with its DCQL / ISO matcher) for presenting the
+    // wallet's mdoc and SD-JWT VC cards to any verifier; same version as multipaz-android.
+    implementation("org.multipaz:multipaz-dcapi-android:$multipazVer")
     implementation("io.mosip:injivcrenderer-aar:0.1.0")
     // 1.7.0: the 1.0 Inji libraries call ToRdfApi.provide(RdfQuadConsumer) for VC 2.0
     // canonicalisation, which titanium-json-ld only has from 1.5.

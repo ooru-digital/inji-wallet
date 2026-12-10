@@ -48,6 +48,7 @@ export interface Typegen0 {
       | 'setReverificationSuccess'
       | 'setUpdatedVcMetadatas'
       | 'setVerificationErrorMessage'
+      | 'syncCredmanCards'
       | 'setVerificationStatus'
       | 'setWalletBindingSuccess'
       | 'updateMyVcIssuerQrCode'
@@ -98,6 +99,12 @@ export interface Typegen0 {
     setReverificationSuccess: 'REVERIFY_VC_SUCCESS';
     setUpdatedVcMetadatas: 'VC_METADATA_UPDATED';
     setVerificationErrorMessage: 'VERIFY_VC_FAILED';
+    syncCredmanCards:
+      | 'REMOVE_VC_FROM_CONTEXT'
+      | 'STORE_RESPONSE'
+      | 'VC_ADDED'
+      | 'VC_DOWNLOADED'
+      | 'VC_METADATA_UPDATED';
     setVerificationStatus: 'SET_VERIFICATION_STATUS';
     setWalletBindingSuccess: 'WALLET_BINDING_SUCCESS';
     updateMyVcIssuerQrCode: 'VC_ISSUER_QR_CODE_UPDATED';

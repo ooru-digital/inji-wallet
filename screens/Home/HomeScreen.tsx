@@ -19,6 +19,11 @@ import {IssuerScreenTabEvents} from '../../machines/Issuers/IssuersMachine';
 import type {IssuersScreenParams} from '../Issuers/IssuersScreen';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {CREDENTIAL_OFFER_SCHEME} from '../../shared/openId4VCI/credentialOffer';
+import {
+  AADHAAR_APP_SOURCE,
+  CredmanAddRequest,
+  parseCredmanAddLink,
+} from '../../shared/credman/credmanIssuance';
 import {AddToWalletSheet} from '../../components/addCredential/AddToWalletSheet';
 
 // getInitialURL keeps returning the launch link for the life of the process, and HomeScreen
@@ -28,6 +33,8 @@ let isInitialUrlHandled = false;
 export const HomeScreen: React.FC<HomeRouteProps> = props => {
   const controller = useHomeScreen(props);
   const pendingCredentialOffer = useRef('');
+  // "Add <card>" picked in Credential Manager's sheet: the issuer and card to download.
+  const pendingCredmanAdd = useRef<CredmanAddRequest | null>(null);
 
   // The + button and Add card open the Add to Wallet sheet. The way picked there opens
   // once the sheet has closed, so the next screen doesn't slide in under it.
@@ -69,10 +76,30 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
     }
   };
 
+  // Same path as an offer: the issuers screen opens on that issuer and picks the card.
+  const startCredmanAddDownload = (request: CredmanAddRequest) => {
+    pendingCredentialOffer.current = '';
+    pendingCredmanAdd.current = request;
+    if (isAddToWalletShown.current) {
+      afterAddToWalletCloses.current = controller.GOTO_ISSUERS;
+      isOfferWaitingForSheet.current = true;
+      setIsAddToWalletVisible(false);
+    } else {
+      controller.GOTO_ISSUERS();
+    }
+  };
+
   useEffect(() => {
     const onLink = (url: string | null) => {
       if (url?.startsWith(CREDENTIAL_OFFER_SCHEME)) {
         startCredentialOfferDownload(url);
+        return;
+      }
+      const credmanAdd = parseCredmanAddLink(url);
+      // Aadhaar comes from the Aadhaar app's "Add to wallet", not an issuer here: the wallet
+      // just opens until that hand-off exists.
+      if (credmanAdd && credmanAdd.issuerId !== AADHAAR_APP_SOURCE) {
+        startCredmanAddDownload(credmanAdd);
       }
     };
 
@@ -105,7 +132,9 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
         );
         pendingCredentialOffer.current = '';
       }
-      navigateToIssuers(credentialOfferUrl);
+      const credmanAdd = pendingCredmanAdd.current ?? undefined;
+      pendingCredmanAdd.current = null;
+      navigateToIssuers(credentialOfferUrl, credmanAdd);
     }
   }, [controller.IssuersService]);
 
@@ -115,10 +144,14 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
     }
   }, [controller.isMinimumStorageLimitReached]);
 
-  const navigateToIssuers = (credentialOfferUrl?: string) => {
+  const navigateToIssuers = (
+    credentialOfferUrl?: string,
+    credmanAdd?: CredmanAddRequest,
+  ) => {
     const params: IssuersScreenParams = {
       service: controller.IssuersService,
       credentialOfferUrl,
+      credmanAdd,
     };
     props.navigation.navigate('IssuersScreen', params);
   };

@@ -47,7 +47,7 @@ export const vcMetaMachine =
               entry: 'loadMyVcs',
               on: {
                 STORE_RESPONSE: {
-                  actions: 'setMyVcs',
+                  actions: ['setMyVcs', 'syncCredmanCards'],
                   target: 'receivedVcs',
                 },
               },
@@ -127,16 +127,24 @@ export const vcMetaMachine =
               actions: 'getVcItemResponse',
             },
             VC_ADDED: {
-              actions: 'prependToMyVcsMetadata',
+              actions: ['prependToMyVcsMetadata', 'syncCredmanCards'],
             },
             REMOVE_VC_FROM_CONTEXT: {
-              actions: 'removeVcFromMyVcsMetadata',
+              actions: ['removeVcFromMyVcsMetadata', 'syncCredmanCards'],
             },
             VC_METADATA_UPDATED: {
-              actions: ['updateMyVcsMetadata', 'setUpdatedVcMetadatas'],
+              actions: [
+                'updateMyVcsMetadata',
+                'setUpdatedVcMetadatas',
+                'syncCredmanCards',
+              ],
             },
             VC_DOWNLOADED: {
-              actions: ['setDownloadCredentialsSuccess', 'setDownloadedVc'],
+              actions: [
+                'setDownloadCredentialsSuccess',
+                'setDownloadedVc',
+                'syncCredmanCards',
+              ],
             },
             VC_ISSUER_QR_CODE_UPDATED: {
               actions: 'updateMyVcIssuerQrCode',

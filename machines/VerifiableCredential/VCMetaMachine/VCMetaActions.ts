@@ -11,6 +11,8 @@ import {BackupEvents} from '../../backupAndRestore/backup/backupMachine';
 import {StoreEvents} from '../../store';
 import {vcVerificationBannerDetails} from '../../../components/BannerNotificationContainer';
 import {VC} from './vc';
+import {scheduleCredmanSync} from '../../../shared/credman/credmanSync';
+import {refreshCredmanObtainable} from '../../../shared/credman/credmanIssuance';
 
 export const VCMetaActions = (model: any) => {
   return {
@@ -182,6 +184,13 @@ export const VCMetaActions = (model: any) => {
         };
       },
     }),
+
+    // Android Credential Manager: re-register the mdoc / SD-JWT cards whenever the list changes,
+    // and (once per run) the cards the issuers offer, for "Add <card>" entries.
+    syncCredmanCards: (context: any) => {
+      scheduleCredmanSync(context.myVcsMetadata, context.myVcs);
+      refreshCredmanObtainable();
+    },
 
     setDownloadedVc: (context, event) => {
       const vcMetaData = event.vcMetadata ? event.vcMetadata : event.vc;

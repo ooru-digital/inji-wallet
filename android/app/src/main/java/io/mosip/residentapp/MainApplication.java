@@ -18,6 +18,8 @@ import com.facebook.soloader.SoLoader;
 import timber.log.Timber;
 import java.util.List;
 
+import io.mosip.residentapp.credman.CredmanInlineIssuance;
+import io.mosip.residentapp.credman.CredmanIssuanceRegistrar;
 import io.mosip.residentapp.jsonld.BundledJsonLdDocumentLoader;
 
 public class MainApplication extends Application implements ReactApplication {
@@ -101,6 +103,8 @@ public class MainApplication extends Application implements ReactApplication {
       Timber.plant(new Timber.DebugTree());
     }
     BundledJsonLdDocumentLoader.install(this);
+    CredmanIssuanceRegistrar.register(this);
+    CredmanInlineIssuance.registerAsync(this);
     ApplicationLifecycleDispatcher.onApplicationCreate(this);
   }
 
