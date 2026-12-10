@@ -67,6 +67,7 @@ const model = createModel(
         request,
       }),
       RETRY_BIOMETRIC: () => ({}),
+      RETRY_SETUP: () => ({}),
       SET: (key: string, value: unknown) => ({key, value}),
       APPEND: (key: string, value: unknown) => ({key, value}),
       PREPEND: (key: string, value: unknown) => ({key, value}),
@@ -169,6 +170,7 @@ export const storeMachine =
 
             ERROR: {
               actions: log('Generating encryption key failed'),
+              target: 'setupFailed',
             },
           },
         },
@@ -203,8 +205,34 @@ export const storeMachine =
             onError: [
               {
                 actions: log('Resetting storage failed'),
+                target: 'setupFailed',
               },
             ],
+          },
+        },
+        // The storage key couldn't be made (most often: no screen lock on the phone, which an
+        // auth-bound key needs) or the new storage couldn't be cleared. Without this the app
+        // stayed on a blank page; now it says so, and waits for the holder to try again.
+        setupFailed: {
+          entry: [
+            (_, event: any) => {
+              const reason = String(event?.error ?? event?.data ?? 'unknown');
+              console.error(
+                'Storage not opened: setting it up failed:',
+                reason,
+              );
+              sendErrorEvent(
+                getErrorEventData(
+                  TelemetryConstants.FlowType.appLogin,
+                  '',
+                  `Storage setup failed: ${reason}`,
+                ),
+              );
+            },
+            sendParent('STORAGE_SETUP_FAILED'),
+          ],
+          on: {
+            RETRY_SETUP: 'generatingEncryptionKey',
           },
         },
         // Waits for the holder to ask again, instead of checking the key at once, which brought the
@@ -616,7 +644,8 @@ export const storeMachine =
           });
         },
         generateEncryptionKey: () => async callback => {
-          {
+          // A failure here used to escape the service unseen, leaving start-up on a blank page.
+          try {
             const isBiometricsEnabled =
               await RNSecureKeystoreModule.hasBiometricsEnabled();
             await RNSecureKeystoreModule.generateKey(
@@ -626,6 +655,10 @@ export const storeMachine =
             );
             await RNSecureKeystoreModule.generateHmacshaKey(HMAC_ALIAS);
             callback(model.events.KEY_RECEIVED(''));
+          } catch (e) {
+            callback(
+              model.events.ERROR(e instanceof Error ? e : new Error(String(e))),
+            );
           }
         },
       },

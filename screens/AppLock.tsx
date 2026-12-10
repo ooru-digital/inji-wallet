@@ -223,6 +223,42 @@ const LockScreen: React.FC<{onUnlock: () => void}> = ({onUnlock}) => {
  */
 export const UnsupportedDeviceScreen: React.FC = () => {
   const {t} = useTranslation('WelcomeScreen');
+  return (
+    <StartupProblemScreen
+      testID="unsupportedDevice"
+      title={t('unsupportedDeviceTitle')}
+      message={t('unsupportedDeviceMessage')}
+    />
+  );
+};
+
+/**
+ * Shown at start-up when the wallet couldn't set up its secure storage on a phone that does have a
+ * hardware-backed keystore, most often because the phone has no screen lock. Try again runs the
+ * setup again (after the holder has set a screen lock, say).
+ */
+export const StorageSetupFailedScreen: React.FC<{onRetry: () => void}> = ({
+  onRetry,
+}) => {
+  const {t} = useTranslation('WelcomeScreen');
+  return (
+    <StartupProblemScreen
+      testID="storageSetupFailed"
+      title={t('storageSetupFailedTitle')}
+      message={t('storageSetupFailedMessage')}
+      onRetry={onRetry}
+    />
+  );
+};
+
+/** A full page that says why the wallet can't start, with Close app and, if given, Try again. */
+const StartupProblemScreen: React.FC<{
+  testID: string;
+  title: string;
+  message: string;
+  onRetry?: () => void;
+}> = ({testID, title, message, onRetry}) => {
+  const {t} = useTranslation('common');
   const settingsT = useTranslation('SettingScreen').t;
   const {c} = useRevampTheme();
   return (
@@ -234,7 +270,7 @@ export const UnsupportedDeviceScreen: React.FC = () => {
       {/* Scrolls, so the title and Close app stay reachable on a small phone at a large text
           size. */}
       <ScrollView
-        testID="unsupportedDevice"
+        testID={testID}
         style={{backgroundColor: c.canvas}}
         contentContainerStyle={[
           styles.screen,
@@ -249,17 +285,27 @@ export const UnsupportedDeviceScreen: React.FC = () => {
           <ScaledText
             accessibilityRole="header"
             style={[styles.prompt, {color: c.ink}]}>
-            {t('unsupportedDeviceTitle')}
+            {title}
           </ScaledText>
           <ScaledText style={[styles.message, {color: c.inkMuted}]}>
-            {t('unsupportedDeviceMessage')}
+            {message}
           </ScaledText>
         </View>
-        {/* Only Android phones get here (iOS always has the Secure Enclave), and only Android
-            lets an app close itself. */}
+        {onRetry && (
+          <Pressable
+            testID={`${testID}TryAgain`}
+            accessibilityRole="button"
+            onPress={onRetry}
+            style={[styles.button, {backgroundColor: c.primary}]}>
+            <ScaledText style={[styles.buttonText, {color: c.onPrimary}]}>
+              {t('tryAgain')}
+            </ScaledText>
+          </Pressable>
+        )}
+        {/* Only Android lets an app close itself. */}
         {isAndroid() && (
           <Pressable
-            testID="unsupportedDeviceCloseApp"
+            testID={`${testID}CloseApp`}
             accessibilityRole="button"
             onPress={() => BackHandler.exitApp()}
             style={[styles.button, {backgroundColor: c.primary}]}>

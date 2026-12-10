@@ -49,6 +49,7 @@ const model = createModel(
     isKeyInvalidateError: false,
     isBiometricCancelled: false,
     isUnsupportedDevice: false,
+    isStorageSetupFailed: false,
     linkCode: '',
     authorizationRequest: '',
   },
@@ -72,6 +73,8 @@ const model = createModel(
       BIOMETRIC_CANCELLED: () => ({}),
       RETRY_BIOMETRIC: () => ({}),
       UNSUPPORTED_DEVICE: () => ({}),
+      STORAGE_SETUP_FAILED: () => ({}),
+      RETRY_STORAGE_SETUP: () => ({}),
     },
   },
 );
@@ -122,6 +125,13 @@ export const appMachine = model.createMachine(
       // The phone has no hardware-backed keystore, so the store can't be opened (see store.ts).
       UNSUPPORTED_DEVICE: {
         actions: 'setUnsupportedDevice',
+      },
+      // The store couldn't set up its key or storage (see store.ts); the holder can try again.
+      STORAGE_SETUP_FAILED: {
+        actions: 'setStorageSetupFailed',
+      },
+      RETRY_STORAGE_SETUP: {
+        actions: ['unsetStorageSetupFailed', 'retryStoreSetup'],
       },
       // The store is open again; the waiting page stays up until then, prompt included.
       READY: {
@@ -324,6 +334,15 @@ export const appMachine = model.createMachine(
       ),
       setUnsupportedDevice: assign({
         isUnsupportedDevice: true,
+      }),
+      setStorageSetupFailed: assign({
+        isStorageSetupFailed: true,
+      }),
+      unsetStorageSetupFailed: assign({
+        isStorageSetupFailed: false,
+      }),
+      retryStoreSetup: send(StoreEvents.RETRY_SETUP(), {
+        to: context => context.serviceRefs.store,
       }),
       setBiometricCancelled: assign({
         isBiometricCancelled: true,
@@ -597,6 +616,10 @@ export function selectIsBiometricCancelled(state: State) {
 
 export function selectIsUnsupportedDevice(state: State) {
   return state.context.isUnsupportedDevice;
+}
+
+export function selectIsStorageSetupFailed(state: State) {
+  return state.context.isStorageSetupFailed;
 }
 
 export function selectIsDecryptError(state: State) {
