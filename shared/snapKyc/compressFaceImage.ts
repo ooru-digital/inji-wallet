@@ -104,6 +104,15 @@ const isInsecurePortraitLink = (image: unknown): boolean =>
   typeof image === 'string' && /^http:\/\//i.test(image.trim());
 
 /**
+ * Whether any of the credential portraits is a plain http link. The face check stops the share
+ * then, rather than just leaving that photo out: with several cards selected, the selfie could
+ * match another card's photo and the card with the http photo would be shared along with it.
+ */
+export function hasInsecurePortraitLink(vcImages: unknown[]): boolean {
+  return vcImages.some(isInsecurePortraitLink);
+}
+
+/**
  * Credential portraits ready for the face check. Some issuers (CredIssuer) put the photo's address
  * in the credential rather than the image itself; those are downloaded once, saved on the device
  * and read from there afterwards. A portrait that is already image data passes through unchanged,

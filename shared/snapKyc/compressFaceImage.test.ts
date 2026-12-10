@@ -1,5 +1,9 @@
 import {exists, moveFile, readFile, unlink, writeFile} from 'react-native-fs';
-import {prefetchPortraits, resolvePortraitImages} from './compressFaceImage';
+import {
+  hasInsecurePortraitLink,
+  prefetchPortraits,
+  resolvePortraitImages,
+} from './compressFaceImage';
 
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/caches',
@@ -179,5 +183,28 @@ describe('resolvePortraitImages', () => {
       resolvePortraitImages(['https://storage.example/saved.png']),
     ).resolves.toEqual([PNG_BASE64]);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('hasInsecurePortraitLink', () => {
+  // With several cards selected, one http photo stops the share even if another photo is good:
+  // the selfie could match the good one and the other card would go out with it.
+  it('is true when any of the photos is a plain http link', () => {
+    expect(
+      hasInsecurePortraitLink([
+        `data:image/png;base64,${PNG_BASE64}`,
+        ' http://storage.example/photo.png',
+      ]),
+    ).toBe(true);
+  });
+
+  it('is false for image data and https links', () => {
+    expect(
+      hasInsecurePortraitLink([
+        `data:image/png;base64,${PNG_BASE64}`,
+        'https://storage.example/photo.png',
+      ]),
+    ).toBe(false);
+    expect(hasInsecurePortraitLink([])).toBe(false);
   });
 });
