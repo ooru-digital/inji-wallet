@@ -716,6 +716,20 @@ describe('getFaceAttribute: mdoc portrait stored as bytes', () => {
     expect(getFaceAttribute(mdoc(text), VCFormat.mso_mdoc)).toBe(text);
   });
 
+  it('finds a WebP portrait (RIFF, size, then WEBP)', () => {
+    const webp = [
+      0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1,
+    ];
+    expect(getFaceAttribute(mdoc(webp), VCFormat.mso_mdoc)).toBe(
+      `data:image/webp;base64,${Buffer.from(webp).toString('base64')}`,
+    );
+  });
+
+  it('finds no photo in RIFF data that is not WebP (e.g. WAV audio)', () => {
+    const wav = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45];
+    expect(getFaceAttribute(mdoc(wav), VCFormat.mso_mdoc)).toBeNull();
+  });
+
   it('finds no photo when the bytes are not an image', () => {
     expect(getFaceAttribute(mdoc([1, 2, 3, 4]), VCFormat.mso_mdoc)).toBeNull();
   });
