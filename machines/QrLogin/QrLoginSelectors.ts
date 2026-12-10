@@ -1,5 +1,6 @@
 import {StateFrom} from 'xstate';
 import {
+  getFaceAttribute,
   getMosipLogo,
   photoOrUndefined,
 } from '../../components/VC/common/VCUtils';
@@ -77,7 +78,14 @@ export function selectVerifiableCredentialData(state: State) {
       issuerLogo:
         state.context.selectedVc?.verifiableCredential?.issuerLogo ||
         getMosipLogo(),
+      // The same photo lookup as the other sharing flows (any photo field name, any card format).
+      // Reading only `face` left most cards without a photo, so the face check confirmed a live
+      // person but not that it was the card's holder.
       face:
+        getFaceAttribute(
+          state.context.selectedVc?.verifiableCredential,
+          vcMetadata.format,
+        ) ??
         photoOrUndefined(
           state.context.selectedVc?.verifiableCredential?.credential
             ?.credentialSubject?.face,
