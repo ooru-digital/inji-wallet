@@ -1,5 +1,9 @@
 import {exists, moveFile, readFile, unlink, writeFile} from 'react-native-fs';
-import {prefetchPortraits, resolvePortraitImages} from './compressFaceImage';
+import {
+  hasInsecurePortraitLink,
+  prefetchPortraits,
+  resolvePortraitImages,
+} from './compressFaceImage';
 
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/caches',
@@ -76,6 +80,20 @@ describe('resolvePortraitImages', () => {
       'https://storage.example/photo.png',
       expect.anything(),
     );
+  });
+
+  it('leaves out, without downloading, a photo given as a plain http link', async () => {
+    // Over http the photo could be swapped on the way; passed on as it is, it isn't image data and
+    // the face check accepted liveness alone (credflow-api#5803).
+    global.fetch = jest.fn();
+
+    await expect(
+      resolvePortraitImages(['http://storage.example/photo.png']),
+    ).resolves.toEqual([]);
+    await expect(
+      resolvePortraitImages(['  HTTP://storage.example/photo.png ']),
+    ).resolves.toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('leaves out a link that cannot be downloaded', async () => {
@@ -166,13 +184,27 @@ describe('resolvePortraitImages', () => {
     ).resolves.toEqual([PNG_BASE64]);
     expect(global.fetch).not.toHaveBeenCalled();
   });
+});
 
-  it('does not download plain http links', async () => {
-    global.fetch = jest.fn();
+describe('hasInsecurePortraitLink', () => {
+  // With several cards selected, one http photo stops the share even if another photo is good:
+  // the selfie could match the good one and the other card would go out with it.
+  it('is true when any of the photos is a plain http link', () => {
+    expect(
+      hasInsecurePortraitLink([
+        `data:image/png;base64,${PNG_BASE64}`,
+        ' http://storage.example/photo.png',
+      ]),
+    ).toBe(true);
+  });
 
-    await expect(
-      resolvePortraitImages(['http://storage.example/photo.png']),
-    ).resolves.toEqual(['http://storage.example/photo.png']);
-    expect(global.fetch).not.toHaveBeenCalled();
+  it('is false for image data and https links', () => {
+    expect(
+      hasInsecurePortraitLink([
+        `data:image/png;base64,${PNG_BASE64}`,
+        'https://storage.example/photo.png',
+      ]),
+    ).toBe(false);
+    expect(hasInsecurePortraitLink([])).toBe(false);
   });
 });

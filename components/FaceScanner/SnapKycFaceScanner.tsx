@@ -32,6 +32,7 @@ import {
 import {compareProbeWithVcFace} from '../../shared/snapKyc/compareProbeWithVcFace';
 import {
   extractReferenceFaceBase64,
+  hasInsecurePortraitLink,
   resolvePortraitImages,
 } from '../../shared/snapKyc/compressFaceImage';
 
@@ -68,6 +69,13 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     setIsLaunching(true);
 
     try {
+      // A card whose photo is a plain http link can't be checked safely (credflow-api#5803). The
+      // share stops, even if another selected card has a good photo the selfie could match.
+      if (hasInsecurePortraitLink(props.vcImages)) {
+        settle(() => props.onInvalid('portraitUnavailable'));
+        return;
+      }
+
       // Photos given as a link are downloaded first, so they can be compared at all.
       const vcImages = await resolvePortraitImages(props.vcImages);
       // The credential has a photo but it could not be fetched (offline, expired link): the face
