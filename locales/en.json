@@ -1560,6 +1560,10 @@
     "help": "?"
   },
   "WelcomeScreen": {
+    "unsupportedDeviceTitle": "This phone isn't supported",
+    "unsupportedDeviceMessage": "CredIssuer Wallet can't run on this phone. Please use it on another phone.",
+    "storageSetupFailedTitle": "Couldn't set up secure storage",
+    "storageSetupFailedMessage": "CredIssuer Wallet couldn't set up the secure storage for your cards on this phone. Make sure the phone has a screen lock (PIN, pattern or password), then try again.",
     "title": "Open Source Identity Solution",
     "unlockApplication": "Unlock Application",
     "failedToReadKeys": "Failed to read keys",

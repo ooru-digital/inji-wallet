@@ -1389,6 +1389,10 @@
     "help": "?"
   },
   "WelcomeScreen": {
+    "unsupportedDeviceTitle": "Hindi suportado ang teleponong ito",
+    "unsupportedDeviceMessage": "Hindi gumagana ang CredIssuer Wallet sa teleponong ito. Pakigamit ito sa ibang telepono.",
+    "storageSetupFailedTitle": "Hindi ma-set up ang secure storage",
+    "storageSetupFailedMessage": "Hindi ma-set up ng CredIssuer Wallet ang secure storage para sa iyong mga card sa teleponong ito. Tiyaking may screen lock ang telepono (PIN, pattern o password), saka subukang muli.",
     "title": "Open Source Identity Solution",
     "unlockApplication": "I-unlock ang Application",
     "failedToReadKeys": "Nabigong basahin ang mga susi",

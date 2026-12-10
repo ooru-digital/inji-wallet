@@ -1,6 +1,13 @@
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {BackHandler, Modal, Pressable, StyleSheet, View} from 'react-native';
+import {
+  BackHandler,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {initialWindowMetrics} from 'react-native-safe-area-context';
 import {useSelector} from '@xstate/react';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -209,6 +216,109 @@ const LockScreen: React.FC<{onUnlock: () => void}> = ({onUnlock}) => {
   );
 };
 
+/**
+ * Shown at start-up on a phone without a hardware-backed keystore (most often an emulator, or an
+ * uncertified or modified phone). The wallet can't protect its cards there, so it stops and says
+ * why, rather than staying on a blank screen.
+ */
+export const UnsupportedDeviceScreen: React.FC = () => {
+  const {t} = useTranslation('WelcomeScreen');
+  return (
+    <StartupProblemScreen
+      testID="unsupportedDevice"
+      title={t('unsupportedDeviceTitle')}
+      message={t('unsupportedDeviceMessage')}
+    />
+  );
+};
+
+/**
+ * Shown at start-up when the wallet couldn't set up its secure storage on a phone that does have a
+ * hardware-backed keystore, most often because the phone has no screen lock. Try again runs the
+ * setup again (after the holder has set a screen lock, say).
+ */
+export const StorageSetupFailedScreen: React.FC<{onRetry: () => void}> = ({
+  onRetry,
+}) => {
+  const {t} = useTranslation('WelcomeScreen');
+  return (
+    <StartupProblemScreen
+      testID="storageSetupFailed"
+      title={t('storageSetupFailedTitle')}
+      message={t('storageSetupFailedMessage')}
+      onRetry={onRetry}
+    />
+  );
+};
+
+/** A full page that says why the wallet can't start, with Close app and, if given, Try again. */
+const StartupProblemScreen: React.FC<{
+  testID: string;
+  title: string;
+  message: string;
+  onRetry?: () => void;
+}> = ({testID, title, message, onRetry}) => {
+  const {t} = useTranslation('common');
+  const settingsT = useTranslation('SettingScreen').t;
+  const {c} = useRevampTheme();
+  return (
+    <Modal
+      visible
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={() => BackHandler.exitApp()}>
+      {/* Scrolls, so the title and Close app stay reachable on a small phone at a large text
+          size. */}
+      <ScrollView
+        testID={testID}
+        style={{backgroundColor: c.canvas}}
+        contentContainerStyle={[
+          styles.screen,
+          styles.unsupportedContent,
+          {
+            paddingTop: (initialWindowMetrics?.insets.top ?? 0) + 24,
+            paddingBottom: (initialWindowMetrics?.insets.bottom ?? 0) + 24,
+          },
+        ]}>
+        <CredIssuerMark width={72} height={72} />
+        <View style={styles.unsupportedText}>
+          <ScaledText
+            accessibilityRole="header"
+            style={[styles.prompt, {color: c.ink}]}>
+            {title}
+          </ScaledText>
+          <ScaledText style={[styles.message, {color: c.inkMuted}]}>
+            {message}
+          </ScaledText>
+        </View>
+        {onRetry && (
+          <Pressable
+            testID={`${testID}TryAgain`}
+            accessibilityRole="button"
+            onPress={onRetry}
+            style={[styles.button, {backgroundColor: c.primary}]}>
+            <ScaledText style={[styles.buttonText, {color: c.onPrimary}]}>
+              {t('tryAgain')}
+            </ScaledText>
+          </Pressable>
+        )}
+        {/* Only Android lets an app close itself. */}
+        {isAndroid() && (
+          <Pressable
+            testID={`${testID}CloseApp`}
+            accessibilityRole="button"
+            onPress={() => BackHandler.exitApp()}
+            style={[styles.button, {backgroundColor: c.primary}]}>
+            <ScaledText style={[styles.buttonText, {color: c.onPrimary}]}>
+              {settingsT('closeApp')}
+            </ScaledText>
+          </Pressable>
+        )}
+      </ScrollView>
+    </Modal>
+  );
+};
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -225,6 +335,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: {fontFamily: fonts.regular, fontSize: 14, textAlign: 'center'},
+  unsupportedText: {alignSelf: 'stretch', gap: 12},
+  unsupportedContent: {flexGrow: 1, justifyContent: 'center'},
+  message: {
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   button: {
     alignSelf: 'stretch',
     height: 52,
