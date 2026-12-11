@@ -1,0 +1,9 @@
+# Types ${PIN}, six digits, one at a time (each box takes one digit and moves to the next).
+appId: io.ooru.credissuerwallet
+---
+- inputText: ${PIN.charAt(0)}
+- inputText: ${PIN.charAt(1)}
+- inputText: ${PIN.charAt(2)}
+- inputText: ${PIN.charAt(3)}
+- inputText: ${PIN.charAt(4)}
+- inputText: ${PIN.charAt(5)}

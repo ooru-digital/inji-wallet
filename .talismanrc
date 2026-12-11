@@ -1,10 +1,46 @@
 fileignoreconfig:
+  - filename: .maestro/subflows/home.yaml
+    checksum: 02719eb5b6e1d428e0f9d8c7d58c2658e7939b55538d525e425d24136371dcb7
+  - filename: components/revamp/WalletHome.tsx
+    checksum: 3fd9fada83e0aa6e2b480448b6960391da1154afb6f0a33b3b273ce99a43f289
+  - filename: machines/Issuers/IssuersSelectors.ts
+    checksum: b283cc5707c5f31f06404586a69e183bdae54e65e3bf8b7a2be28b429f7369d6
+  - filename: ios/Packages/inji-openid4vp-ios-swift/README.md
+    checksum: fc1f2125cb2e102655a431e1695f93975c945059a97558d3538829abdc114c8e
+  - filename: android/app/src/main/java/io/mosip/residentapp/mdoc/MdocNfcEngagementService.kt
+    checksum: 7a2261bef4e927d4180d1dacbb3191a869fba29fd9a69e87d621866d5d2a8ed4
+  - filename: screens/Home/NfcTapShare.tsx
+    checksum: 738b19c47a137d090cc9dd23e4240f8c005e655c999f2559048da35392a4b831
+  - filename: shared/mdoc/mdocNfcEngagement.ts
+    checksum: 1d69d8301bb547b2cacef7bdc5360dbfa26fc44e0da05c10fcd59f9286ff76b2
+  - filename: android/app/src/main/java/io/mosip/residentapp/mdoc/MdocIso18013PresentmentModule.kt
+    checksum: 7119bff0840fc5fa3919ac87d78a7063098d929b965470bb32a3e0c1d84bd643
+  - filename: android/app/src/main/java/io/mosip/residentapp/mdoc/MdocNfcEngagements.kt
+    checksum: 42081ff250d2b3d5996997078d5d84e5bcff522ba41af5e14629b409303e87de
+  - filename: components/revamp/translations.test.ts
+    checksum: 3682ff1a1f212ef8d9683e3214af8f962740e586ef6d72b36331bbc1e93b066f
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
     checksum: eeefb4cebb78e6d406d5d3cb5599fc78b1d37fef573e54b774ca1591d63c5514
-  - filename: components/revamp/translations.test.ts
-    checksum: 3682ff1a1f212ef8d9683e3214af8f962740e586ef6d72b36331bbc1e93b066f
+  - filename: shared/crashlytics.ts
+    checksum: 33794ae15bcabd78b774671cdd434ec1543a8ebdeb95d8bcc39edb67050d4634
+  - filename: android/app/google-services.json
+    checksum: 627050941f54edaa32a141cb5c4f0ae0206bafc38e2bbb7ca9c0bf3282893dfe
+  - filename: ios/Inji/GoogleService-Info.plist
+    checksum: b27af32d7c37f8c69cd18a2db71d429759209f388da9055f78b6d5ee44d870f3
+  - filename: .maestro/subflows/type-passcode.yaml
+    checksum: cd5c3c6e04b947cf1dc7b409dc1441e386b3dd4b1d26d0be0d0b76272771acbb
+  - filename: .maestro/subflows/onboard.yaml
+    checksum: 354831bffe1121e8f91e2ccfb248781b385b616bf1e9c751c6f5f768fd5088fe
+  - filename: .maestro/config.yaml
+    checksum: 17bb3f5ccfdad25d103bae8e49c64ea65ad97455188f71cca56200b2f022fbab
+  - filename: .maestro/flows/settings-change-pin.yaml
+    checksum: fb71fb80549711df1a70b41d0033087b9cf7a84a7beb0a4b0bf7a6d8e5841a38
+  - filename: .github/workflows/ui-tests.yml
+    checksum: 5eeec77a5d189383f4995e8cce9c15f8951eac96fca5cf6659094cbe066bf38e
+  - filename: .maestro/report.py
+    checksum: 4ed6f9b80391bcd6f2c5f03efb979ea28b1d84593a38fef076737c2352ed0724
   - filename: components/VC/common/StatusInfoModal.tsx
     checksum: 5db61aa419e0c1c70b067993272da93822917daa55523371fc196022bd7c25a3
   - filename: components/VC/Views/ShareableInfoModal.tsx
@@ -68,9 +104,9 @@ fileignoreconfig:
   - filename: shared/fileStorage.ts
     checksum: 2ba2721d9722cd9420ae26762316230f7dab1a0be45820cbda4d0ecae0edf957
   - filename: screens/Issuers/IssuersScreen.tsx
-    checksum: 06a6597e61c25c1f36de6885e718504bc2bb8b24b677207ba6b89420ccc43d3e
+    checksum: a8d2883a5103252e2a13bc9015fb42fab131548f2b6ce65400b9f2852bddaee8
   - filename: screens/Issuers/IssuersScreen.tsx
-    checksum: b3bad2a4298f28663ab2411c91735e2d950bc279259ca81506bb3e7bf41076d9
+    checksum: a8d2883a5103252e2a13bc9015fb42fab131548f2b6ce65400b9f2852bddaee8
   - filename: shared/openId4VCI/Utils.ts
     checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
   - filename: shared/cryptoutil/cryptoUtil.ts
@@ -104,7 +140,7 @@ fileignoreconfig:
   - filename: screens/MainLayout.tsx
     checksum: 8909ef957c866221e864c6edaf93081af7f5968857200284bf7047631f525322
   - filename: android/app/build.gradle
-    checksum: 8d5715e179a398518e6acff82c75b27077c9f893dc90b2972c77f9a09f10be95
+    checksum: 308cbcdd78e764a5221d14ad6b9e7172b65168b892c3553f20c742cd1d3bff73
   - filename: .github/workflows/push-triggers.yml
     checksum: abc19ea38c8d7b79f15695d015709cc88a34a995181aaf12bc8344f940f3cbc4
   - filename: .github/workflows/push-triggers.yml
@@ -282,7 +318,7 @@ fileignoreconfig:
   - filename: machines/Issuers/IssuersGuards.ts
     checksum: 21783a057207ad04facdb4c71884f49b0230490def04158419d730e0cc60eb83
   - filename: machines/Issuers/IssuersActions.ts
-    checksum: db3c2adc7d2ae1283adefd8e45cffd932ad26b1e7001d7b21866ff941db34a45
+    checksum: 3d4b75c0d29b5a58f98606638b1ec759b12f34b18f63d4bc37bd1795843c72ac
   - filename: injitest/automation_trigger.sh
     checksum: f2f34839c99cb1b871dde17aed8508a071345d22738796e005ff709d2dab8644
   - filename: machines/Issuers/IssuersService.ts
@@ -384,7 +420,7 @@ fileignoreconfig:
   - filename: ios/RNSecureKeystoreModule.swift
     checksum: 98784857098e15aca851c6eb79e48016887408ff84bb82afafdc03b38ab2e338
   - filename: machines/Issuers/IssuersModel.ts
-    checksum: 659e7bf8a13b859d4ea0c6f8c5db6bcae4125d565da8951dbe91cf36868001a1
+    checksum: 4d1416899d9ef005ab8b031ed5d4cbe66c2f9cadcd1ee47ce25d676e6e42df44
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiOpenId4VPModule.java
     checksum: 6b315164dca5de95c11e0dc8cbb480207b19c312b1c9135adc39ef74a1ff7e35
   - filename: screens/Scan/SendVPScreenController.ts
@@ -444,7 +480,6 @@ fileignoreconfig:
   - filename: components/revamp/WalletHeader.tsx
     checksum: 4dd697ec883c1684958a79c3d6040604415a5b6176264be55b882830c61e31e3
   - filename: components/revamp/WalletHome.tsx
-    checksum: 9bd9d555b4a88f1a0a182242cc1b48fc7e07b525d0f79bcc4925c81a1cd85b45
   - filename: components/revamp/useCredentialCard.ts
     checksum: 40e892bdea792a554b3c08ad9b46bec761d14997cf6284afc03ae46b988514c8
   - filename: components/revamp/cardFields.ts
@@ -506,7 +541,7 @@ fileignoreconfig:
   - filename: components/revamp/Page.tsx
     checksum: 3fab616950dcb2d46fa2c33565421a938b0519b7dcb88ec7af1dc9084b052e01
   - filename: screens/Issuers/TransactionCodeScreen.tsx
-    checksum: a1b1fee446e712ae4ef73c3696000066958a4a3ac9903a80fddd2a675a55a828
+    checksum: 30d8220eda106795df3efe3e3b41c54bb37453e0c1d78205e8fc6da6999799bf
   - filename: screens/VerifyIdentityOverlay.tsx
     checksum: 7b849aba8798be144ae86529c2ef068b728397a69a9f32c884e0365a24f6a036
   - filename: screens/Issuers/ReplaceCredentialSelectionScreen.tsx
