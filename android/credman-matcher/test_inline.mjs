@@ -5,7 +5,7 @@ import {WASI} from 'node:wasi';
 const wasmPath = process.argv[2];
 const icon = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
 const entries = [
-  {id: 'uidai|aadhaar', format: 'mso_mdoc', type: 'in.gov.uidai.aadhaar.1', subtitle: 'Add Aadhaar'},
+  {id: 'uidai|aadhaar', format: 'mso_mdoc', type: 'in.gov.uidai.aadhaar.1', subtitle: 'Add a digital Aadhaar'},
   {id: 'dmv|mdl', format: 'mso_mdoc', type: 'org.iso.18013.5.1.mDL', subtitle: 'Add mDL'},
   {id: 'acme|pid', format: 'dc+sd-jwt', type: 'urn:eudi:pid:1', subtitle: 'Add PID'},
 ];
