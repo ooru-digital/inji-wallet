@@ -17,6 +17,10 @@ import {
 } from '../../shared/openId4VCI/Utils';
 import VciClient from '../../shared/vciClient/VciClient';
 import {sendTokenRequest} from '../../shared/openId4VCI/TokenService';
+import {
+  ClientAuthentication,
+  getClientAssertionConfig,
+} from '../../shared/openId4VCI/clientAssertion';
 import {DEFAULT_BINDING_METHOD} from '../../shared/openId4VCI/BindingMethods';
 import {
   getCredentialConfigurationNames,
@@ -102,6 +106,37 @@ function forgetIssuerMetadataRequest(
   if (issuerMetadataRequests.get(issuer) === request) {
     issuerMetadataRequests.delete(issuer);
   }
+}
+
+/**
+ * The private_key_jwt client authentication for this download's token request, or null when none
+ * is configured. The assertion's audience is the authorization server's issuer identifier: the
+ * first of the issuer's `authorization_servers`, or the Credential Issuer itself when it lists
+ * none (OID4VCI 1.0 section 12.2.4).
+ */
+async function resolveClientAuthentication(
+  context: any,
+): Promise<ClientAuthentication | null> {
+  const config = getClientAssertionConfig();
+  if (!config) {
+    return null;
+  }
+  const issuerMetadata = context.isCredentialOfferFlow
+    ? await requestIssuerMetadata(context.credentialOfferCredentialIssuer)
+    : context.selectedIssuer;
+  const credentialIssuer =
+    issuerMetadata?.credential_issuer ??
+    (context.isCredentialOfferFlow
+      ? context.credentialOfferCredentialIssuer
+      : context.selectedIssuer?.credential_issuer_host);
+  const audience =
+    issuerMetadata?.authorization_servers?.[0] ?? credentialIssuer;
+  if (typeof audience !== 'string' || !audience) {
+    throw new Error(
+      'Cannot authenticate the token request: the authorization server is unknown',
+    );
+  }
+  return {...config, audience};
 }
 
 /** Counts offer downloads, so one that was replaced while fetching its offer stops there. */
@@ -369,6 +404,7 @@ export const IssuersService = () => {
         context.authorizationType === AuthorizationType.IMPLICIT
           ? context.selectedIssuer?.token_endpoint
           : null,
+        await resolveClientAuthentication(context),
       );
     },
     sendTokenResponse: async (context: any) => {

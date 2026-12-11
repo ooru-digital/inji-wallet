@@ -33,6 +33,7 @@ import {didKeyVerificationMethod} from '../cryptoutil/didKey';
 import {
   BindingMethod,
   DEFAULT_BINDING_METHOD,
+  EQUIVALENT_BINDING_METHOD,
   WALLET_BINDING_PREFERENCE,
 } from './BindingMethods';
 import {VCFormat} from '../VCFormat';
@@ -749,7 +750,11 @@ export function selectBindingMethod(
     return fallback;
   }
 
-  const advertised = new Set(cryptographicBindingMethodsSupported);
+  const advertised = new Set(
+    cryptographicBindingMethodsSupported.map(
+      method => EQUIVALENT_BINDING_METHOD[method] ?? method,
+    ),
+  );
 
   return (
     WALLET_BINDING_PREFERENCE.find(bindingMethod =>

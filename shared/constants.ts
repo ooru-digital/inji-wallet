@@ -8,6 +8,8 @@ import {
   SNAPKYC_DEBUG_SKIP_FACE_IMAGE,
   CREDISSUER_API_HOST,
   CREDISSUER_API_TOKEN,
+  CLIENT_ASSERTION_CLIENT_ID,
+  CLIENT_ASSERTION_PRIVATE_JWK,
 } from 'react-native-dotenv';
 import {Argon2iConfig} from './commonUtil';
 import {VcIdType} from '../machines/VerifiableCredential/VCMetaMachine/vc';
@@ -36,6 +38,13 @@ export const CREDISSUER_API_BASE_URL = (
   CREDISSUER_API_HOST || 'https://api.credissuer.com'
 ).replace(/\/+$/, '');
 export const CREDISSUER_API_TOKEN_VALUE = (CREDISSUER_API_TOKEN || '').trim();
+
+export const CLIENT_ASSERTION_CLIENT_ID_VALUE = (
+  CLIENT_ASSERTION_CLIENT_ID || ''
+).trim();
+export const CLIENT_ASSERTION_PRIVATE_JWK_VALUE = (
+  CLIENT_ASSERTION_PRIVATE_JWK || ''
+).trim();
 
 export const changeCrendetialRegistry = (host: string) =>
   (MIMOTO_BASE_URL = host);

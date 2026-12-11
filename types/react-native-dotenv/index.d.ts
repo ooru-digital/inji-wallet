@@ -65,4 +65,16 @@ declare module 'react-native-dotenv' {
    * Bearer token for the CredIssuer credentials API. Keep it in the git-ignored .env.local.
    */
   export const CREDISSUER_API_TOKEN: string;
+
+  /**
+   * Client id the wallet authenticates as at the token endpoint with private_key_jwt.
+   * Client authentication is off unless this and CLIENT_ASSERTION_PRIVATE_JWK are both set.
+   */
+  export const CLIENT_ASSERTION_CLIENT_ID: string;
+
+  /**
+   * EC P-256 private JWK (JSON, with `d`) that signs the private_key_jwt client assertion.
+   * Keep it in the git-ignored .env.local.
+   */
+  export const CLIENT_ASSERTION_PRIVATE_JWK: string;
 }

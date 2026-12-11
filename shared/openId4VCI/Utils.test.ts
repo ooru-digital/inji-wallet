@@ -719,8 +719,14 @@ describe('openId4VCI Utils', () => {
     });
 
     it('falls back to did:jwk when no advertised method is supported', () => {
-      expect(selectBindingMethod(['cose_key', 'x5c'])).toBe(
-        BindingMethod.DID_JWK,
+      expect(selectBindingMethod(['x5c'])).toBe(BindingMethod.DID_JWK);
+    });
+
+    it('sends a jwk header for cose_key (mso_mdoc)', () => {
+      expect(selectBindingMethod(['cose_key'])).toBe(BindingMethod.JWK);
+      expect(selectBindingMethod(['cose_key', 'x5c'])).toBe(BindingMethod.JWK);
+      expect(selectBindingMethod(['cose_key'], BindingMethod.JWK)).toBe(
+        BindingMethod.JWK,
       );
     });
 

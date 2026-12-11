@@ -9,6 +9,15 @@ export enum BindingMethod {
 }
 
 /**
+ * Advertised methods the wallet meets with a different proof header. A jwt proof cannot carry a
+ * COSE key, so for `cose_key` (mso_mdoc) the holder key goes in the `jwk` header and the issuer
+ * converts it to a COSE_Key.
+ */
+export const EQUIVALENT_BINDING_METHOD: Record<string, BindingMethod> = {
+  cose_key: BindingMethod.JWK,
+};
+
+/**
  * Wallet preference order, most preferred first. `jwk` is first because it is the most widely
  * accepted and needs no DID resolution on the issuer side.
  */
