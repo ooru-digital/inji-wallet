@@ -8,6 +8,7 @@ import {
   StateFrom,
 } from 'xstate';
 import {createModel} from 'xstate/lib/model';
+import {noteStorageLockStateAtStart} from '../shared/startupUnlock';
 import {choose, log, pure} from 'xstate/lib/actions';
 import {
   isIOS,
@@ -422,6 +423,8 @@ export const storeMachine =
           return;
         },
         checkFreshInstall: () => async callback => {
+          // Before anything reads the storage: whether opening it will take a fingerprint.
+          noteStorageLockStateAtStart();
           try {
             return await getItem('auth', null, '');
           } catch (e) {

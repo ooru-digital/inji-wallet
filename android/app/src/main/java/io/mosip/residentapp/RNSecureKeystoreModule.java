@@ -19,6 +19,10 @@ import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.Arguments;
 import java.util.ArrayList;
 import java.util.List;
+import android.security.keystore.UserNotAuthenticatedException;
+import java.security.Key;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
 
 public class RNSecureKeystoreModule extends ReactContextBaseJavaModule {
   private final KeyGeneratorImpl keyGenerator = new KeyGeneratorImpl();
@@ -46,6 +50,31 @@ public class RNSecureKeystoreModule extends ReactContextBaseJavaModule {
   @ReactMethod(isBlockingSynchronousMethod = true)
   public boolean deviceSupportsHardware() {
     return deviceCapability.supportsHardwareKeyStore();
+  }
+
+  /**
+   * Whether the key can be used right now without the holder authenticating, checked without
+   * showing any prompt: preparing a cipher with an auth-bound key throws
+   * UserNotAuthenticatedException once its validity window has passed. Any other failure (no key,
+   * key not auth-bound in an unexpected way) answers true, so the caller doesn't conclude that a
+   * fingerprint was given.
+   */
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  public boolean isKeyUnlocked(String alias) {
+    try {
+      KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+      keyStore.load(null);
+      Key key = keyStore.getKey(alias, null);
+      if (key == null) {
+        return true;
+      }
+      Cipher.getInstance("AES/GCM/NoPadding").init(Cipher.ENCRYPT_MODE, key);
+      return true;
+    } catch (UserNotAuthenticatedException e) {
+      return false;
+    } catch (Exception e) {
+      return true;
+    }
   }
 
   @ReactMethod(isBlockingSynchronousMethod = true)
