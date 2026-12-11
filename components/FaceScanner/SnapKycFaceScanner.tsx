@@ -136,11 +136,14 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
         userInfo: error?.userInfo,
       });
 
-      if (error?.code === 'E_CANCELLED') {
+      const outcome = livenessErrorOutcome(error?.code);
+      if (outcome === 'cancelled') {
         settle(props.onCancel);
-        return;
+      } else if (outcome === 'permissionDenied') {
+        setIsPermissionDenied(true);
+      } else {
+        settle(() => props.onInvalid(outcome));
       }
-      settle(() => props.onInvalid('notVerified'));
     } finally {
       // The SDK's matcher starts loading with the liveness check; free it however it ended.
       closeSdkFaceMatch();
@@ -200,12 +203,14 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 /**
  * Why the face check failed, so the failure page can say what to do: `mismatch` (the face is not
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
- * errored) or `portraitUnavailable` (the credential's photo could not be loaded, e.g. offline).
+ * errored), `portraitUnavailable` (the credential's photo could not be loaded, e.g. offline) or
+ * `cameraUnavailable` (the camera could not be opened).
  */
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
-  | 'portraitUnavailable';
+  | 'portraitUnavailable'
+  | 'cameraUnavailable';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -248,6 +253,65 @@ const FaceVerifyingView: React.FC<{onCancel: () => void}> = ({onCancel}) => {
   );
 };
 
+/**
+ * What a failed liveness check means for the holder. Camera problems are said as such
+ * (credflow-api#5466): they were all shown as "We couldn't verify your face", with selfie tips that
+ * can't help when the camera never opened. Access refused goes to the page that sends the holder
+ * to Settings.
+ */
+export function livenessErrorOutcome(
+  code: string | undefined,
+): 'cancelled' | 'permissionDenied' | FaceFailureReason {
+  switch (code) {
+    case 'E_CANCELLED':
+      return 'cancelled';
+    case 'E_CAMERA_PERMISSION':
+      return 'permissionDenied';
+    case 'E_CAMERA_UNAVAILABLE':
+      return 'cameraUnavailable';
+    default:
+      return 'notVerified';
+  }
+}
+
+/**
+ * The failure page's text keys (FaceScanner namespace) for a reason. The selfie tips are left out
+ * when they can't help: the card's photo could not be loaded, or the camera never opened.
+ */
+export function faceFailureTexts(reason: FaceFailureReason): {
+  title: string;
+  message: string;
+  tips: string[];
+} {
+  const selfieTips = ['tipLighting', 'tipCoverings', 'tipSteady'];
+  switch (reason) {
+    case 'mismatch':
+      return {
+        title: 'notMatchedTitle',
+        message: 'notMatchedMessage',
+        tips: selfieTips,
+      };
+    case 'portraitUnavailable':
+      return {
+        title: 'notMatchedTitle',
+        message: 'portraitUnavailableMessage',
+        tips: [],
+      };
+    case 'cameraUnavailable':
+      return {
+        title: 'cameraUnavailableTitle',
+        message: 'cameraUnavailableMessage',
+        tips: [],
+      };
+    default:
+      return {
+        title: 'notMatchedTitle',
+        message: 'notVerifiedMessage',
+        tips: selfieTips,
+      };
+  }
+}
+
 /** "We couldn't verify your face": tips, then a retry. Shown full screen over the share flow. */
 export const FaceVerificationFailedView: React.FC<{
   isVisible: boolean;
@@ -258,17 +322,10 @@ export const FaceVerificationFailedView: React.FC<{
   const {t} = useTranslation('FaceScanner');
   const {c} = useRevampTheme();
   const insets = useSafeAreaInsets();
-  // The tips are about the selfie; they don't help when the card's photo could not be loaded.
-  const tips =
-    reason === 'portraitUnavailable'
-      ? []
-      : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
-  const message =
-    reason === 'mismatch'
-      ? t('notMatchedMessage')
-      : reason === 'portraitUnavailable'
-      ? t('portraitUnavailableMessage')
-      : t('notVerifiedMessage');
+  const texts = faceFailureTexts(reason);
+  const title = t(texts.title);
+  const message = t(texts.message);
+  const tips = texts.tips.map(tip => t(tip));
 
   return (
     <RNModal
@@ -327,7 +384,7 @@ export const FaceVerificationFailedView: React.FC<{
           <ScaledText
             accessibilityLiveRegion="polite"
             style={[styles.heading, {color: c.ink}]}>
-            {t('notMatchedTitle')}
+            {title}
           </ScaledText>
           <ScaledText style={[styles.message, {color: c.inkMuted}]}>
             {message}
