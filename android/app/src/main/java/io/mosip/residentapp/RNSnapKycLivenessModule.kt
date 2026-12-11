@@ -123,6 +123,10 @@ class RNSnapKycLivenessModule(reactContext: ReactApplicationContext) :
         Log.w(TAG, "Liveness gave no verdict: ${error.code} ${error.message}")
         if (error is BioChqLivenessError.CameraAccessDenied) {
           promise.reject("E_CAMERA_PERMISSION", error.message)
+        } else if (error is BioChqLivenessError.CameraUnavailable) {
+          // The camera couldn't be opened (in use by another app, or failed to start): said as
+          // such, not as a face that didn't match.
+          promise.reject("E_CAMERA_UNAVAILABLE", error.message)
         } else {
           promise.reject("E_LAUNCH_FAILED", "${error.code}: ${error.message}")
         }

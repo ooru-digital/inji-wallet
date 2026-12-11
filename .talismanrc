@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: components/FaceScanner/SnapKycFaceScanner.test.tsx
+    checksum: f94bd91c96b3161ef9ef07d68953631cf3911adbea54a6a713bd35e3d87cd2b1
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
