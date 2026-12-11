@@ -511,6 +511,8 @@ export const IssuersScreen: React.FC<
       // The offer is spent or expired; only a new one from the issuer helps.
       ErrorMessage.PRE_AUTHORIZED_CODE_INVALID,
       ErrorMessage.OFFER_ALREADY_USED,
+      // The issuer refused the card after the offer was read, which spends the offer.
+      ErrorMessage.ISSUER_COULD_NOT_ISSUE,
     ].includes(errorType as ErrorMessage);
     // Retrying straight away would only run into the issuer's rate limit again.
     const retryIsSecondary = errorType === ErrorMessage.TOO_MANY_REQUESTS;

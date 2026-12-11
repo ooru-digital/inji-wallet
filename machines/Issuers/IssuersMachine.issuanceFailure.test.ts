@@ -262,6 +262,71 @@ describe('IssuersMachine transaction code retries', () => {
     global.fetch = originalFetch;
   });
 
+  describe('after the offer has been read', () => {
+    const offerUri = 'https://issuer.example/offers/456';
+    const scanned = `openid-credential-offer://?credential_offer_uri=${encodeURIComponent(
+      offerUri,
+    )}`;
+    // Reading the offer claims it, so the issuer would now call it used whatever went wrong.
+    const offerThenUsed = () =>
+      jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            credential_issuer: 'https://issuer.example',
+            credential_configuration_ids: ['HealthID'],
+          }),
+        })
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            error: 'invalid_offer',
+            message: 'Credential offer has already been used.',
+          }),
+        });
+
+    async function download(error: Error, fetchMock: jest.Mock) {
+      mockRequestCredentialByOffer.mockRejectedValueOnce(error);
+      global.fetch = fetchMock;
+      const service = interpret(IssuersMachine).start();
+      service.send('SCAN_CREDENTIAL_OFFER_QR_CODE');
+      service.send({type: 'QR_CODE_SCANNED', data: scanned});
+      await flush();
+      await flush();
+      global.fetch = originalFetch;
+      return service.getSnapshot();
+    }
+
+    it('says the issuer could not create the card when it refuses the request', async () => {
+      const fetchMock = offerThenUsed();
+      const state = await download(
+        new Error(
+          'Failed to download Credential: {"error":"credential_binding_failed","message":"Missing required claim(s)"}',
+        ),
+        fetchMock,
+      );
+
+      expect(state.matches('error')).toBe(true);
+      expect(state.context.errorMessage).toBe('issuerCouldNotIssue');
+      // The offer is not asked about again: it would only answer "already used".
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('never blames the offer for a later failure', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const state = await download(
+        new Error('Key user not authenticated'),
+        offerThenUsed(),
+      );
+
+      expect(state.matches('error')).toBe(true);
+      expect(state.context.errorMessage).not.toBe('offerAlreadyUsed');
+    });
+  });
+
   it('stops on a spent offer without offering a retry of the code', async () => {
     const sendTokenRequest = jest.fn(() =>
       rejection(400, {

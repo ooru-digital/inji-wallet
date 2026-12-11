@@ -14,6 +14,11 @@ export enum IssuanceFailure {
   PRE_AUTHORIZED_CODE_INVALID = 'preAuthorizedCodeInvalid',
   /** The offer has already been claimed, usually because the card was already added from it. */
   OFFER_ALREADY_USED = 'offerAlreadyUsed',
+  /**
+   * The offer was read, but the issuer then refused to create the card (e.g. Certify's
+   * credential_binding_failed). The offer is spent by then, so only a new one helps.
+   */
+  ISSUER_COULD_NOT_ISSUE = 'issuerCouldNotIssue',
   RATE_LIMITED = 'rateLimited',
   OTHER = 'other',
 }
@@ -130,4 +135,16 @@ function toCount(value: unknown): number | null {
   return typeof count === 'number' && Number.isFinite(count) && count >= 0
     ? count
     : null;
+}
+
+/**
+ * Whether a download error is the issuer refusing the credential request itself, as the VCI
+ * library reports it ("Downloading credential failed with response code 400 …", thrown as
+ * DownloadFailedException "Failed to download Credential: <issuer's answer>").
+ */
+export function isCredentialRequestRejected(error: unknown): boolean {
+  const message = String((error as Error)?.message ?? error ?? '');
+  return /failed to download credential|downloading credential failed/i.test(
+    message,
+  );
 }

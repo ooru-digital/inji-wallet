@@ -497,6 +497,10 @@
         "title": "Nagamit na ang alok",
         "message": "Nagamit na ang QR code na ito para magdagdag ng card. Tingnan ito sa iyong wallet. Kung wala ito roon, hilingin sa issuer na magpadala ng bagong alok."
       },
+      "issuerCouldNotIssue": {
+        "title": "Hindi nagawa ng nag-isyu ang iyong card",
+        "message": "Nagkaproblema sa panig ng nag-isyu, kaya hindi naidagdag ang card na ito. Hindi na magagamit muli ang QR code na ito; hilingin sa nag-isyu na magpadala ng bagong alok."
+      },
       "biometricsCancelled": {
         "title": "Itigil ang pagdaragdag ng card na ito?",
         "message": "Kailangan ang iyong fingerprint para matapos. Kung titigil ka ngayon, walang mase-save; maaari mong i-scan muli ang code mamaya.",
