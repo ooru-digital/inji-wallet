@@ -73,6 +73,8 @@
     "portraitUnavailableMessage": "Hindi namin ma-load ang larawan sa iyong card. Tingnan ang iyong koneksyon sa internet at subukang muli.",
     "portraitInsecureMessage": "Hindi ligtas na masusuri ang larawan sa card na ito, kaya hindi ito maibabahagi gamit ang selfie. Pakikontak ang nag-isyu ng card na ito.",
     "portraitHasNoFaceMessage": "Hindi magagamit ang litrato sa card na ito para sa pagsusuri gamit ang selfie. Humingi sa nag-isyu ng card na may malinaw na litrato ng iyong mukha.",
+    "cameraUnavailableTitle": "Hindi mabuksan ang camera",
+    "cameraUnavailableMessage": "Isara ang ibang app na gumagamit ng camera, saka subukang muli.",
     "tipLighting": "Humarap sa ilaw at iwasang may bintana sa likod mo",
     "tipCoverings": "Tanggalin ang salamin, mask o sombrero",
     "tipSteady": "Panatilihin ang mukha sa gitna at huwag gumalaw",
