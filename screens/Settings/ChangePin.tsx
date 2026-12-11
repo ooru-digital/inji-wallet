@@ -1,8 +1,9 @@
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useSelector} from '@xstate/react';
 import {MAX_PIN} from '../../components/PasscodeVerify';
+import {isWeakPasscode} from '../../shared/passcodeStrength';
 import {PinInput} from '../../components/PinInput';
 import {
   FieldError,
@@ -69,11 +70,25 @@ export const ChangePin: React.FC<{
     setClearKey(k => k + 1);
   };
 
+  // Hashing takes a moment; only the latest entry's hash may move the steps on.
+  const latestEntry = useRef(0);
+
   const onEntered = async (value: string) => {
+    const entry = ++latestEntry.current;
+    if (step === 'new' && isWeakPasscode(value)) {
+      goTo('new', t('weakPin'));
+      return;
+    }
     let hashed: string;
     try {
       hashed = await hashData(value, salt, argon2iConfig);
+      if (entry !== latestEntry.current) {
+        return;
+      }
     } catch (e) {
+      if (entry !== latestEntry.current) {
+        return;
+      }
       console.error('Hashing the PIN failed', e);
       goTo(step, t('pinChangeFailed'));
       return;

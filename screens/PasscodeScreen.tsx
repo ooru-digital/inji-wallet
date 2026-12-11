@@ -1,4 +1,4 @@
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {BackHandler, ScrollView, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {useSelector} from '@xstate/react';
@@ -7,6 +7,7 @@ import {PinInput} from '../components/PinInput';
 import {PasscodeRouteProps} from '../routes';
 import {usePasscodeScreen} from './PasscodeScreenController';
 import {hashData} from '../shared/commonUtil';
+import {isWeakPasscode} from '../shared/passcodeStrength';
 import {argon2iConfig} from '../shared/constants';
 import {
   getEndEventData,
@@ -69,8 +70,20 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
     return () => backHandler.remove();
   }, []);
 
+  // Hashing takes a moment; only the latest entry's hash may move the screen on.
+  const latestEntry = useRef(0);
+
   const setPasscode = async (passcode: string) => {
+    const entry = ++latestEntry.current;
+    if (isWeakPasscode(passcode)) {
+      controller.setError(t('weakPasscode'));
+      setAttempt(a => a + 1);
+      return;
+    }
     const data = await hashData(passcode, controller.storedSalt, argon2iConfig);
+    if (entry !== latestEntry.current) {
+      return;
+    }
     controller.setError('');
     controller.setPasscode(data);
   };
@@ -113,6 +126,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
           key="choose"
           testID="setPasscodePin"
           length={MAX_PIN}
+          clearKey={attempt}
           onDone={setPasscode}
           autosubmit={true}
         />
