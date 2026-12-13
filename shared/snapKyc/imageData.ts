@@ -104,8 +104,48 @@ export function imageBytesToDataUri(value: unknown): string | undefined {
     bytes = Buffer.from((value as {data: number[]}).data);
   }
   const format =
-    bytes && bytes.length > 0 ? detectImageFormat(bytes) : undefined;
+    bytes && bytes.length > 0
+      ? detectImageFormat(bytes) ?? detectJpeg2000(bytes)
+      : undefined;
   return bytes && format
     ? `data:image/${format};base64,${bytes.toString('base64')}`
     : undefined;
+}
+
+/**
+ * JPEG 2000, which ISO 18013-5 allows for an mdoc portrait: the JP2 file box or a raw codestream.
+ * Kept out of IMAGE_SIGNATURES, as the face match can't decode it: it marks a photo as present (so
+ * the selfie is asked) and the face check then can't use it, rather than the card reading as
+ * having no photo.
+ */
+export function detectJpeg2000(bytes: Buffer): string | undefined {
+  const starts = (magic: number[]) =>
+    bytes.length >= magic.length && magic.every((b, i) => bytes[i] === b);
+  return starts([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20]) ||
+    starts([0xff, 0x4f, 0xff, 0x51])
+    ? 'jp2'
+    : undefined;
+}
+
+/**
+ * An mdoc portrait the decoder rendered as base64 or base64url text, as a `data:image/...` URI, so
+ * the card shows it instead of a blank image. Links, data URIs and text that isn't an image are
+ * returned unchanged.
+ */
+export function imageTextToDataUri(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed || /^(data:|https?:)/i.test(trimmed)) {
+    return text;
+  }
+  const bytes = Buffer.from(
+    trimmed.replace(/-/g, '+').replace(/_/g, '/'),
+    'base64',
+  );
+  const format =
+    bytes.length > 0
+      ? detectImageFormat(bytes) ?? detectJpeg2000(bytes)
+      : undefined;
+  return format
+    ? `data:image/${format};base64,${bytes.toString('base64')}`
+    : text;
 }

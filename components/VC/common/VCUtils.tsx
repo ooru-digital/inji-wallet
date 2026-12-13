@@ -22,6 +22,10 @@ import {
 import {VCFormat} from '../../../shared/VCFormat';
 import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
 import {imageBytesToDataUri} from '../../../shared/snapKyc/imageData';
+import {
+  imageBytesToDataUri,
+  imageTextToDataUri,
+} from '../../../shared/snapKyc/imageData';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -895,7 +899,8 @@ export function getFaceAttribute(verifiableCredential, format) {
   if (format === VCFormat.ldp_vc) {
     credentialSubject =
       verifiableCredential?.credential?.credentialSubject ??
-      verifiableCredential?.verifiableCredential.credential.credentialSubject ??
+      verifiableCredential?.verifiableCredential?.credential
+        ?.credentialSubject ??
       {};
   } else if (format === VCFormat.mso_mdoc) {
     const nameSpaces =
@@ -916,5 +921,8 @@ export function getFaceAttribute(verifiableCredential, format) {
   }
   const faceField = getFaceField(credentialSubject);
 
-  return faceField;
+  // An mdoc portrait decoded as base64 text showed as a blank image: give it its data URI.
+  return format === VCFormat.mso_mdoc && faceField
+    ? imageTextToDataUri(faceField)
+    : faceField;
 }
