@@ -89,7 +89,10 @@ export function selectVerifiableCredentialData(state: State) {
         ) ??
         getFaceAttribute(
           state.context.selectedVc?.verifiableCredential,
-          state.context.selectedVc?.format || vcMetadata.format,
+          // The stored card carries its format at the top level (as the Bluetooth share reads it),
+          // though QR login's VC type doesn't declare it.
+          (state.context.selectedVc as {format?: string} | undefined)?.format ||
+            vcMetadata.format,
         ) ??
         photoOrUndefined(
           state.context.selectedVc?.credential?.biometrics?.face,
