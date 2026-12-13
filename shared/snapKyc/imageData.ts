@@ -90,12 +90,22 @@ export function imageBytesToDataUri(value: unknown): string | undefined {
   if (value == null || typeof value === 'string') {
     return undefined;
   }
-  const array =
-    value instanceof Uint8Array ? Array.from(value) : (value as unknown);
-  const base64 = toDecodableImageBase64(array);
-  if (!base64) {
-    return undefined;
+  // The bytes are read once, the format is told from them directly, and they are encoded once
+  // (this runs from selectors and renders, once per card).
+  let bytes: Buffer | undefined;
+  if (value instanceof Uint8Array) {
+    bytes = Buffer.from(value);
+  } else if (Array.isArray(value)) {
+    bytes = Buffer.from(value as number[]);
+  } else if (
+    typeof value === 'object' &&
+    Array.isArray((value as {data?: unknown}).data)
+  ) {
+    bytes = Buffer.from((value as {data: number[]}).data);
   }
-  const format = detectImageFormat(Buffer.from(base64, 'base64'));
-  return format ? `data:image/${format};base64,${base64}` : undefined;
+  const format =
+    bytes && bytes.length > 0 ? detectImageFormat(bytes) : undefined;
+  return bytes && format
+    ? `data:image/${format};base64,${bytes.toString('base64')}`
+    : undefined;
 }
