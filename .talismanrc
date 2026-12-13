@@ -23,6 +23,10 @@ fileignoreconfig:
     checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
+  - filename: shared/mdoc/presentmentKeyCache.ts
+    checksum: b3a20fa0df1068da9ba30eca7c8720d4409516a0fc36f11756d1539cc8ec34c9
+  - filename: shared/mdoc/presentmentKeyCache.test.ts
+    checksum: 9102a9aa5ea60c934b681032f0bd4f1801fb0265757ab50403ded7c3cdf71604
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
