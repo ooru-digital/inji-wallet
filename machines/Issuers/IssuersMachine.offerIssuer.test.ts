@@ -72,7 +72,8 @@ describe('IssuersMachine: the offer download knows its issuer', () => {
     scanOffer(service);
     await flush();
     await flush();
-    expect(issuersAsked).not.toContain('https://a.example');
+    // The second download's lookup ran once, with the cleared value, not issuer A's.
+    expect(issuersAsked).toEqual(['']);
     service.stop();
   });
 });
