@@ -497,6 +497,7 @@ fileignoreconfig:
     checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
   - filename: screens/Settings/ChangePin.tsx
     checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
+    checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
   - filename: screens/AppLayout.tsx
     checksum: 76d6651dbde74dd425c9482ae8d5dd0e2fc5ab6f7fd77f87d527c48bc17cabcd
   - filename: screens/AppLock.tsx
