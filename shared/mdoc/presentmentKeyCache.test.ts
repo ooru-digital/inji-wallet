@@ -59,4 +59,18 @@ describe('presentment key cache', () => {
     await getPresentmentKeyPair(now);
     expect(fetchKeyPair).toHaveBeenCalledTimes(2);
   });
+
+  // CodeRabbit on #117: a read still under way when the wallet locked put the key back.
+  it("doesn't keep a read that was under way when the key was forgotten", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    (fetchKeyPair as jest.Mock).mockImplementationOnce(
+      () => new Promise(r => (resolve = r)),
+    );
+    const pending = getPresentmentKeyPair();
+    forgetPresentmentKey();
+    resolve(KEY);
+    expect(await pending).toBe(KEY);
+    await getPresentmentKeyPair();
+    expect(fetchKeyPair).toHaveBeenCalledTimes(2);
+  });
 });

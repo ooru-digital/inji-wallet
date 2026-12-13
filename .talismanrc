@@ -26,9 +26,9 @@ fileignoreconfig:
   - filename: machines/bleShare/scan/scanSelectors.ts
     checksum: 641b8a1beb68f46c1c571608b30c9c302bb3d32755132e4b6daa8160caf56d3a
   - filename: shared/mdoc/presentmentKeyCache.ts
-    checksum: b3a20fa0df1068da9ba30eca7c8720d4409516a0fc36f11756d1539cc8ec34c9
+    checksum: 74a1842aacc02b6f787144be8d18a9403282a49d6c2e061da203839dda1f4600
   - filename: shared/mdoc/presentmentKeyCache.test.ts
-    checksum: 9102a9aa5ea60c934b681032f0bd4f1801fb0265757ab50403ded7c3cdf71604
+    checksum: 929e7f1b248378cb099bbd9ebabe51310534ea04e96e168b7f491a1cb5d9cced
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
