@@ -16,6 +16,8 @@ export const KEY_REUSE_MS = 5 * 60_000;
 type KeyPair = {privateKey: unknown; publicKey: unknown};
 
 let cached: {keyPair: KeyPair; readAt: number} | undefined;
+// Bumped by forgetPresentmentKey, so a read that was under way when the wallet locked isn't kept.
+let generation = 0;
 
 export async function getPresentmentKeyPair(
   now: () => number = Date.now,
@@ -28,12 +30,16 @@ export async function getPresentmentKeyPair(
     return cached.keyPair;
   }
   cached = undefined;
+  const readGeneration = generation;
   const keyPair = (await fetchKeyPair(KeyTypes.ES256)) as KeyPair;
-  cached = {keyPair, readAt: now()};
+  if (readGeneration === generation) {
+    cached = {keyPair, readAt: now()};
+  }
   return keyPair;
 }
 
 /** Drops the kept key pair, so the next presentment reads (and asks for) it again. */
 export function forgetPresentmentKey() {
   cached = undefined;
+  generation += 1;
 }
