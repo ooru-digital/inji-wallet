@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Camera} from 'expo-camera';
 import {
+  AppState,
   I18nManager,
   Linking,
   Modal as RNModal,
@@ -209,6 +210,26 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     })();
   }, [runLiveness]);
 
+  // On the camera permission page: when the holder comes back (from Settings, say), check again and
+  // start the face check if the camera is now allowed. hasStartedRef stops the first check above
+  // from running twice, so without this a permission granted in Settings was never noticed.
+  useEffect(() => {
+    if (!isPermissionDenied) {
+      return;
+    }
+    const subscription = AppState.addEventListener('change', async state => {
+      if (state !== 'active' || settledRef.current) {
+        return;
+      }
+      const permission = await Camera.getCameraPermissionsAsync();
+      if (permission.granted) {
+        setIsPermissionDenied(false);
+        await runLiveness();
+      }
+    });
+    return () => subscription.remove();
+  }, [isPermissionDenied, runLiveness]);
+
   // Only once the check has started: while the system's camera prompt is up, "Verifying your
   // face" would be shown behind it before anything is being verified.
   if (isLaunching) {
@@ -224,11 +245,21 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
           color={Theme.Colors.errorMessage}>
           {t('missingPermissionText')}
         </Text>
-        <Button
-          testID="allowCameraButton"
-          title={t('allowCameraButton')}
-          onPress={() => Linking.openSettings()}
-        />
+        <Column>
+          <Button
+            testID="allowCameraButton"
+            title={t('allowCameraButton')}
+            onPress={() => Linking.openSettings()}
+          />
+          {/* Always a way out, also where the permission can't be changed (Screen Time, MDM) and
+              on iOS, which has no back button; the share flow's header is hidden here. */}
+          <Button
+            testID="cameraPermissionCancel"
+            type="clear"
+            title={t('cancel')}
+            onPress={() => settle(props.onCancel)}
+          />
+        </Column>
       </Column>
     );
   }
