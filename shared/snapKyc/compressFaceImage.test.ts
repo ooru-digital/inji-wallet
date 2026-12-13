@@ -1,5 +1,6 @@
 import {exists, moveFile, readFile, unlink, writeFile} from 'react-native-fs';
 import {
+  allPortraitsUsable,
   hasInsecurePortraitLink,
   prefetchPortraits,
   resolvePortraitImages,
@@ -206,5 +207,39 @@ describe('hasInsecurePortraitLink', () => {
       ]),
     ).toBe(false);
     expect(hasInsecurePortraitLink([])).toBe(false);
+  });
+});
+
+// It used to stop only when no photo was usable: with several cards the selfie could match another
+// card's photo, and a relative path or an SVG passed on liveness alone.
+describe('allPortraitsUsable', () => {
+  const IMG = `data:image/png;base64,${PNG_BASE64}`;
+
+  it('is true when every supplied photo resolved to image data', () => {
+    expect(
+      allPortraitsUsable([IMG, 'https://x/p.png'], [IMG, PNG_BASE64]),
+    ).toBe(true);
+  });
+
+  it('is false when one photo failed to download, even if another is fine', () => {
+    expect(allPortraitsUsable([IMG, 'https://x/expired.png'], [IMG])).toBe(
+      false,
+    );
+  });
+
+  it('is false for a value that is not image data', () => {
+    expect(allPortraitsUsable(['/photos/p.png'], ['/photos/p.png'])).toBe(
+      false,
+    );
+    expect(
+      allPortraitsUsable(
+        ['data:image/svg+xml;base64,PHN2Zz4='],
+        ['data:image/svg+xml;base64,PHN2Zz4='],
+      ),
+    ).toBe(false);
+  });
+
+  it('is true when no photo was supplied', () => {
+    expect(allPortraitsUsable([], [])).toBe(true);
   });
 });

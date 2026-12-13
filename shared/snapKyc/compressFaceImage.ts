@@ -302,3 +302,17 @@ export function extractReferenceFaceBase64(
   }
   return undefined;
 }
+
+/**
+ * Whether every photo the cards supplied ended up usable for the face match. `resolved` is what
+ * `resolvePortraitImages` returned for `supplied` (failed downloads left out, other values passed
+ * through); a value that isn't image data, or a photo that couldn't be fetched, makes it false.
+ */
+export function allPortraitsUsable(
+  supplied: unknown[],
+  resolved: string[],
+): boolean {
+  const distinct = new Set(supplied.filter(Boolean));
+  const usable = resolved.filter(image => toDecodableImageBase64(image));
+  return usable.length >= distinct.size;
+}

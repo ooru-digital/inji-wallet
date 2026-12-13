@@ -77,24 +77,27 @@ export async function compareProbeWithVcFace(
       continue;
     }
 
-    // A comparison that errors (no face found, model failed) counts as tried, not as no photo:
-    // it ends in `mismatch` unless another portrait matches, so liveness alone never lets it pass.
+    // Every portrait must match: with several cards selected, one matching photo approved all of
+    // them, so a card carrying someone else's photo was shared along with the holder's own.
+    // A comparison that errors (no face found, model failed) counts as tried and not matched, so
+    // liveness alone never lets it pass.
     comparedAny = true;
     try {
       const result = await matchFaceWithSdk(probe, vcFaceBase64);
       if (__DEV__) {
         console.log('[SnapKYC] SDK face match', result);
       }
-      if (result.isMatch) {
-        return 'match';
+      if (!result.isMatch) {
+        return 'mismatch';
       }
     } catch (error: any) {
       console.warn('[SnapKYC] Face match failed for credential portrait', {
         code: error?.code,
         message: error?.message,
       });
+      return 'mismatch';
     }
   }
 
-  return comparedAny ? 'mismatch' : 'unusable';
+  return comparedAny ? 'match' : 'unusable';
 }

@@ -31,6 +31,7 @@ import {
 } from '../../shared/snapKyc/SnapKycLiveness';
 import {compareProbeWithVcFace} from '../../shared/snapKyc/compareProbeWithVcFace';
 import {
+  allPortraitsUsable,
   extractReferenceFaceBase64,
   hasInsecurePortraitLink,
   resolvePortraitImages,
@@ -79,9 +80,12 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 
       // Photos given as a link are downloaded first, so they can be compared at all.
       const vcImages = await resolvePortraitImages(props.vcImages);
-      // The credential has a photo but it could not be fetched (offline, expired link): the face
-      // cannot be verified, and accepting liveness alone would let any face through.
-      if (props.vcImages.length > 0 && vcImages.length === 0) {
+      // A card has a photo that can't be used (it couldn't be fetched, or it isn't an image): the
+      // face can't be verified against it. This used to stop only when *no* photo was usable, so
+      // with several cards the selfie could match another card's photo and the card with the
+      // unusable one went out too; and a value like a relative path or an SVG passed on liveness
+      // alone.
+      if (!allPortraitsUsable(props.vcImages, vcImages)) {
         console.warn('[SnapKYC] Credential portrait could not be loaded');
         settle(() => props.onInvalid('portraitUnavailable'));
         return;
