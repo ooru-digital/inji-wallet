@@ -105,7 +105,8 @@ export function useScanLayout() {
   const DISMISS = () => scanService.send(ScanEvents.DISMISS());
   const CANCEL = () => scanService.send(ScanEvents.CANCEL());
   const FACE_VALID = () => scanService.send(ScanEvents.FACE_VALID());
-  const FACE_INVALID = () => scanService.send(ScanEvents.FACE_INVALID());
+  const FACE_INVALID = (reason?: string) =>
+    scanService.send(ScanEvents.FACE_INVALID(reason));
   const CLOSE_BANNER = () => scanService.send(ScanEvents.CLOSE_BANNER());
   const VP_SHARE_CLOSE_BANNER = () =>
     openID4VPService.send(OpenID4VPEvents.CLOSE_BANNER());

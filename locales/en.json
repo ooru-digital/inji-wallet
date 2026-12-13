@@ -69,6 +69,8 @@
     "portraitHasNoFaceMessage": "This card's photo can't be used for a selfie check. Ask the issuer for a card with a clear photo of your face.",
     "cameraUnavailableTitle": "We couldn’t open the camera",
     "cameraUnavailableMessage": "Close any other app that’s using the camera, then try again.",
+    "checkUnavailableTitle": "The face check couldn’t start",
+    "checkUnavailableMessage": "Something went wrong opening the face check. Please try again.",
     "tipLighting": "Face a light source, not a window behind you",
     "tipCoverings": "Remove glasses, a mask or a cap",
     "tipSteady": "Keep your face in the centre and hold steady",

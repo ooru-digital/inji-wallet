@@ -434,7 +434,7 @@ fileignoreconfig:
   - filename: screens/Scan/SendVPScreen.tsx
     checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
-    checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
+    checksum: 470c775055f2d1071c8d3b6c00c34017efe0acbd29e50303a0c4a0432e0c481f
   - filename: ios/RNOpenID4VPModule.swift
     checksum: c62c80577be28a06e1aa27bf6a56c3787cd05c59b92f914e6e50b34e04a2b06f
   - filename: assets/InjiHomeLogoSmall.svg

@@ -269,8 +269,8 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
  * errored or did not answer in time), `portraitUnavailable` (the credential's photo could not be
  * loaded, e.g. offline), `portraitInsecure` (the photo link is not https), `portraitHasNoFace`
- * (the credential's photo has no face in it) or `cameraUnavailable` (the camera could not be
- * opened).
+ * (the credential's photo has no face in it), `cameraUnavailable` (the camera could not be
+ * opened) or `checkUnavailable` (the face check's own screen could not start).
  */
 export type FaceFailureReason =
   | 'mismatch'
@@ -278,7 +278,8 @@ export type FaceFailureReason =
   | 'portraitUnavailable'
   | 'portraitInsecure'
   | 'portraitHasNoFace'
-  | 'cameraUnavailable';
+  | 'cameraUnavailable'
+  | 'checkUnavailable';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -337,6 +338,12 @@ export function livenessErrorOutcome(
       return 'permissionDenied';
     case 'E_CAMERA_UNAVAILABLE':
       return 'cameraUnavailable';
+    // The face check's own screen couldn't start (SDK failed to load or start, no screen to show
+    // it from, one already running). Not a face that couldn't be verified.
+    case 'E_LAUNCH_FAILED':
+    case 'E_NO_ACTIVITY':
+    case 'E_IN_PROGRESS':
+      return 'checkUnavailable';
     default:
       return 'notVerified';
   }
@@ -381,6 +388,12 @@ export function faceFailureTexts(reason: FaceFailureReason): {
       return {
         title: 'cameraUnavailableTitle',
         message: 'cameraUnavailableMessage',
+        tips: [],
+      };
+    case 'checkUnavailable':
+      return {
+        title: 'checkUnavailableTitle',
+        message: 'checkUnavailableMessage',
         tips: [],
       };
     default:

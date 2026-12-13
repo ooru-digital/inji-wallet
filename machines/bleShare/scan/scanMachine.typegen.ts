@@ -248,6 +248,7 @@ export interface Typegen0 {
     SHARING_TIMEOUT: 'ACCEPT_REQUEST' | 'CHECK_FLOW_TYPE' | 'FACE_VALID';
   };
   eventsCausingGuards: {
+    isFaceCheckUnavailable: 'FACE_INVALID';
     isFlowTypeDeepLink: 'START_PERMISSION_CHECK';
     isFlowTypeMiniViewShare: 'CHECK_FLOW_TYPE';
     isFlowTypeMiniViewShareWithSelfie: 'CHECK_FLOW_TYPE' | 'DISMISS';
