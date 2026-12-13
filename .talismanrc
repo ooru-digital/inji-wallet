@@ -29,6 +29,8 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: components/ui/QrScanFrame.tsx
+    checksum: 0fe477fd786f040a63eb6d0b4e7d74daed9d5ef49ec93de6269661eb427661ab
   - filename: components/FaceScanner/SnapKycFaceScanner.test.tsx
     checksum: f94bd91c96b3161ef9ef07d68953631cf3911adbea54a6a713bd35e3d87cd2b1
   - filename: components/revamp/walletText.ts
