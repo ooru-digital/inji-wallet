@@ -279,6 +279,17 @@ export const WalletHome: React.FC<{
   };
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  // A card the holder asked to remove: once it has gone from the list (the removal was confirmed),
+  // say so. Removing used to end with the card just disappearing (credflow-api#5469).
+  const pendingRemoval = useRef<{key: string; title: string} | null>(null);
+  useEffect(() => {
+    const pending = pendingRemoval.current;
+    if (pending && !all.some(entry => entry.key === pending.key)) {
+      pendingRemoval.current = null;
+      flash(wt('home.removed', {title: pending.title}));
+    }
+  }, [all]);
+
   const showPinned = !!pinnedEntry && !searching;
 
   /**
@@ -407,6 +418,9 @@ export const WalletHome: React.FC<{
         card?.service.send(VCItemEvents.SHOW_ACTIVITY());
       },
       remove: () => {
+        if (card) {
+          pendingRemoval.current = {key, title: card.data.title};
+        }
         card?.service.send(VCItemEvents.KEBAB_POPUP());
         card?.service.send(VCItemEvents.REMOVE(vcMetadata));
       },

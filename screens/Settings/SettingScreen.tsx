@@ -82,6 +82,22 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   // dialog waits until Change PIN's page has gone. Android can open it at once.
   const pinChangedPending = useRef(false);
   const [snackbar, setSnackbar] = useState({message: '', id: 0});
+  // The biometric switch was pressed: once its value really changes, say so (a failure keeps its
+  // alert). Turning it on or off used to give nothing but the switch (credflow-api#5469).
+  const biometricToggled = useRef(false);
+  useEffect(() => {
+    if (!biometricToggled.current) {
+      return;
+    }
+    biometricToggled.current = false;
+    setSnackbar(s => ({
+      message: controller.isBiometricUnlockEnabled
+        ? t('bioUnlockOn')
+        : t('bioUnlockOff'),
+      id: s.id + 1,
+    }));
+  }, [controller.isBiometricUnlockEnabled]);
+
   const closePinChanged = () => {
     setShowPinChanged(false);
     setSnackbar(s => ({message: t('pinChanged'), id: s.id + 1}));
@@ -144,9 +160,10 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
               accessibilityState={{
                 checked: controller.isBiometricUnlockEnabled,
               }}
-              onPress={() =>
-                handleBiometricToggle(!controller.isBiometricUnlockEnabled)
-              }
+              onPress={() => {
+                biometricToggled.current = true;
+                handleBiometricToggle(!controller.isBiometricUnlockEnabled);
+              }}
               trailing={
                 <SettingsSwitch value={controller.isBiometricUnlockEnabled} />
               }
@@ -339,6 +356,12 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
                   onPress={() => {
                     setAutoLockMinutes(minutes);
                     setPage(null);
+                    setSnackbar(s => ({
+                      message: t('autoLockChanged', {
+                        time: autoLockLabel(minutes),
+                      }),
+                      id: s.id + 1,
+                    }));
                   }}
                 />
               ))}
