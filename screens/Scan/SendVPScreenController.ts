@@ -55,7 +55,6 @@ import {selectShareableVcs} from '../../machines/VerifiableCredential/VCMetaMach
 import {RootRouteProps} from '../../routes';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
-import {formatTextWithGivenLimit} from '../../shared/Utils';
 import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
 import {
   DisclosuresByRequest,
