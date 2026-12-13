@@ -72,7 +72,8 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
       // A card whose photo is a plain http link can't be checked safely (credflow-api#5803). The
       // share stops, even if another selected card has a good photo the selfie could match.
       if (hasInsecurePortraitLink(props.vcImages)) {
-        settle(() => props.onInvalid('portraitUnavailable'));
+        console.warn('[SnapKYC] Credential portrait is a plain http link');
+        settle(() => props.onInvalid('portraitInsecure'));
         return;
       }
 
@@ -213,7 +214,8 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
-  | 'portraitUnavailable';
+  | 'portraitUnavailable'
+  | 'portraitInsecure';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -268,7 +270,7 @@ export const FaceVerificationFailedView: React.FC<{
   const insets = useSafeAreaInsets();
   // The tips are about the selfie; they don't help when the card's photo could not be loaded.
   const tips =
-    reason === 'portraitUnavailable'
+    reason === 'portraitUnavailable' || reason === 'portraitInsecure'
       ? []
       : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
   const message =
@@ -276,6 +278,8 @@ export const FaceVerificationFailedView: React.FC<{
       ? t('notMatchedMessage')
       : reason === 'portraitUnavailable'
       ? t('portraitUnavailableMessage')
+      : reason === 'portraitInsecure'
+      ? t('portraitInsecureMessage')
       : t('notVerifiedMessage');
 
   return (
@@ -294,18 +298,22 @@ export const FaceVerificationFailedView: React.FC<{
           onBack={onCancel}
           actions={
             <>
-              <Pressable
-                {...testIDProps('faceVerificationRetry')}
-                onPress={onRetry}
-                accessibilityRole="button"
-                style={({pressed}) => [
-                  styles.primary,
-                  {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
-                ]}>
-                <ScaledText style={[styles.primaryLabel, {color: c.onPrimary}]}>
-                  {t('tryAgain')}
-                </ScaledText>
-              </Pressable>
+              {/* An http photo link is an issuer set-up problem: trying again can't help. */}
+              {reason !== 'portraitInsecure' && (
+                <Pressable
+                  {...testIDProps('faceVerificationRetry')}
+                  onPress={onRetry}
+                  accessibilityRole="button"
+                  style={({pressed}) => [
+                    styles.primary,
+                    {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
+                  ]}>
+                  <ScaledText
+                    style={[styles.primaryLabel, {color: c.onPrimary}]}>
+                    {t('tryAgain')}
+                  </ScaledText>
+                </Pressable>
+              )}
               <TextAction
                 testID="faceVerificationCancel"
                 label={t('cancel')}
