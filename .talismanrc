@@ -20,7 +20,7 @@ fileignoreconfig:
   - filename: machines/store.setupFailed.test.ts
     checksum: c8ac0fdcb6dcda1457ee24f8f995ef20e33260719bf1668aefe2c215170b09e9
   - filename: shared/passcodeLockout.ts
-    checksum: b29575f618a1d3445661c76c0a152838e496c5f07322a8970fca999e4ecbe21f
+    checksum: 1ec7c2184b4ac616196c4ab836a6908786d37bad3a71d67731ff1b3aff95707a
   - filename: shared/passcodeLockout.test.ts
     checksum: 813c1de22c00be88dbf93a3ecbe22bf9e20c502a0c1282b0ee316babf5b5c4a6
   - filename: components/revamp/walletText.ts
@@ -52,9 +52,9 @@ fileignoreconfig:
   - filename: lib/jsonld-signatures/suites/ed255192018/ed25519.ts
     checksum: 493b6e31144116cb612c24d98b97d8adcad5609c0a52c865a6847ced0a0ddc3a
   - filename: components/PasscodeVerify.tsx
-    checksum: b84a53a0eebc3051d580b5bb80f45bdd4a2691d08e9cb369e91a142fc6907571
+    checksum: 0d48689db4a554d7930f63ea3cca4564a206316a8bf32c621cac41815d65bf06
   - filename: components/PasscodeVerify.tsx
-    checksum: 14654c0f038979fcd0d260170a45894a072f81e0767ca9a0e66935d33b5cc703
+    checksum: 0d48689db4a554d7930f63ea3cca4564a206316a8bf32c621cac41815d65bf06
   - filename: i18n.ts
     checksum: e80d40f33692c195d034774d024cafdf63d010ac6d4a35f94b2a5d81b78c234b
   - filename: components/Passcode.tsx

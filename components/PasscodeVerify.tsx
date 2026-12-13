@@ -72,8 +72,17 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
   );
 
   async function verify(value: string) {
-    if (limitAttempts && (isChecking.current || remainingWait() > 0)) {
+    if (limitAttempts && isChecking.current) {
       return;
+    }
+    if (limitAttempts) {
+      // A wait can start after this screen opened (a guess from a screen the holder has left);
+      // show its countdown instead of silently ignoring the input.
+      const pending = remainingWait();
+      if (pending > 0) {
+        setWaitLeft(pending);
+        return;
+      }
     }
     isChecking.current = true;
     try {
@@ -111,6 +120,8 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
         ),
       );
       console.error('error while verifying passCode ', error);
+      // Not a wrong passcode: nothing is counted, and the screen says the check didn't run.
+      props.onCheckFailed?.();
     } finally {
       isChecking.current = false;
     }
@@ -121,6 +132,8 @@ interface PasscodeVerifyProps {
   passcode: string;
   onSuccess: () => void;
   onError?: (error: string) => void;
+  /** The passcode couldn't be checked at all (hashing failed); not counted as a wrong one. */
+  onCheckFailed?: () => void;
   salt: string;
   testID: string;
   /** Changing it empties the boxes and puts the cursor back on the first. */

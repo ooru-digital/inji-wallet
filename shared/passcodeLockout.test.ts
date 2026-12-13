@@ -78,6 +78,17 @@ describe('passcode lockout', () => {
     expect(remainingWait(5_000 + 10_000)).toBe(FIRST_WAIT_MS - 10_000);
   });
 
+  // CodeRabbit on #108: if the phone has been up longer after the restart than before it, the
+  // time since boot alone doesn't show the restart; the boot id does.
+  it('starts the wait over after a restart even when the new time since boot is later', () => {
+    for (let i = 1; i <= 6; i++) {
+      recordFailedAttempt(BOOT, 'boot-1');
+    }
+    expect(remainingWait(BOOT + 10_000, 'boot-1')).toBe(FIRST_WAIT_MS - 10_000);
+    expect(remainingWait(BOOT + 20_000, 'boot-2')).toBe(FIRST_WAIT_MS);
+    expect(remainingWait(BOOT + 25_000, 'boot-2')).toBe(FIRST_WAIT_MS - 5_000);
+  });
+
   it('keeps the count and the wait across app restarts, as they are stored', () => {
     for (let i = 1; i <= 7; i++) {
       recordFailedAttempt(BOOT);

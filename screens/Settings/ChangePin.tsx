@@ -152,6 +152,7 @@ export const ChangePin: React.FC<{
                   setError(message);
                   setClearKey(k => k + 1);
                 }}
+                onCheckFailed={() => goTo('current', t('pinChangeFailed'))}
               />
             )}
             {shown && step !== 'current' && (

@@ -9,7 +9,9 @@ import {MMKV} from './storage';
  *
  * The wait is measured on the time since the phone started, which the holder can't change, not on
  * the wall clock: moving the clock forward would end a wait at once, and moving it back would
- * stretch one. A restart of the phone resets that time, so the wait then starts over in full.
+ * stretch one. A restart of the phone resets that time, so the wait then starts over in full. A
+ * restart is recognised by the phone's boot id where it has one, and otherwise by the time since
+ * boot going backwards.
  */
 export const FREE_ATTEMPTS = 5;
 export const FIRST_WAIT_MS = 30_000;
@@ -18,6 +20,7 @@ export const MAX_WAIT_MS = 60 * 60_000;
 const FAILURES_KEY = 'passcode.failedAttempts';
 const WAIT_KEY = 'passcode.waitMs';
 const WAIT_STARTED_KEY = 'passcode.waitStartedSinceBoot';
+const WAIT_BOOT_KEY = 'passcode.waitBootId';
 
 /**
  * Milliseconds since the phone started (Android `SystemClock.elapsedRealtime`, iOS
@@ -29,6 +32,12 @@ export function sinceBoot(): number {
   return typeof value === 'number' && Number.isFinite(value)
     ? value
     : Date.now();
+}
+
+/** Which start of the phone this is ('' where the phone doesn't say). */
+export function bootId(): string {
+  const value = NativeModules.VersionModule?.bootId?.();
+  return typeof value === 'string' ? value : '';
 }
 
 function readNumber(key: string): number {
@@ -46,16 +55,18 @@ export function failedAttempts(): number {
 }
 
 /** How long the current wait still lasts, in ms; 0 when there is none. */
-export function remainingWait(now = sinceBoot()): number {
+export function remainingWait(now = sinceBoot(), boot = bootId()): number {
   const wait = readNumber(WAIT_KEY);
   if (!wait) {
     return 0;
   }
   const startedAt = readNumber(WAIT_STARTED_KEY);
-  if (now < startedAt) {
+  const startedBoot = MMKV.getString(WAIT_BOOT_KEY) ?? '';
+  if (now < startedAt || (boot && startedBoot && boot !== startedBoot)) {
     // The phone was restarted since the wait began, so the time it has run can't be known: it
     // starts over in full.
     writeNumber(WAIT_STARTED_KEY, now);
+    MMKV.setString(WAIT_BOOT_KEY, boot);
     return wait;
   }
   const left = wait - (now - startedAt);
@@ -78,7 +89,10 @@ export function waitAfter(failures: number): number {
 }
 
 /** Records a wrong passcode; returns the new count and the wait it starts (0: none). */
-export function recordFailedAttempt(now = sinceBoot()): {
+export function recordFailedAttempt(
+  now = sinceBoot(),
+  boot = bootId(),
+): {
   failures: number;
   wait: number;
 } {
@@ -87,6 +101,7 @@ export function recordFailedAttempt(now = sinceBoot()): {
   const wait = waitAfter(failures);
   writeNumber(WAIT_KEY, wait);
   writeNumber(WAIT_STARTED_KEY, wait ? now : 0);
+  MMKV.setString(WAIT_BOOT_KEY, wait ? boot : '');
   return {failures, wait};
 }
 

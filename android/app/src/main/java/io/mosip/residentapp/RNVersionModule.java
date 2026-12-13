@@ -4,6 +4,7 @@ package io.mosip.residentapp;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import android.os.SystemClock;
+import android.provider.Settings;
 import io.mosip.residentapp.BuildConfig;
 
 
@@ -24,6 +25,20 @@ public class RNVersionModule extends ReactContextBaseJavaModule {
     @ReactMethod(isBlockingSynchronousMethod = true)
     public double elapsedSinceBoot() {
         return (double) SystemClock.elapsedRealtime();
+    }
+
+    /**
+     * Which start of the phone this is (the boot count), so a wait begun before a restart is
+     * recognised even when the new time since boot has already passed the old one.
+     */
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    public String bootId() {
+        try {
+            return String.valueOf(Settings.Global.getInt(
+                    getReactApplicationContext().getContentResolver(), Settings.Global.BOOT_COUNT));
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     @Override
