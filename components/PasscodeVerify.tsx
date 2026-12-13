@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {PinInput} from './PinInput';
@@ -12,8 +12,8 @@ import {TelemetryConstants} from '../shared/telemetry/TelemetryConstants';
 import {
   FREE_ATTEMPTS,
   formatWait,
-  lockedUntil,
   recordFailedAttempt,
+  remainingWait,
   resetFailedAttempts,
 } from '../shared/passcodeLockout';
 import {FieldError} from './revamp/Page';
@@ -25,10 +25,14 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
   const [isVerified, setIsVerified] = useState(false);
   // Setting up a passcode compares two entries; only checks that guard the wallet are limited.
   const limitAttempts = props.limitAttempts !== false;
-  const [waitUntil, setWaitUntil] = useState(() =>
-    limitAttempts ? lockedUntil() : 0,
+  // How long the current wait still lasts. Read from the stored wait on each tick, so it can't be
+  // shortened or stretched by changing the phone's clock (see shared/passcodeLockout).
+  const [waitLeft, setWaitLeft] = useState(() =>
+    limitAttempts ? remainingWait() : 0,
   );
-  const [now, setNow] = useState(Date.now());
+  // A guess still being checked (argon2 takes a moment). Another one typed meanwhile is ignored,
+  // so a queued guess can't slip past a wait that the first one starts.
+  const isChecking = useRef(false);
 
   useEffect(() => {
     if (isVerified) {
@@ -39,25 +43,19 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
 
   // Counts the wait down, and gives the boxes back when it is over.
   useEffect(() => {
-    if (!waitUntil) {
+    if (!waitLeft) {
       return;
     }
-    const timer = setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      if (current >= waitUntil) {
-        setWaitUntil(0);
-      }
-    }, 1000);
+    const timer = setInterval(() => setWaitLeft(remainingWait()), 1000);
     return () => clearInterval(timer);
-  }, [waitUntil]);
+  }, [waitLeft > 0]);
 
-  if (waitUntil > now) {
+  if (waitLeft > 0) {
     return (
       <View testID={`${props.testID}Locked`}>
         <FieldError
           testID="passcodeLockedOut"
-          message={t('tooManyAttempts', {time: formatWait(waitUntil - now)})}
+          message={t('tooManyAttempts', {time: formatWait(waitLeft)})}
         />
       </View>
     );
@@ -74,6 +72,10 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
   );
 
   async function verify(value: string) {
+    if (limitAttempts && (isChecking.current || remainingWait() > 0)) {
+      return;
+    }
+    isChecking.current = true;
     try {
       const hashedPasscode = await hashData(value, props.salt, argon2iConfig);
       if (props.passcode === hashedPasscode) {
@@ -82,16 +84,18 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
         }
         setIsVerified(true);
       } else if (limitAttempts) {
-        const {failures, lockedUntil: until} = recordFailedAttempt();
+        const {failures, wait} = recordFailedAttempt();
+        // Wrong guesses still free before the next one makes the holder wait.
         const left = FREE_ATTEMPTS - failures;
-        if (until) {
-          setNow(Date.now());
-          setWaitUntil(until);
+        if (wait) {
+          setWaitLeft(wait);
         }
         props.onError?.(
-          until
+          wait
             ? ''
-            : left > 0 && left <= 2
+            : left === 0
+            ? t('nextWrongWaits')
+            : left <= 2
             ? t('attemptsLeft', {count: left})
             : t('passcodeMismatchError'),
         );
@@ -107,6 +111,8 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
         ),
       );
       console.error('error while verifying passCode ', error);
+    } finally {
+      isChecking.current = false;
     }
   }
 };

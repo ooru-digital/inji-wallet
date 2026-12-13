@@ -8,4 +8,7 @@ RCT_EXTERN_METHOD(setTuvaliVersion:(NSString *)version
                   rejecter:(RCTPromiseRejectBlock)rejecter)
 
 
+// Milliseconds since the phone started; see VersionModule.elapsedSinceBoot.
+RCT_EXTERN__BLOCKING_SYNCHRONOUS_METHOD(elapsedSinceBoot)
+
 @end

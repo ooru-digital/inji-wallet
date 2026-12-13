@@ -58,8 +58,9 @@
   },
   "PasscodeVerify": {
     "passcodeMismatchError": "Hindi tumugma ang passcode.",
-    "attemptsLeft": "Hindi tugma ang passcode. {{count}} subok na lang bago ka kailangang maghintay.",
-    "tooManyAttempts": "Masyadong maraming maling passcode. Subukang muli sa loob ng {{time}}."
+    "attemptsLeft": "Hindi tugma ang passcode. Natitirang subok bago ka kailangang maghintay: {{count}}.",
+    "nextWrongWaits": "Hindi tugma ang passcode. Isa pang maling passcode at kailangan mong maghintay.",
+    "tooManyAttempts": "Masyadong maraming maling passcode. Subukang muli pagkalipas ng {{time}}."
   },
   "FaceScanner": {
     "faceVerificationTitle": "Pag-verify ng mukha",

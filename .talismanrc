@@ -20,9 +20,9 @@ fileignoreconfig:
   - filename: machines/store.setupFailed.test.ts
     checksum: c8ac0fdcb6dcda1457ee24f8f995ef20e33260719bf1668aefe2c215170b09e9
   - filename: shared/passcodeLockout.ts
-    checksum: 54f6ce0d13353ca3bfbefbd61f0594dbf61274905739d60b7bf28e4b82ab756b
+    checksum: b29575f618a1d3445661c76c0a152838e496c5f07322a8970fca999e4ecbe21f
   - filename: shared/passcodeLockout.test.ts
-    checksum: e4b83095e30dc206c49ae7283991a718580ede4fe040f51f89a1f09a70d51611
+    checksum: 813c1de22c00be88dbf93a3ecbe22bf9e20c502a0c1282b0ee316babf5b5c4a6
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -198,6 +198,7 @@ fileignoreconfig:
     checksum: c1472d7a48e9bda46fb2d7a41ea1d17238796e1f8d601fe94c7e07a5b05caa95
     checksum: 0736b9696298a37163ca83382784a168fc2c82200fdf5ff1e6f59c6fee767cfa
     checksum: 71799a8c205c1bcf0b88369cfa9da9b31cb4f2747181505fc7fe441d7d0a89ae
+    checksum: 27c0c5cdb58b71ebc512e4579103d8e17d0a8019193310770e6c013295a6b0d2
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -209,7 +210,7 @@ fileignoreconfig:
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: dcf595084f7929a726eec42fb7fe841aba0acfd54ba6e0c9032157434c24798e
+    checksum: 03d009ba8911eb260937518a47d792e9cb07d88f5589e4f1492f1394197b4aef
   - filename: components/HelpScreen.tsx
     checksum: bbc69143bd37d065bba3800396301db5a0318e8b7ba51ecd49142dda68783a01
   - filename: injitest/README.md
