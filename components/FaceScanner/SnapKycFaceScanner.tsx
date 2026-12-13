@@ -68,6 +68,10 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
   }, []);
 
   const runLiveness = useCallback(async () => {
+    // Cancelled while the permission check was still pending: don't open the camera after it.
+    if (settledRef.current) {
+      return;
+    }
     setIsLaunching(true);
 
     try {
@@ -95,6 +99,11 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
       const referenceFaceBase64 = SNAPKYC_DEBUG_SKIP_FACE_IMAGE_ENABLED
         ? undefined
         : extractReferenceFaceBase64(vcImages);
+
+      // Cancelled while the photos were loading.
+      if (settledRef.current) {
+        return;
+      }
 
       const result = await startSnapKycLiveness(
         SNAPKYC_RELAYING_PARTY_NAME_VALUE,
