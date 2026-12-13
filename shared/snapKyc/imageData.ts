@@ -149,3 +149,13 @@ export function imageTextToDataUri(text: string): string {
     ? `data:image/${format};base64,${bytes.toString('base64')}`
     : text;
 }
+
+/**
+ * Whether any portrait is JPEG 2000, which the face match can't decode. The card does carry a
+ * photo, so the face check must stop rather than accept liveness alone.
+ */
+export function hasJpeg2000Portrait(images: unknown[]): boolean {
+  return images.some(
+    image => typeof image === 'string' && /^data:image\/jp2[;,]/i.test(image),
+  );
+}
