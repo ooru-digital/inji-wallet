@@ -93,6 +93,8 @@ export function selectVerifiableCredentialData(state: State) {
           // though QR login's VC type doesn't declare it.
           (state.context.selectedVc as {format?: string} | undefined)?.format ||
             vcMetadata.format,
+          // Own photo fields only: a nested person's photo isn't the holder's.
+          false,
         ) ??
         photoOrUndefined(
           state.context.selectedVc?.credential?.biometrics?.face,
