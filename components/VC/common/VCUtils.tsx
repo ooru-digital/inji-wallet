@@ -393,12 +393,22 @@ export function photoOrUndefined(value: unknown): string | undefined {
   return isImageValue(value) ? value : undefined;
 }
 
+/**
+ * The holder's photo in a credential subject. The object's own fields come before nested ones, so a
+ * nested person's photo isn't taken for the holder's, and the photo keys are tried in IMAGE_KEYS
+ * order, so `image` (often a logo or badge) comes last. A value that isn't an actual image (empty, a
+ * placeholder; see isImageValue) doesn't count: the search goes on, so
+ * `{face: '', photo: '<image>'}` finds the photo.
+ */
 export function getFaceField(obj: any): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 
-  for (const [key, value] of Object.entries(obj)) {
-    const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey)) {
+  const entries = Object.entries(obj);
+  for (const imageKey of IMAGE_KEYS) {
+    for (const [key, value] of entries) {
+      if (key.toLowerCase() !== imageKey) {
+        continue;
+      }
       if (isImageValue(value)) {
         return value;
       }
@@ -409,8 +419,10 @@ export function getFaceField(obj: any): string | null {
         return fromBytes;
       }
     }
+  }
 
-    if (typeof value === 'object') {
+  for (const [, value] of entries) {
+    if (typeof value === 'object' && value !== null) {
       const found = getFaceField(value);
       if (found) return found;
     }

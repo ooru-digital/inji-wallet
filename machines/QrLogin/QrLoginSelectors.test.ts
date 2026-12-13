@@ -355,6 +355,76 @@ describe('QrLoginSelectors', () => {
       expect(result[0].face).toBe(PHOTO);
     });
 
+    // Akshay's review on #115: the generic lookup must not pick a logo or someone else's photo.
+    const LOGO = 'data:image/png;base64,iVBORw0KGgo=';
+    const OTHER = 'data:image/jpeg;base64,/9j/OTHER';
+
+    it("prefers the card's own face over a logo listed before it", () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {image: LOGO, face: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('prefers a photo key over image, and own fields over a nested person', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {
+              credentialSubject: {
+                guardian: {photo: OTHER},
+                image: LOGO,
+                photo: PHOTO,
+              },
+            },
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('skips an empty photo field and finds the real one', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {portrait: '', photo: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it("uses the card's own format when the metadata has none", () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1'},
+          format: 'ldp_vc',
+          verifiableCredential: {
+            credential: {credentialSubject: {photo: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it("doesn't throw for a card without a credentialSubject", () => {
+      expect(() =>
+        selectVerifiableCredentialData(
+          withSelectedVc({
+            vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+            verifiableCredential: {},
+          }),
+        ),
+      ).not.toThrow();
+    });
+
     it('uses biometrics.face when the face field is empty', () => {
       const result = selectVerifiableCredentialData(
         withSelectedVc({
