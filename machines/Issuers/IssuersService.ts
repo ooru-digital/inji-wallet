@@ -534,6 +534,10 @@ export const IssuersService = () => {
     },
     cacheIssuerWellknown: async (context: any) => {
       const credentialIssuer = context.credentialOfferCredentialIssuer;
+      // Said plainly, rather than as the native module's type error.
+      if (typeof credentialIssuer !== 'string' || !credentialIssuer) {
+        throw new Error('The issuer of this credential offer is not known');
+      }
       let request = requestIssuerMetadata(credentialIssuer);
       try {
         // The shared request may have started long before (at consent, before the holder
