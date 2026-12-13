@@ -312,7 +312,8 @@ export function allPortraitsUsable(
   supplied: unknown[],
   resolved: string[],
 ): boolean {
-  const distinct = new Set(supplied.filter(Boolean));
+  // An empty photo field still counts: the card claims a photo that can't be used.
+  const distinct = new Set(supplied.filter(value => value != null));
   const usable = resolved.filter(image => toDecodableImageBase64(image));
   return usable.length >= distinct.size;
 }

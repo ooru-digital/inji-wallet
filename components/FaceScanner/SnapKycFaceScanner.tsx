@@ -169,6 +169,12 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     hasStartedRef.current = true;
 
     (async () => {
+      // Camera access can't fix an http photo link: say so before asking for it.
+      if (hasInsecurePortraitLink(props.vcImages)) {
+        console.warn('[SnapKYC] Credential portrait is a plain http link');
+        settle(() => props.onInvalid('portraitInsecure'));
+        return;
+      }
       const permission = await Camera.getCameraPermissionsAsync();
       if (!permission.granted) {
         const requested = await Camera.requestCameraPermissionsAsync();

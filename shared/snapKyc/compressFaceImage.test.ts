@@ -239,6 +239,11 @@ describe('allPortraitsUsable', () => {
     ).toBe(false);
   });
 
+  // CodeRabbit on #113: `face: ''` was dropped from the count, so liveness alone passed.
+  it('is false when a supplied photo is empty', () => {
+    expect(allPortraitsUsable([''], [])).toBe(false);
+  });
+
   it('is true when no photo was supplied', () => {
     expect(allPortraitsUsable([], [])).toBe(true);
   });
