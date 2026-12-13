@@ -360,6 +360,7 @@ export const openID4VPMachine = model.createMachine(
             },
           ],
           FACE_INVALID: [
+            {cond: 'isFaceCheckUnavailable', target: 'invalidIdentity'},
             {
               cond: 'isFaceVerificationRetryAttempt',
               actions: send({

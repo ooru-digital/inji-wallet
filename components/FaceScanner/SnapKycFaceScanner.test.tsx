@@ -32,9 +32,15 @@ describe('livenessErrorOutcome', () => {
     expect(livenessErrorOutcome('E_CANCELLED')).toBe('cancelled');
   });
 
-  it('still reports other failures as not verified', () => {
-    expect(livenessErrorOutcome('E_LAUNCH_FAILED')).toBe('notVerified');
+  it("reports a face check that couldn't start as such, not as a face", () => {
+    expect(livenessErrorOutcome('E_LAUNCH_FAILED')).toBe('checkUnavailable');
+    expect(livenessErrorOutcome('E_NO_ACTIVITY')).toBe('checkUnavailable');
+    expect(livenessErrorOutcome('E_IN_PROGRESS')).toBe('checkUnavailable');
+  });
+
+  it('still reports unknown failures as not verified', () => {
     expect(livenessErrorOutcome(undefined)).toBe('notVerified');
+    expect(livenessErrorOutcome('SOMETHING_ELSE')).toBe('notVerified');
   });
 });
 
@@ -54,6 +60,14 @@ describe('faceFailureTexts', () => {
       tips: ['tipLighting', 'tipCoverings', 'tipSteady'],
     });
     expect(faceFailureTexts('mismatch').message).toBe('notMatchedMessage');
+  });
+
+  it("says the face check couldn't start, without selfie tips", () => {
+    expect(faceFailureTexts('checkUnavailable')).toEqual({
+      title: 'checkUnavailableTitle',
+      message: 'checkUnavailableMessage',
+      tips: [],
+    });
   });
 
   it('leaves the tips out when the photo could not be loaded', () => {
