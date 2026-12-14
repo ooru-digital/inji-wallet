@@ -20,6 +20,10 @@ import {
 } from '../../components/VC/common/VCUtils';
 import {isIOS} from '../constants';
 import {getDisclosuresForPath} from '../claimsPathMatching';
+import {filterMdocCredentialForSharing} from './mdocDisclosures';
+import {assertSupportedClientIdPrefix} from './clientIdPrefix';
+import {expandUnsignedRequestUri} from './expandUnsignedRequestUri';
+import {normalizeAuthorizationRequest} from './normalizeAuthorizationRequest';
 import {
   CredentialSetOption,
   DisclosuresByRequest,
@@ -166,14 +170,25 @@ class OpenID4VP {
     // setAuthenticationError as an indistinguishable "undefined". getInstance() in particular
     // builds the wallet config and sets the SDK up, none of which is otherwise visible from the
     // failure.
-    let step = 'getInstance (walletConfig / initSdk)';
+    let step = 'expandUnsignedRequestUri';
     try {
+      // redirect_uri + unsigned request_uri: fetch and restated by value so the native
+      // SDK's "no signed request_uri for redirect_uri" rule does not block the suite.
+      const expanded = await expandUnsignedRequestUri(
+        urlEncodedAuthorizationRequest,
+      );
+      const authorizationRequest = normalizeAuthorizationRequest(expanded);
+
+      step = 'assertSupportedClientIdPrefix';
+      assertSupportedClientIdPrefix(authorizationRequest);
+
+      step = 'getInstance (walletConfig / initSdk)';
       const openID4VP = await OpenID4VP.getInstance(true);
 
       step = 'InjiOpenID4VP.authenticateVerifier (native)';
       const authenticationResponse =
         await openID4VP.InjiOpenID4VP.authenticateVerifier(
-          urlEncodedAuthorizationRequest,
+          authorizationRequest,
         );
 
       step = 'JSON.parse of native response';
@@ -372,6 +387,12 @@ class OpenID4VP {
     selectedDisclosures: any,
     isDcqlRequestFlow = true,
   ) {
+    if (credentialFormat === VCFormat.mso_mdoc && isDcqlRequestFlow) {
+      return filterMdocCredentialForSharing(
+        vcData.verifiableCredential.credential,
+        selectedDisclosures,
+      );
+    }
     if (
       credentialFormat === VCFormat.mso_mdoc ||
       credentialFormat === VCFormat.ldp_vc

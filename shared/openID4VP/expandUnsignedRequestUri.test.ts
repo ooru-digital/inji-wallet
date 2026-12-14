@@ -1,0 +1,78 @@
+import {Buffer} from 'buffer';
+
+import {expandUnsignedRequestUri} from './expandUnsignedRequestUri';
+
+function b64url(value: object | string): string {
+  const json = typeof value === 'string' ? value : JSON.stringify(value);
+  return Buffer.from(json)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function unsignedJwt(payload: object): string {
+  return `${b64url({alg: 'none', typ: 'oauth-authz-req+jwt'})}.${b64url(
+    payload,
+  )}.`;
+}
+
+describe('expandUnsignedRequestUri', () => {
+  const responseUri = 'https://verifier.example.com/response';
+  const outer = `openid4vp://authorize?client_id=redirect_uri%3A${encodeURIComponent(
+    responseUri,
+  )}&request_uri=https%3A%2F%2Fverifier.example.com%2Frequest`;
+
+  it('fetches an unsigned request_uri and restates it as query parameters', async () => {
+    const jwt = unsignedJwt({
+      client_id: `redirect_uri:${responseUri}`,
+      response_uri: `${responseUri}/bad`,
+      response_mode: 'direct_post',
+      response_type: 'vp_token',
+      nonce: 'n1',
+    });
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      text: async () => jwt,
+    })) as unknown as typeof fetch;
+
+    const expanded = await expandUnsignedRequestUri(outer, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://verifier.example.com/request',
+      expect.objectContaining({method: 'GET'}),
+    );
+    expect(expanded).toContain('openid4vp://authorize?');
+    expect(expanded).toContain(
+      `response_uri=${encodeURIComponent(`${responseUri}/bad`)}`,
+    );
+    expect(expanded).toContain('response_mode=direct_post');
+    expect(expanded).not.toContain('request_uri=');
+  });
+
+  it('leaves a signed request_uri alone', async () => {
+    const jwt = `${b64url({alg: 'ES256', typ: 'oauth-authz-req+jwt'})}.${b64url(
+      {client_id: `redirect_uri:${responseUri}`},
+    )}.sig`;
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      text: async () => jwt,
+    })) as unknown as typeof fetch;
+
+    await expect(expandUnsignedRequestUri(outer, fetchImpl)).resolves.toBe(
+      outer,
+    );
+  });
+
+  it('leaves a by-value request alone', async () => {
+    const byValue =
+      'openid4vp://authorize?client_id=redirect_uri%3Ahttps%3A%2F%2Fv.example%2Fr&response_uri=https%3A%2F%2Fv.example%2Fr';
+    await expect(expandUnsignedRequestUri(byValue)).resolves.toBe(byValue);
+  });
+
+  it('leaves a non-redirect_uri client_id alone', async () => {
+    const did =
+      'openid4vp://authorize?client_id=did%3Aexample%3A123&request_uri=https%3A%2F%2Fv.example%2Freq';
+    await expect(expandUnsignedRequestUri(did)).resolves.toBe(did);
+  });
+});

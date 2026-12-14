@@ -24,6 +24,14 @@ jest.mock('./OpenID4VPHelper', () => ({
   jsonLdCanonicalize: mockJsonLdCanonicalize,
 }));
 
+const mockFilterMdocCredentialForSharing = jest.fn(
+  (_credential: string, claims: string[]) => `filtered:${claims.join(',')}`,
+);
+jest.mock('./mdocDisclosures', () => ({
+  filterMdocCredentialForSharing: (credential: string, claims: string[]) =>
+    mockFilterMdocCredentialForSharing(credential, claims),
+}));
+
 const mockJsonLdExpand = jest.fn();
 jest.mock('../Utils', () => ({
   ...jest.requireActual('../Utils'),
@@ -438,5 +446,46 @@ describe('OpenID4VP disclosures for selected credentials', () => {
     expect(shareSdJwt).toHaveBeenCalledTimes(2);
     expect(shared.q1[0].credential).toEqual(['name']);
     expect(shared.q2[0].credential).toEqual(['address']);
+  });
+
+  it('shares an mdoc card with only the claims the DCQL query asked for', async () => {
+    mockIsDcqlFlow.mockReturnValue(true);
+    const OpenID4VP = loadOpenID4VP();
+    const card = {
+      vcMetadata: {id: 'A', format: 'mso_mdoc'},
+      verifiableCredential: {credential: 'mdoc'},
+    };
+
+    const shared = await OpenID4VP.prepareCredentialsForVPSharing(
+      {dcql_query: {}},
+      {q1: [card]},
+      {q1: {A: ['ns.family_name', 'ns.given_name']}},
+    );
+
+    expect(mockFilterMdocCredentialForSharing).toHaveBeenCalledWith('mdoc', [
+      'ns.family_name',
+      'ns.given_name',
+    ]);
+    expect(shared.q1[0].credential).toBe(
+      'filtered:ns.family_name,ns.given_name',
+    );
+  });
+
+  it('shares an mdoc card unchanged for a presentation definition request', async () => {
+    const OpenID4VP = loadOpenID4VP();
+    mockFilterMdocCredentialForSharing.mockClear();
+    const card = {
+      vcMetadata: {id: 'A', format: 'mso_mdoc'},
+      verifiableCredential: {credential: 'mdoc'},
+    };
+
+    const shared = await OpenID4VP.prepareCredentialsForVPSharing(
+      {presentation_definition: {}},
+      {d1: [card]},
+      {d1: {A: ['name']}},
+    );
+
+    expect(mockFilterMdocCredentialForSharing).not.toHaveBeenCalled();
+    expect(shared.d1[0].credential).toBe('mdoc');
   });
 });
