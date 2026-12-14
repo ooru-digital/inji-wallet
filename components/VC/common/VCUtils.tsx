@@ -23,6 +23,7 @@ import {VCFormat} from '../../../shared/VCFormat';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import {withCredentialDisplay} from '../../../shared/openId4VCI/credentialDisplay';
 
 export const CARD_VIEW_DEFAULT_FIELDS = ['fullName'];
 export const DETAIL_VIEW_DEFAULT_FIELDS = [
@@ -761,10 +762,10 @@ export const getCredentialType = (
   if (!supportedCredentialsWellknown) {
     return i18n.t('VcDetails:identityCard');
   }
-  if (supportedCredentialsWellknown['display']) {
-    const wellknownDisplayProperty = getDisplayObjectForCurrentLanguage(
-      supportedCredentialsWellknown.display,
-    );
+  const display = withCredentialDisplay(supportedCredentialsWellknown).display;
+  if (display) {
+    const wellknownDisplayProperty =
+      getDisplayObjectForCurrentLanguage(display);
     return wellknownDisplayProperty.name;
   }
   if (supportedCredentialsWellknown.format === VCFormat.ldp_vc) {

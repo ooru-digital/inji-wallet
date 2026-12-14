@@ -42,6 +42,7 @@ import VciClient from '../../shared/vciClient/VciClient';
 import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
+import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
 
 const {RNSecureKeystoreModule} = NativeModules;
 
@@ -403,9 +404,11 @@ export const IssuersActions = (model: any) => {
         ) {
           credentialTypes.push({
             id: credentialConfigurationId,
-            ...issuerMetadata.credential_configurations_supported[
-              credentialConfigurationId
-            ],
+            ...withCredentialDisplay(
+              issuerMetadata.credential_configurations_supported[
+                credentialConfigurationId
+              ],
+            ),
           });
           return credentialTypes[0];
         }

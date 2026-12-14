@@ -45,6 +45,7 @@ import {
   attachIssuerQrCode,
   resolveCredissuerCredentialId,
 } from '../../shared/credissuer/credentialsApi';
+import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
 
 /**
  * The issuer's metadata for the download in progress, requested as soon as the download says who
@@ -151,7 +152,9 @@ export const IssuersService = () => {
         if (selectedIssuer.credential_configurations_supported[key]) {
           credentialTypes.push({
             id: key,
-            ...selectedIssuer.credential_configurations_supported[key],
+            ...withCredentialDisplay(
+              selectedIssuer.credential_configurations_supported[key],
+            ),
           });
         }
       }
