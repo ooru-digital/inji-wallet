@@ -11,18 +11,22 @@ import {NativeModules} from 'react-native';
  */
 const DeepLinkIntent = NativeModules.DeepLinkIntent;
 
+// Set when start-up takes a valid pass; the language list reads it once to open itself.
+let reopenLanguageList = false;
+
+let passAtStart: Promise<boolean> | undefined;
+
 export function grantLanguageRestartPass() {
+  // The reload re-runs the app in this same JavaScript runtime, so module state survives it: forget
+  // the answer read at the first start, or the reloaded app reuses that (no pass) and shows the lock.
+  passAtStart = undefined;
+  reopenLanguageList = false;
   try {
     DeepLinkIntent?.setLanguageRestartPass?.();
   } catch (e) {
     console.warn('Could not set the language restart pass', e);
   }
 }
-
-// Set when start-up takes a valid pass; the language list reads it once to open itself.
-let reopenLanguageList = false;
-
-let passAtStart: Promise<boolean> | undefined;
 
 /**
  * Takes the pass if there is one: true only right after a language switch reloaded the app.

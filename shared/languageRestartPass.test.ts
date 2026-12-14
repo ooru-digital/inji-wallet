@@ -24,6 +24,19 @@ describe('languageRestartPass', () => {
     expect(native.takeLanguageRestartPass).toHaveBeenCalledTimes(1);
   });
 
+  // The reload keeps the same JavaScript runtime, so the answer from the first start was reused
+  // and the switch to Arabic landed on the lock screen.
+  it('reads the native pass again after a new one is granted', async () => {
+    const {native, pass} = load(false);
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(false);
+    native.takeLanguageRestartPass.mockImplementation(() =>
+      Promise.resolve(true),
+    );
+    pass.grantLanguageRestartPass();
+    await expect(pass.takeLanguageRestartPass()).resolves.toBe(true);
+    expect(native.takeLanguageRestartPass).toHaveBeenCalledTimes(2);
+  });
+
   it('opens the language list once after a valid pass', async () => {
     const {pass} = load(true);
     await pass.takeLanguageRestartPass();

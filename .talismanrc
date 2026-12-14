@@ -6,9 +6,9 @@ fileignoreconfig:
   - filename: shared/passcodeStrength.ts
     checksum: 5858dbdffc56d024badc44d1a7b54c135212d93dda4cb22fe0a300819f078e03
   - filename: shared/languageRestartPass.ts
-    checksum: c9ddf64361ebf41f2891e9a299687173ca3a4c6852ac9e67ecaa73f77b379a35
+    checksum: 155d93871f9ed58d324b849637010726e776fa57559b497101f63ef52f1be181
   - filename: shared/languageRestartPass.test.ts
-    checksum: 24ccb57d1a9e8a79bcbc9eb7ce0760bb675a187a233324d44c03a22cbc82ca29
+    checksum: 4de5a005adce68ac77732a742cbbb42a3884afbfab8f687f06ea216554203f7c
   - filename: screens/SplashScreen.tsx
     checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
   - filename: ios/RNDeepLinkIntentModule.swift
