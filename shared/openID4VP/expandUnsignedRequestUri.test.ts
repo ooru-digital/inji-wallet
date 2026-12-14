@@ -120,22 +120,23 @@ describe('expandUnsignedRequestUri', () => {
     });
   });
 
-  it('rejects an unsigned Request Object without typ oauth-authz-req+jwt', async () => {
-    const jwt = `${b64url({alg: 'none', typ: 'JWT'})}.${b64url({
+  it('expands an unsigned Request Object that omits typ (OIDF suite)', async () => {
+    const jwt = `${b64url({alg: 'none'})}.${b64url({
       client_id: `redirect_uri:${responseUri}`,
       response_type: 'vp_token',
+      response_uri: responseUri,
     })}.`;
     const fetchImpl = jest.fn(async () => ({
       ok: true,
       text: async () => jwt,
     })) as unknown as typeof fetch;
 
-    await expect(expandUnsignedRequestUri(outer, fetchImpl)).rejects.toMatchObject({
-      code: 'invalid_request_object',
-    });
+    const expanded = await expandUnsignedRequestUri(outer, fetchImpl);
+    expect(expanded).toContain('response_type=vp_token');
+    expect(expanded).not.toContain('request_uri=');
   });
 
-  it('does not carry outer parameters omitted from the Request Object', async () => {
+  it('keeps outer parameters the Request Object does not restate', async () => {
     const jwt = unsignedJwt({
       client_id: `redirect_uri:${responseUri}`,
       response_uri: responseUri,
@@ -149,7 +150,9 @@ describe('expandUnsignedRequestUri', () => {
 
     const expanded = await expandUnsignedRequestUri(withOuterNonce, fetchImpl);
 
-    expect(expanded).not.toContain('nonce=');
-    expect(expanded).toContain(`client_id=${encodeURIComponent(`redirect_uri:${responseUri}`)}`);
+    expect(expanded).toContain('nonce=outer-nonce');
+    expect(expanded).toContain(
+      `client_id=${encodeURIComponent(`redirect_uri:${responseUri}`)}`,
+    );
   });
 });

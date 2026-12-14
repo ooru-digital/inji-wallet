@@ -200,10 +200,16 @@ export async function expandUnsignedRequestUri(
     return authorizationRequest;
   }
 
-  // OpenID4VP 1.0 §5: wallets must reject Request Objects without this typ.
-  if (header.typ !== 'oauth-authz-req+jwt') {
+  // OpenID4VP prefers typ "oauth-authz-req+jwt". The OIDF suite's unsigned
+  // redirect_uri request_uri objects often omit typ (or use "JWT"); rejecting
+  // those breaks VP sharing. Only refuse a clearly wrong typ when one is set.
+  if (
+    typeof header.typ === 'string' &&
+    header.typ !== 'oauth-authz-req+jwt' &&
+    header.typ !== 'JWT'
+  ) {
     throw Object.assign(
-      new Error('request_uri JWT typ must be oauth-authz-req+jwt'),
+      new Error(`Unsupported request_uri JWT typ: ${header.typ}`),
       {code: 'invalid_request_object', errorCode: 'invalid_request_object'},
     );
   }
@@ -218,12 +224,26 @@ export async function expandUnsignedRequestUri(
 
   assertMatchingClientIdentity(clientId, outerClientIdScheme, payload);
 
-  // OpenID4VP 1.0 §5.10.1: after fetching by reference, use only Request Object claims.
+  // Request Object claims first. Keep outer parameters the object does not
+  // restate (except request_uri / request_uri_method) so the by-value URL the
+  // native SDK receives still has client_id and any other outer fields.
+  const outer = new Map(pairs);
+  outer.delete(REQUEST_URI);
+  outer.delete(REQUEST_URI_METHOD);
+
   const rendered: string[] = [];
+  const seen = new Set<string>();
+
   for (const [key, value] of Object.entries(payload)) {
     if (value === undefined || value === null) continue;
     if (key === REQUEST_URI || key === REQUEST) continue;
     rendered.push(`${encodeURIComponent(key)}=${encodeQueryValue(value)}`);
+    seen.add(key);
+  }
+
+  for (const [key, value] of outer.entries()) {
+    if (seen.has(key)) continue;
+    rendered.push(`${key}=${value}`);
   }
 
   return prefix + rendered.join('&');
