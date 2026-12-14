@@ -70,9 +70,15 @@ import {VC} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {VPShareOverlayProps} from './VPShareOverlay';
 import {ActivityLogEvents} from '../../machines/activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
-import {isIOS} from '../../shared/constants';
+import {isIOS, SKIP_SHARE_FACE_CHECK_ENABLED} from '../../shared/constants';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {getRequestedCredentialGroups} from '../../shared/openID4VP/requestedCredentialGroups';
+
+if (SKIP_SHARE_FACE_CHECK_ENABLED) {
+  console.warn(
+    'OpenID4VP shares skip the face check: SKIP_SHARE_FACE_CHECK is set (debug build only)',
+  );
+}
 
 type MyVcsTabNavigation = NavigationProp<RootRouteProps>;
 
@@ -177,6 +183,9 @@ export function useSendVPScreen(props) {
     );
 
   const checkIfAnyVCHasImage = vcs => {
+    if (SKIP_SHARE_FACE_CHECK_ENABLED) {
+      return false;
+    }
     return Object.values(vcs)
       .flatMap(vc => vc)
       .some(vc => {
