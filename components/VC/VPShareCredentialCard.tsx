@@ -124,7 +124,9 @@ export const VPShareCredentialCard: React.FC<VPShareCredentialCardProps> = ({
       {selected && disclosedKeys.length > 0 && onDisclosuresChange && (
         <SdJwtDisclosurePicker
           disclosedKeys={disclosedKeys}
-          selectedDisclosures={selectedDisclosures}
+          selectedDisclosures={(selectedDisclosures ?? []).filter(
+            (path): path is string => typeof path === 'string',
+          )}
           onDisclosuresChange={onDisclosuresChange}
         />
       )}
@@ -216,8 +218,8 @@ const styles = StyleSheet.create({
 interface VPShareCredentialCardProps {
   vcMetadata: VCMetadata;
   selected: boolean;
-  // The SD-JWT disclosures picked for this card.
-  selectedDisclosures?: string[];
+  // DCQL path arrays or holder-picked SD-JWT disclosure keys.
+  selectedDisclosures?: Array<string | Array<string | number | null>>;
   onPress: () => void;
   onDisclosuresChange?: (disclosures: string[]) => void;
   // Reports the card's type name, e.g. "National ID", once it is known.

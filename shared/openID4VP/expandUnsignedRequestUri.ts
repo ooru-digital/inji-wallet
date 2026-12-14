@@ -14,11 +14,19 @@ import {Buffer} from 'buffer';
  */
 
 const CLIENT_ID = 'client_id';
+const CLIENT_ID_SCHEME = 'client_id_scheme';
 const REQUEST_URI = 'request_uri';
+const REQUEST_URI_METHOD = 'request_uri_method';
 const REQUEST = 'request';
 const REDIRECT_URI_PREFIX = 'redirect_uri:';
 
 type Pairs = [string, string][];
+
+export type ExpandUnsignedRequestUriOptions = {
+  fetchImpl?: typeof fetch;
+  /** Wallet metadata sent when `request_uri_method=post` (OpenID4VP §5.10). */
+  walletMetadata?: Record<string, unknown>;
+};
 
 function splitPairs(query: string): Pairs {
   const pairs: Pairs = [];
@@ -59,6 +67,56 @@ function encodeQueryValue(value: unknown): string {
   return encodeURIComponent(JSON.stringify(value));
 }
 
+function requestUriFetchInit(
+  method: string,
+  walletMetadata?: Record<string, unknown>,
+): RequestInit {
+  const headers: Record<string, string> = {
+    Accept: 'application/oauth-authz-req+jwt, application/jwt, */*',
+  };
+  if (method !== 'post') {
+    return {method: 'GET', headers};
+  }
+
+  headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  const body = new URLSearchParams();
+  if (walletMetadata && Object.keys(walletMetadata).length > 0) {
+    body.set('wallet_metadata', JSON.stringify(walletMetadata));
+  }
+  return {method: 'POST', headers, body: body.toString()};
+}
+
+function assertMatchingClientIdentity(
+  outerClientId: string,
+  outerClientIdScheme: string | undefined,
+  payload: Record<string, unknown>,
+): void {
+  if (
+    typeof payload.client_id === 'string' &&
+    payload.client_id !== outerClientId
+  ) {
+    throw Object.assign(
+      new Error(
+        'client_id in Request Object does not match the Authorization Request',
+      ),
+      {code: 'invalid_request_object', errorCode: 'invalid_request_object'},
+    );
+  }
+
+  if (
+    outerClientIdScheme !== undefined &&
+    typeof payload.client_id_scheme === 'string' &&
+    payload.client_id_scheme !== outerClientIdScheme
+  ) {
+    throw Object.assign(
+      new Error(
+        'client_id_scheme in Request Object does not match the Authorization Request',
+      ),
+      {code: 'invalid_request_object', errorCode: 'invalid_request_object'},
+    );
+  }
+}
+
 /**
  * Fetches an unsigned Request Object for a `redirect_uri:` client and returns an
  * `openid4vp://authorize?…` URL carrying its claims by value. Returns the input
@@ -66,8 +124,15 @@ function encodeQueryValue(value: unknown): string {
  */
 export async function expandUnsignedRequestUri(
   authorizationRequest: string,
-  fetchImpl?: typeof fetch,
+  fetchImplOrOptions?: typeof fetch | ExpandUnsignedRequestUriOptions,
+  maybeWalletMetadata?: Record<string, unknown>,
 ): Promise<string> {
+  // Accept (url, fetch) from older callers and (url, {fetchImpl, walletMetadata}).
+  const options: ExpandUnsignedRequestUriOptions =
+    typeof fetchImplOrOptions === 'function'
+      ? {fetchImpl: fetchImplOrOptions, walletMetadata: maybeWalletMetadata}
+      : fetchImplOrOptions ?? {};
+
   const separator = authorizationRequest.indexOf('?');
   if (separator === -1) return authorizationRequest;
 
@@ -75,6 +140,10 @@ export async function expandUnsignedRequestUri(
   const pairs = splitPairs(authorizationRequest.slice(separator + 1));
   const clientId = findValue(pairs, CLIENT_ID);
   const requestUri = findValue(pairs, REQUEST_URI);
+  const requestUriMethod = (
+    findValue(pairs, REQUEST_URI_METHOD) ?? 'get'
+  ).toLowerCase();
+  const outerClientIdScheme = findValue(pairs, CLIENT_ID_SCHEME);
 
   if (
     requestUri === undefined ||
@@ -85,11 +154,21 @@ export async function expandUnsignedRequestUri(
     return authorizationRequest;
   }
 
-  const doFetch = fetchImpl ?? fetch;
-  const response = await doFetch(requestUri, {
-    method: 'GET',
-    headers: {Accept: 'application/oauth-authz-req+jwt, application/jwt, */*'},
-  });
+  if (requestUriMethod !== 'get' && requestUriMethod !== 'post') {
+    throw Object.assign(
+      new Error(`Unsupported request_uri_method: ${requestUriMethod}`),
+      {
+        code: 'invalid_request_uri_method',
+        errorCode: 'invalid_request_uri_method',
+      },
+    );
+  }
+
+  const doFetch = options.fetchImpl ?? fetch;
+  const response = await doFetch(
+    requestUri,
+    requestUriFetchInit(requestUriMethod, options.walletMetadata),
+  );
   if (!response.ok) {
     throw Object.assign(
       new Error(
@@ -129,11 +208,13 @@ export async function expandUnsignedRequestUri(
     );
   }
 
+  assertMatchingClientIdentity(clientId, outerClientIdScheme, payload);
+
   // Outer query parameters that the Request Object must not override, except
   // client_id / response_type which the object is allowed to restate.
   const outer = new Map(pairs);
   outer.delete(REQUEST_URI);
-  outer.delete('request_uri_method');
+  outer.delete(REQUEST_URI_METHOD);
 
   const rendered: string[] = [];
   const seen = new Set<string>();

@@ -8,15 +8,28 @@ import {
   ParsedIssuerSignedCredential,
 } from '../mdoc/presentment/issuerSigned';
 
+/** DCQL mdoc claim path tokens, or a legacy dotted `<namespace>.<element>` string. */
+export type MdocClaimPath = string | Array<string | number | null>;
+
 /**
- * Resolves a claim path joined with dots (`<namespace>.<elementIdentifier>`) to the credential's
- * element. Namespaces contain dots themselves (`org.iso.18013.5.1`), so the path is matched
- * against the namespaces the credential actually has rather than split.
+ * Resolves a DCQL mdoc claim path to the credential element. Paths are `[namespace,
+ * elementIdentifier]` — matched as that exact pair, never rebuilt into a dotted string
+ * (namespaces may themselves contain dots).
  */
-function findElementForPath(
+function findElementForClaimPath(
   credential: ParsedIssuerSignedCredential,
-  path: string,
+  path: MdocClaimPath,
 ): IndexedIssuerSignedItem | null {
+  if (Array.isArray(path)) {
+    const namespace = path[0];
+    const elementIdentifier = path[1];
+    if (typeof namespace !== 'string' || typeof elementIdentifier !== 'string') {
+      return null;
+    }
+    return credential.elements.get(namespace)?.get(elementIdentifier) ?? null;
+  }
+
+  // Legacy dotted paths from older callers/tests: prefer the longest matching namespace.
   let match: IndexedIssuerSignedItem | null = null;
   let matchedNamespaceLength = -1;
   for (const [namespace, byElement] of credential.elements.entries()) {
@@ -51,13 +64,13 @@ function encodeLikeOriginal(bytes: Uint8Array, original: string): string {
  */
 export function filterMdocCredentialForSharing(
   compact: string,
-  claimPaths: string[] | undefined,
+  claimPaths: MdocClaimPath[] | undefined,
 ): string {
   const credential = parseIssuerSignedCredential(compact, '');
 
   const disclosed = new Map<string, IndexedIssuerSignedItem>();
   claimPaths?.forEach(path => {
-    const item = findElementForPath(credential, path);
+    const item = findElementForClaimPath(credential, path);
     if (item) {
       disclosed.set(`${item.namespace}\u0000${item.elementIdentifier}`, item);
     }

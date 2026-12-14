@@ -299,7 +299,7 @@ export function getSharedFieldLabels(
   credential: any,
   format: string,
   wellknown: any,
-  selectedDisclosures: string[] = [],
+  selectedDisclosures: Array<string | Array<string | number | null>> = [],
 ): string[] {
   let labels: string[];
   if (format === VCFormat.mso_mdoc) {
@@ -332,7 +332,11 @@ export function getSharedFieldLabels(
         !SD_JWT_METADATA_CLAIMS.includes(key) && !disclosedKeys.includes(key),
     );
     labels = [...alwaysShared, ...selectedDisclosures].map(field =>
-      getFieldName(field, wellknown, format),
+      getFieldName(
+        Array.isArray(field) ? field.filter(Boolean).join('.') : field,
+        wellknown,
+        format,
+      ),
     );
   } else {
     labels = Object.keys(credential?.credentialSubject ?? {})

@@ -42,6 +42,17 @@ export function getClientAssertionConfig(): ClientAssertionConfig | null {
   };
 }
 
+/**
+ * Client id used for authorization and token requests. When private_key_jwt is configured the
+ * same id must be used from the authorization request onward; otherwise the existing fallback
+ * (issuer-configured or wallet default) is preserved.
+ */
+export function resolveWalletClientId(fallbackClientId?: string | null): string {
+  return (
+    getClientAssertionConfig()?.clientId ?? fallbackClientId ?? 'wallet'
+  );
+}
+
 function readSigningKey(privateJwk: string): {d: Uint8Array; kid?: string} {
   let jwk: any;
   try {

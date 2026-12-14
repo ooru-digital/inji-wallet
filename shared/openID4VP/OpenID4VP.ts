@@ -5,10 +5,12 @@ import {
   VC,
 } from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {
+  claimPathPointersToJsonPath,
   isDcqlFlow,
   jsonLdCanonicalize,
   loadWalletConfig,
 } from './OpenID4VPHelper';
+import {defaultWalletConfig} from './walletConfig/WalletConfig';
 import {jsonLdExpand, parseJSON} from '../Utils';
 import {VCFormat} from '../VCFormat';
 import {getVcKey, VCMetadata} from '../VCMetadata';
@@ -25,6 +27,7 @@ import {assertSupportedClientIdPrefix} from './clientIdPrefix';
 import {expandUnsignedRequestUri} from './expandUnsignedRequestUri';
 import {normalizeAuthorizationRequest} from './normalizeAuthorizationRequest';
 import {
+  ClaimDisclosurePath,
   CredentialSetOption,
   DisclosuresByRequest,
   MatchingVcsResult,
@@ -174,8 +177,10 @@ class OpenID4VP {
     try {
       // redirect_uri + unsigned request_uri: fetch and restated by value so the native
       // SDK's "no signed request_uri for redirect_uri" rule does not block the suite.
+      // Wallet metadata is attached when request_uri_method=post (OpenID4VP §5.10).
       const expanded = await expandUnsignedRequestUri(
         urlEncodedAuthorizationRequest,
+        {walletMetadata: defaultWalletConfig},
       );
       const authorizationRequest = normalizeAuthorizationRequest(expanded);
 
@@ -414,7 +419,7 @@ class OpenID4VP {
 
   private static processSdJwtVcForSharingWithSdClaimsOnly(
     vcData: VC,
-    selectedDisclosures: string[],
+    selectedDisclosures: ClaimDisclosurePath[],
   ): string {
     if (!vcData?.verifiableCredential?.credential) {
       throw new Error('Invalid VC: missing credential');
@@ -428,7 +433,8 @@ class OpenID4VP {
 
     const disclosureSet = new Set<string>();
     selectedDisclosures?.forEach(path => {
-      const disclosures = pathToDisclosures[path];
+      const key = disclosurePathKey(path);
+      const disclosures = pathToDisclosures[key];
       if (disclosures) {
         disclosures.forEach(d => disclosureSet.add(d));
       }
@@ -441,7 +447,7 @@ class OpenID4VP {
 
   private static processSdJwtVcForSharing(
     vcData: VC,
-    claimsPath: string[],
+    claimsPath: ClaimDisclosurePath[],
   ): string {
     if (!vcData?.verifiableCredential?.credential) {
       throw new Error('Invalid VC: missing credential');
@@ -455,7 +461,10 @@ class OpenID4VP {
 
     const disclosureSet = new Set<string>();
     claimsPath?.forEach(path => {
-      const disclosures = getDisclosuresForPath(pathToDisclosures, path);
+      const disclosures = getDisclosuresForPath(
+        pathToDisclosures,
+        disclosurePathKey(path),
+      );
       if (disclosures) {
         disclosures.forEach(d => disclosureSet.add(d));
       }
@@ -465,6 +474,10 @@ class OpenID4VP {
       ? [jwt, ...disclosureSet].join('~') + '~'
       : jwt + '~';
   }
+}
+
+function disclosurePathKey(path: ClaimDisclosurePath): string {
+  return Array.isArray(path) ? claimPathPointersToJsonPath(path) : path;
 }
 
 export default OpenID4VP;

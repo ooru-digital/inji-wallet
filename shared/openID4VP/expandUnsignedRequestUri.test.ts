@@ -75,4 +75,48 @@ describe('expandUnsignedRequestUri', () => {
       'openid4vp://authorize?client_id=did%3Aexample%3A123&request_uri=https%3A%2F%2Fv.example%2Freq';
     await expect(expandUnsignedRequestUri(did)).resolves.toBe(did);
   });
+
+  it('POSTs wallet_metadata when request_uri_method is post', async () => {
+    const jwt = unsignedJwt({
+      client_id: `redirect_uri:${responseUri}`,
+      response_uri: responseUri,
+      response_type: 'vp_token',
+    });
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      text: async () => jwt,
+    })) as unknown as typeof fetch;
+    const withPost = `${outer}&request_uri_method=post`;
+    const walletMetadata = {vp_formats_supported: {mso_mdoc: {}}};
+
+    await expandUnsignedRequestUri(withPost, {fetchImpl, walletMetadata});
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://verifier.example.com/request',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'Content-Type': 'application/x-www-form-urlencoded',
+        }),
+        body: expect.stringContaining(
+          `wallet_metadata=${encodeURIComponent(JSON.stringify(walletMetadata))}`,
+        ),
+      }),
+    );
+  });
+
+  it('rejects a Request Object whose client_id differs from the outer client_id', async () => {
+    const jwt = unsignedJwt({
+      client_id: 'redirect_uri:https://other.example/response',
+      response_type: 'vp_token',
+    });
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      text: async () => jwt,
+    })) as unknown as typeof fetch;
+
+    await expect(expandUnsignedRequestUri(outer, fetchImpl)).rejects.toMatchObject({
+      code: 'invalid_request_object',
+    });
+  });
 });

@@ -2,7 +2,11 @@ import {p256} from '@noble/curves/p256';
 import {sha256} from '@noble/hashes/sha256';
 import base64url from 'base64url';
 import {Buffer} from 'buffer';
-import {createClientAssertion} from './clientAssertion';
+import {
+  createClientAssertion,
+  getClientAssertionConfig,
+  resolveWalletClientId,
+} from './clientAssertion';
 
 function newPrivateJwk(kid?: string) {
   const privateKey = p256.utils.randomPrivateKey();
@@ -86,5 +90,18 @@ describe('createClientAssertion', () => {
     expect(() =>
       createClientAssertion({clientId: 'c', privateJwk: 'not json', audience}),
     ).toThrow('not valid JSON');
+  });
+});
+
+describe('resolveWalletClientId', () => {
+  it('preserves the fallback when assertion config is absent', () => {
+    if (getClientAssertionConfig()) {
+      expect(resolveWalletClientId('issuer-client')).toBe(
+        getClientAssertionConfig()!.clientId,
+      );
+      return;
+    }
+    expect(resolveWalletClientId('issuer-client')).toBe('issuer-client');
+    expect(resolveWalletClientId()).toBe('wallet');
   });
 });

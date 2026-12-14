@@ -94,8 +94,8 @@ describe('filterMdocCredentialForSharing', () => {
 
   it('discloses only the requested elements', () => {
     const shared = filterMdocCredentialForSharing(stored, [
-      `${PID_NAMESPACE}.family_name`,
-      `${PID_NAMESPACE}.given_name`,
+      [PID_NAMESPACE, 'family_name'],
+      [PID_NAMESPACE, 'given_name'],
     ]);
 
     expect(disclosedElements(shared)).toEqual({
@@ -105,7 +105,7 @@ describe('filterMdocCredentialForSharing', () => {
 
   it('keeps the issuer bytes of each disclosed item and the issuerAuth', () => {
     const shared = filterMdocCredentialForSharing(stored, [
-      `${PID_NAMESPACE}.birth_date`,
+      [PID_NAMESPACE, 'birth_date'],
     ]);
 
     const parsed = parseIssuerSignedCredential(shared, '');
@@ -125,11 +125,55 @@ describe('filterMdocCredentialForSharing', () => {
 
   it('resolves elements in a namespace that extends another namespace', () => {
     const shared = filterMdocCredentialForSharing(stored, [
-      `${EXTRA_NAMESPACE}.nickname`,
+      [EXTRA_NAMESPACE, 'nickname'],
     ]);
 
     expect(disclosedElements(shared)).toEqual({
       [EXTRA_NAMESPACE]: ['nickname'],
+    });
+  });
+
+  it('matches the exact namespace and element when both colliding pairs exist', () => {
+    const addressLocality = issuerSignedItem(5, 'address.locality', 'Berlin');
+    const locality = issuerSignedItem(6, 'locality', 'Munich');
+    const mso = encodeCbor(
+      new Map<string, unknown>([
+        ['version', '1.0'],
+        ['digestAlgorithm', 'SHA-256'],
+        ['docType', 'org.example'],
+      ]),
+    );
+    const collidingStored = base64url(
+      encodeCbor(
+        new Map<string, unknown>([
+          [
+            'nameSpaces',
+            new Map<string, unknown[]>([
+              ['org.example', [new CborRaw(addressLocality)]],
+              ['org.example.address', [new CborRaw(locality)]],
+            ]),
+          ],
+          [
+            'issuerAuth',
+            [
+              encodeCbor(new Map<number, number>([[1, -7]])),
+              new Map<number, unknown>(),
+              encodeCbor(new CborTag24(mso)),
+              new Uint8Array(64).fill(7),
+            ],
+          ],
+        ]),
+      ),
+    );
+
+    // A dotted-path matcher would pick org.example.address/locality for
+    // "org.example.address.locality". Exact [namespace, element] keeps the request.
+    const shared = filterMdocCredentialForSharing(collidingStored, [
+      ['org.example', 'address.locality'],
+    ]);
+
+    expect(disclosedElements(shared)).toEqual({
+      'org.example': ['address.locality'],
     });
   });
 
@@ -148,9 +192,9 @@ describe('filterMdocCredentialForSharing', () => {
 
   it('ignores requested claims the credential does not have', () => {
     const shared = filterMdocCredentialForSharing(stored, [
-      `${PID_NAMESPACE}.family_name`,
-      `${PID_NAMESPACE}.portrait`,
-      'org.iso.18013.5.1.family_name',
+      [PID_NAMESPACE, 'family_name'],
+      [PID_NAMESPACE, 'portrait'],
+      ['org.iso.18013.5.1', 'family_name'],
     ]);
 
     expect(disclosedElements(shared)).toEqual({
@@ -160,7 +204,7 @@ describe('filterMdocCredentialForSharing', () => {
 
   it('keeps the base64url encoding of a base64url credential', () => {
     const shared = filterMdocCredentialForSharing(stored, [
-      `${PID_NAMESPACE}.family_name`,
+      [PID_NAMESPACE, 'family_name'],
     ]);
 
     expect(shared).not.toMatch(/[+/=]/);

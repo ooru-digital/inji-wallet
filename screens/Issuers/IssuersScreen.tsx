@@ -65,6 +65,7 @@ import {fonts, radii, shadows} from '../../components/revamp/tokens';
 import {useRevampTheme} from '../../components/revamp/useRevampTheme';
 import {CACHED_API} from '../../shared/api';
 import {getCredentialConfigurationNames} from '../../shared/openId4VCI/credentialOffer';
+import {resolveWalletClientId} from '../../shared/openId4VCI/clientAssertion';
 import {AddedToWalletScreen} from '../../components/addCredential/AddedToWalletScreen';
 import {VCMetadata} from '../../shared/VCMetadata';
 import {SendVPScreen} from '../Scan/SendVPScreen';
@@ -305,7 +306,7 @@ export const IssuersScreen: React.FC<
     if (controller.isAuthEndpointToOpen) {
       (props.navigation as any).navigate(AUTH_ROUTES.AuthView, {
         authorizationURL: controller.authEndpoint,
-        clientId: controller.selectedIssuer.client_id ?? 'wallet',
+        clientId: resolveWalletClientId(controller.selectedIssuer.client_id),
         redirectUri:
           controller.selectedIssuer.redirect_uri ??
           'io.mosip.residentapp.inji://oauthredirect',

@@ -20,6 +20,7 @@ import {sendTokenRequest} from '../../shared/openId4VCI/TokenService';
 import {
   ClientAuthentication,
   getClientAssertionConfig,
+  resolveWalletClientId,
 } from '../../shared/openId4VCI/clientAssertion';
 import {DEFAULT_BINDING_METHOD} from '../../shared/openId4VCI/BindingMethods';
 import {
@@ -109,10 +110,51 @@ function forgetIssuerMetadataRequest(
 }
 
 /**
+ * The authorization-server issuer identifier that owns this token request.
+ * Prefers the SDK-selected identifier when the bridge carries it, otherwise the
+ * `authorization_servers` entry that matches the token endpoint, then the first
+ * advertised server, then the Credential Issuer (OID4VCI 1.0 section 12.2.4).
+ */
+function resolveAssertionAudience(
+  issuerMetadata: any,
+  credentialIssuer: string | undefined,
+  tokenRequestObject: any,
+): string | undefined {
+  const selected = tokenRequestObject?.authorizationServer;
+  if (typeof selected === 'string' && selected) {
+    return selected;
+  }
+
+  const authServers = Array.isArray(issuerMetadata?.authorization_servers)
+    ? issuerMetadata.authorization_servers.filter(
+        (server: unknown): server is string =>
+          typeof server === 'string' && server.length > 0,
+      )
+    : [];
+  const tokenEndpoint =
+    typeof tokenRequestObject?.tokenEndpoint === 'string'
+      ? tokenRequestObject.tokenEndpoint
+      : undefined;
+
+  if (tokenEndpoint && authServers.length > 0) {
+    const matches = authServers.filter(server => {
+      const prefix = server.endsWith('/') ? server : `${server}/`;
+      return tokenEndpoint === server || tokenEndpoint.startsWith(prefix);
+    });
+    if (matches.length > 0) {
+      return matches.reduce((longest, server) =>
+        server.length > longest.length ? server : longest,
+      );
+    }
+  }
+
+  return authServers[0] ?? credentialIssuer;
+}
+
+/**
  * The private_key_jwt client authentication for this download's token request, or null when none
- * is configured. The assertion's audience is the authorization server's issuer identifier: the
- * first of the issuer's `authorization_servers`, or the Credential Issuer itself when it lists
- * none (OID4VCI 1.0 section 12.2.4).
+ * is configured. The assertion's audience is the authorization server that owns the token
+ * endpoint for this request.
  */
 async function resolveClientAuthentication(
   context: any,
@@ -129,8 +171,11 @@ async function resolveClientAuthentication(
     (context.isCredentialOfferFlow
       ? context.credentialOfferCredentialIssuer
       : context.selectedIssuer?.credential_issuer_host);
-  const audience =
-    issuerMetadata?.authorization_servers?.[0] ?? credentialIssuer;
+  const audience = resolveAssertionAudience(
+    issuerMetadata,
+    credentialIssuer,
+    context.tokenRequestObject,
+  );
   if (typeof audience !== 'string' || !audience) {
     throw new Error(
       'Cannot authenticate the token request: the authorization server is unknown',
@@ -244,7 +289,7 @@ export const IssuersService = () => {
           context.selectedIssuer.credential_issuer_host,
           context.selectedCredentialType.id,
           {
-            clientId: context.selectedIssuer.client_id,
+            clientId: resolveWalletClientId(context.selectedIssuer.client_id),
             redirectUri: context.selectedIssuer.redirect_uri,
           },
           getProofJwt,

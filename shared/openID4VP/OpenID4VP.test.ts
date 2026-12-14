@@ -22,6 +22,8 @@ jest.mock('./OpenID4VPHelper', () => ({
   loadWalletConfig: mockLoadWalletConfig,
   isDcqlFlow: (request: unknown) => mockIsDcqlFlow(request),
   jsonLdCanonicalize: mockJsonLdCanonicalize,
+  claimPathPointersToJsonPath: (path: Array<string | number | null>) =>
+    path.filter(token => typeof token === 'string').join('.'),
 }));
 
 const mockFilterMdocCredentialForSharing = jest.fn(
