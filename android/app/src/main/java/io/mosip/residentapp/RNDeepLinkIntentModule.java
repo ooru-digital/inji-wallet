@@ -43,9 +43,12 @@ public class RNDeepLinkIntentModule extends ReactContextBaseJavaModule {
   private static final long LANGUAGE_RESTART_PASS_MAX_AGE_MS = 15_000;
   private static volatile long languageRestartPassSetAt = 0;
 
-  @ReactMethod
-  public void setLanguageRestartPass() {
+  // Synchronous: the reload starts right after this call, and an asynchronous call could still be
+  // queued when it does, so the pass was lost and switching to Arabic landed on the lock screen.
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  public boolean setLanguageRestartPass() {
       languageRestartPassSetAt = android.os.SystemClock.elapsedRealtime();
+      return true;
   }
 
   @ReactMethod

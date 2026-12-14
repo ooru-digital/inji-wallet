@@ -34,10 +34,12 @@ class RNDeepLinkIntentModule: NSObject, RCTBridgeModule {
   }
   private static let languageRestartPassLock = NSLock()
 
-  @objc func setLanguageRestartPass() {
+  // Synchronous (see RNDeepLinkIntentModule.m): the reload starts right after this call.
+  @objc func setLanguageRestartPass() -> NSNumber {
     RNDeepLinkIntentModule.languageRestartPassLock.lock()
     RNDeepLinkIntentModule.languageRestartPassSetAt = RNDeepLinkIntentModule.now()
     RNDeepLinkIntentModule.languageRestartPassLock.unlock()
+    return true
   }
 
   @objc func takeLanguageRestartPass(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
