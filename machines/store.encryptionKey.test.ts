@@ -1,0 +1,43 @@
+// The shared jest setup replaces the store with a stub; this test needs the real machine.
+jest.unmock('./store');
+
+jest.mock('../shared/cryptoutil/cryptoUtil', () => ({
+  isHardwareKeystoreExists: true,
+  AUTH_TIMEOUT: 300,
+  ENCRYPTION_ID: 'enc',
+  HMAC_ALIAS: 'hmac',
+}));
+jest.mock('../shared/storage', () => ({
+  __esModule: true,
+  default: {},
+  MMKV: {},
+}));
+jest.mock('../shared/VCMetadata', () => ({VCMetadata: class {}}));
+jest.mock('../shared/fileStorage', () => ({isVCStorageInitialised: jest.fn()}));
+jest.mock('../shared/telemetry/TelemetryUtils', () => ({
+  getErrorEventData: jest.fn(),
+  sendErrorEvent: jest.fn(),
+}));
+
+import {NativeModules} from 'react-native';
+import {storeMachine} from './store';
+
+// A holder who chose a passcode was asked for the phone's fingerprint at every start, because
+// the storage key was tied to it whenever the phone had one enrolled.
+describe('store: storage key', () => {
+  it("is not tied to the phone's fingerprint", async () => {
+    const keystore = {
+      hasBiometricsEnabled: jest.fn().mockResolvedValue(true),
+      generateKey: jest.fn().mockResolvedValue(undefined),
+      generateHmacshaKey: jest.fn().mockResolvedValue(undefined),
+    };
+    // The store reads the module once when it loads, so its methods are swapped in place.
+    Object.assign(NativeModules.RNSecureKeystoreModule, keystore);
+    const service = (storeMachine.options.services as any)
+      .generateEncryptionKey;
+    const events: any[] = [];
+    await service()((event: any) => events.push(event));
+    expect(keystore.generateKey).toHaveBeenCalledWith('enc', false, 300);
+    expect(events.map(e => e.type)).toContain('KEY_RECEIVED');
+  });
+});
