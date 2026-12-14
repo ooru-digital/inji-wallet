@@ -178,9 +178,14 @@ class OpenID4VP {
       // redirect_uri + unsigned request_uri: fetch and restated by value so the native
       // SDK's "no signed request_uri for redirect_uri" rule does not block the suite.
       // Wallet metadata is attached when request_uri_method=post (OpenID4VP §5.10).
+      // redirect_uri requests cannot be signed (§5.9.3), so omit signing algs (§5.10).
+      const {
+        request_object_signing_alg_values_supported: _signingAlgs,
+        ...walletMetadataForRedirectUri
+      } = defaultWalletConfig;
       const expanded = await expandUnsignedRequestUri(
         urlEncodedAuthorizationRequest,
-        {walletMetadata: defaultWalletConfig},
+        {walletMetadata: walletMetadataForRedirectUri},
       );
       const authorizationRequest = normalizeAuthorizationRequest(expanded);
 

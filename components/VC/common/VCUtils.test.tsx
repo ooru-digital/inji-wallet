@@ -675,4 +675,19 @@ describe('getSharedFieldLabels', () => {
       getSharedFieldLabels(credential, VCFormat.dc_sd_jwt, {claims: {}}),
     ).toEqual(['Given Name']);
   });
+
+  it('keeps bracket indexes and wildcards when labeling DCQL path arrays', () => {
+    const credential = {
+      fullResolvedPayload: {given_name: 'Erika'},
+      disclosedKeys: ['nationalities', 'items'],
+    };
+
+    expect(
+      getSharedFieldLabels(credential, VCFormat.dc_sd_jwt, {claims: {}}, [
+        ['nationalities', 1],
+        ['items', 0],
+        ['items', null],
+      ]),
+    ).toEqual(['Given Name', 'Nationalities', 'Items', 'Items[*]']);
+  });
 });

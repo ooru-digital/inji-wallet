@@ -20,6 +20,7 @@ import {
   getMatchingCredentialIssuerMetadata,
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
+import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -333,7 +334,7 @@ export function getSharedFieldLabels(
     );
     labels = [...alwaysShared, ...selectedDisclosures].map(field =>
       getFieldName(
-        Array.isArray(field) ? field.filter(Boolean).join('.') : field,
+        Array.isArray(field) ? claimPathPointersToJsonPath(field) : field,
         wellknown,
         format,
       ),

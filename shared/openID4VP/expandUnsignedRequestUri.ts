@@ -200,6 +200,14 @@ export async function expandUnsignedRequestUri(
     return authorizationRequest;
   }
 
+  // OpenID4VP 1.0 §5: wallets must reject Request Objects without this typ.
+  if (header.typ !== 'oauth-authz-req+jwt') {
+    throw Object.assign(
+      new Error('request_uri JWT typ must be oauth-authz-req+jwt'),
+      {code: 'invalid_request_object', errorCode: 'invalid_request_object'},
+    );
+  }
+
   const payload = decodeJwtPart(parts[1]);
   if (payload === undefined) {
     throw Object.assign(
@@ -210,25 +218,12 @@ export async function expandUnsignedRequestUri(
 
   assertMatchingClientIdentity(clientId, outerClientIdScheme, payload);
 
-  // Outer query parameters that the Request Object must not override, except
-  // client_id / response_type which the object is allowed to restate.
-  const outer = new Map(pairs);
-  outer.delete(REQUEST_URI);
-  outer.delete(REQUEST_URI_METHOD);
-
+  // OpenID4VP 1.0 §5.10.1: after fetching by reference, use only Request Object claims.
   const rendered: string[] = [];
-  const seen = new Set<string>();
-
   for (const [key, value] of Object.entries(payload)) {
     if (value === undefined || value === null) continue;
     if (key === REQUEST_URI || key === REQUEST) continue;
     rendered.push(`${encodeURIComponent(key)}=${encodeQueryValue(value)}`);
-    seen.add(key);
-  }
-
-  for (const [key, value] of outer.entries()) {
-    if (seen.has(key)) continue;
-    rendered.push(`${key}=${value}`);
   }
 
   return prefix + rendered.join('&');

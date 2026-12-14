@@ -543,7 +543,7 @@ export const IssuersService = () => {
         context.publicKey,
         context.privateKey,
         context.selectedIssuer.credential_issuer_host,
-        context.selectedIssuer.client_id,
+        resolveWalletClientId(context.selectedIssuer.client_id),
         context.keyType,
         context.wellknownKeyTypes,
         context.cNonce,
