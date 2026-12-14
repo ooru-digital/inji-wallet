@@ -120,6 +120,24 @@
             </intent-filter>
         </activity>
 
+        <!-- The Aadhaar app's answer to the request CreateCredentialActivity started:
+             wallet://launch?credential_response=<UIDAI-signed JWS>, the link UIDAI's sample wallet
+             handles; see credman/AadhaarProvisioning.kt. -->
+        <activity
+            android:name=".credman.AadhaarResponseActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="launch"
+                    android:scheme="wallet" />
+            </intent-filter>
+        </activity>
+
         <!-- Opened by Credential Manager when one of the wallet's cards is picked for a verifier's
              request (Digital Credentials API / CredentialManager.getCredential); see credman/. -->
         <activity

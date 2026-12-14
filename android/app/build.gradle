@@ -189,6 +189,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionName "1.0.0"
         versionCode 15
+        // UIDAI keys for Aadhaar "Add to wallet" (credman/AadhaarProvisioning.kt): prod, or staging
+        // with -PuidaiEnvironment=staging (or uidaiEnvironment=staging in gradle.properties).
+        buildConfigField "String", "UIDAI_ENVIRONMENT", "\"${project.findProperty('uidaiEnvironment') ?: 'prod'}\""
         manifestPlaceholders = [
                 APP_NAME             : APP_NAME,
                 appAuthRedirectScheme: 'io.mosip.residentapp.inji'
@@ -362,6 +365,9 @@ dependencies {
     // Multipaz's Credential Manager registration (with its DCQL / ISO matcher) for presenting the
     // wallet's mdoc and SD-JWT VC cards to any verifier; same version as multipaz-android.
     implementation("org.multipaz:multipaz-dcapi-android:$multipazVer")
+    // JWS/JWE for UIDAI's Aadhaar exchange (credman/AadhaarProvisioning.kt). The version the Inji
+    // libraries already resolve to, declared so the app doesn't rely on their transitive one.
+    implementation("com.nimbusds:nimbus-jose-jwt:10.9")
     implementation("io.mosip:injivcrenderer-aar:0.1.0")
     // 1.7.0: the 1.0 Inji libraries call ToRdfApi.provide(RdfQuadConsumer) for VC 2.0
     // canonicalisation, which titanium-json-ld only has from 1.5.

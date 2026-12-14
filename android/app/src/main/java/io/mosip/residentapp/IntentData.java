@@ -3,6 +3,8 @@ package io.mosip.residentapp;
 public class IntentData {
     private String qrData = "";
     private String ovpQrData = "";
+    /** Decrypted Aadhaar credential from the Aadhaar app (credman/AadhaarResponseActivity). */
+    private String aadhaarCredential = "";
 
     private static IntentData intentData;
     public static IntentData getInstance() {
@@ -26,11 +28,20 @@ public class IntentData {
         this.ovpQrData = ovpQrData;
     }
 
+    public String getAadhaarCredential() {
+        return aadhaarCredential;
+    }
+
+    public void setAadhaarCredential(String aadhaarCredential) {
+        this.aadhaarCredential = aadhaarCredential;
+    }
+
     public String getDataByFlow(String flowType) {
         if (flowType == null) return "";
         return switch (flowType) {
             case "qrLoginFlow" -> getQrData();
             case "ovpFlow" -> getOVPQrData();
+            case "credmanAadhaarFlow" -> getAadhaarCredential();
             default -> "";
         };
     }
@@ -40,6 +51,7 @@ public class IntentData {
         switch (flowType) {
             case "qrLoginFlow" -> setQrData("");
             case "ovpFlow" -> setOVPQrData("");
+            case "credmanAadhaarFlow" -> setAadhaarCredential("");
         }
     }
 }

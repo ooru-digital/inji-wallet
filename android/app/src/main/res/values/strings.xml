@@ -9,6 +9,8 @@
   <string name="credman_issuance_invalid_request">CredIssuer Wallet received an invalid request.</string>
   <string name="credman_inline_issuance_subtitle">Add %1$s</string>
   <string name="credman_inline_issuance_subtitle_from">Add %1$s from %2$s</string>
+  <string name="credman_aadhaar_request_failed">CredIssuer Wallet couldn\'t start adding your Aadhaar. Please try again from the Aadhaar app.</string>
+  <string name="credman_aadhaar_response_failed">CredIssuer Wallet couldn\'t add your Aadhaar. Please try again from the Aadhaar app.</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">cover</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>
   <string name="ExpoLocalization_supportsRTL" translatable="false">undefined</string>
