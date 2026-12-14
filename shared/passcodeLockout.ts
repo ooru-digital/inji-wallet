@@ -36,8 +36,14 @@ export function sinceBoot(): number {
 
 /** Which start of the phone this is ('' where the phone doesn't say). */
 export function bootId(): string {
-  const value = NativeModules.VersionModule?.bootId?.();
-  return typeof value === 'string' ? value : '';
+  try {
+    const value = NativeModules.VersionModule?.bootId?.();
+    return typeof value === 'string' ? value : '';
+  } catch (error) {
+    // Never let the unlock screen fail over this: the time since boot still catches most restarts.
+    console.warn('[passcodeLockout] boot id unavailable', error);
+    return '';
+  }
 }
 
 function readNumber(key: string): number {

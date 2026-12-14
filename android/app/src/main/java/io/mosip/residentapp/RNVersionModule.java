@@ -1,6 +1,7 @@
 
 package io.mosip.residentapp;
 
+import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import android.os.SystemClock;
@@ -12,6 +13,11 @@ import io.mosip.residentapp.BuildConfig;
 public class RNVersionModule extends ReactContextBaseJavaModule {
 
     private static final String NAME = "VersionModule";
+
+    // The context is needed to read the boot count (bootId); without it the call threw.
+    public RNVersionModule(ReactApplicationContext reactContext) {
+        super(reactContext);
+    }
 
     @ReactMethod(isBlockingSynchronousMethod = true)
     public String getVersion() {
