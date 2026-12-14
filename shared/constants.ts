@@ -10,6 +10,7 @@ import {
   CREDISSUER_API_TOKEN,
   CLIENT_ASSERTION_CLIENT_ID,
   CLIENT_ASSERTION_PRIVATE_JWK,
+  SKIP_SHARE_FACE_CHECK,
 } from 'react-native-dotenv';
 import {Argon2iConfig} from './commonUtil';
 import {VcIdType} from '../machines/VerifiableCredential/VCMetaMachine/vc';
@@ -45,6 +46,14 @@ export const CLIENT_ASSERTION_CLIENT_ID_VALUE = (
 export const CLIENT_ASSERTION_PRIVATE_JWK_VALUE = (
   CLIENT_ASSERTION_PRIVATE_JWK || ''
 ).trim();
+
+/**
+ * Debug builds only: share an OpenID4VP presentation without the face check, even when a selected
+ * card has a photo. Conformance test credentials (the OIDF suite's PID) carry a placeholder photo
+ * no selfie can match. Release builds ignore the flag.
+ */
+export const SKIP_SHARE_FACE_CHECK_ENABLED =
+  __DEV__ && SKIP_SHARE_FACE_CHECK === 'true';
 
 export const changeCrendetialRegistry = (host: string) =>
   (MIMOTO_BASE_URL = host);

@@ -77,4 +77,10 @@ declare module 'react-native-dotenv' {
    * Keep it in the git-ignored .env.local.
    */
   export const CLIENT_ASSERTION_PRIVATE_JWK: string;
+
+  /**
+   * Debug builds only: "true" shares an OpenID4VP presentation without the face check, for
+   * conformance test credentials whose photo is a placeholder. Keep it in the git-ignored .env.local.
+   */
+  export const SKIP_SHARE_FACE_CHECK: string;
 }

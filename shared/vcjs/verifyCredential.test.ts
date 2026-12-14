@@ -1,5 +1,5 @@
 import vcjs from '@digitalcredentials/vc';
-import {verifyCredential} from './verifyCredential';
+import {hasArrayElementDisclosures, verifyCredential} from './verifyCredential';
 import {isAndroid, isIOS} from '../constants';
 import VCVerifier, {RevocationStatus} from '../vcVerifier/VcVerifier';
 import {VCFormat} from '../VCFormat';
@@ -316,6 +316,98 @@ describe('verifyCredential for formats the verifiers skip', () => {
       ).toEqual(
         expect.objectContaining({isVerified: true, verificationErrorCode: ''}),
       );
+    });
+  });
+});
+
+describe('SD-JWTs with array-element disclosures', () => {
+  const b64 = (value: unknown) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  const sdJwt = (...disclosures: unknown[]) =>
+    [
+      `${b64({alg: 'ES256'})}.${b64({
+        _sd: ['digest-1'],
+        exp: 32503680000,
+      })}.sig`,
+      ...disclosures.map(b64),
+      '',
+    ].join('~');
+  const withArrayDisclosure = sdJwt([
+    'salt',
+    'nationalities',
+    [{'...': 'digest-2'}],
+  ]);
+  const withoutArrayDisclosure = sdJwt(['salt', 'given_name', 'Erika']);
+
+  describe('hasArrayElementDisclosures', () => {
+    it('finds a {"...": digest} element inside a disclosure', () => {
+      expect(hasArrayElementDisclosures(withArrayDisclosure)).toBe(true);
+    });
+
+    it('finds a {"...": digest} element in the issuer payload', () => {
+      const payload = b64({nationalities: [{'...': 'digest-2'}, 'DE']});
+      expect(hasArrayElementDisclosures(`h.${payload}.s~`)).toBe(true);
+    });
+
+    it('is false for ordinary disclosures and for anything unparseable', () => {
+      expect(hasArrayElementDisclosures(withoutArrayDisclosure)).toBe(false);
+      expect(hasArrayElementDisclosures('not an sd-jwt')).toBe(false);
+    });
+  });
+
+  describe('on Android', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (isAndroid as jest.Mock).mockReturnValue(true);
+      (isIOS as jest.Mock).mockReturnValue(false);
+    });
+
+    const rejectedWith = (verificationErrorCode: string) =>
+      mockVerifier.getVerificationSummary.mockResolvedValue({
+        verificationStatus: false,
+        verificationMessage: '',
+        verificationErrorCode,
+        credentialStatus: notRevoked,
+      });
+    const stored = (credential: string) => ({
+      credential,
+      processedCredential: {fullResolvedPayload: {exp: 32503680000}},
+    });
+
+    it('accepts one vcverifier rejects only for its array-element disclosure (debug builds)', async () => {
+      rejectedWith('ERR_INVALID_DISCLOSURE');
+      expect(
+        await verifyCredential(
+          withArrayDisclosure as any,
+          VCFormat.dc_sd_jwt,
+          stored(withArrayDisclosure),
+        ),
+      ).toEqual(
+        expect.objectContaining({isVerified: true, verificationErrorCode: ''}),
+      );
+      expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it('still fails one without array-element disclosures', async () => {
+      rejectedWith('ERR_INVALID_DISCLOSURE');
+      expect(
+        await verifyCredential(
+          withoutArrayDisclosure as any,
+          VCFormat.dc_sd_jwt,
+          stored(withoutArrayDisclosure),
+        ),
+      ).toEqual(expect.objectContaining({isVerified: false}));
+    });
+
+    it('still fails one rejected for another reason', async () => {
+      rejectedWith('ERR_SIGNATURE_VERIFICATION_FAILED');
+      expect(
+        await verifyCredential(
+          withArrayDisclosure as any,
+          VCFormat.dc_sd_jwt,
+          stored(withArrayDisclosure),
+        ),
+      ).toEqual(expect.objectContaining({isVerified: false}));
     });
   });
 });
