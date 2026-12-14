@@ -351,6 +351,22 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
     }
 }
 
+// UIDAI's public keys aren't committed (see .gitignore). Without them the app builds, but Aadhaar
+// "Add to wallet" fails on the phone, so stop the build here instead.
+def uidaiKeysFile = file("src/main/assets/credman/uidai_jwks_${project.findProperty('uidaiEnvironment') == 'staging' ? 'staging' : 'prod'}.json")
+def checkUidaiKeys = tasks.register('checkUidaiKeys') {
+    doLast {
+        if (!uidaiKeysFile.isFile()) {
+            throw new GradleException(
+                "Missing UIDAI keys: ${uidaiKeysFile}\n" +
+                "Aadhaar \"Add to wallet\" needs UIDAI's public JWKS there. It isn't committed; " +
+                "ask the team for uidai_jwks_prod.json / uidai_jwks_staging.json and copy it in " +
+                "(CI: write it from a secret before building).")
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn checkUidaiKeys }
+
 dependencies {
     def multipazVer = project.findProperty('multipazVersion') ?: '0.100.0-pre.4.2739bc10'
     implementation("org.multipaz:multipaz-android:$multipazVer")

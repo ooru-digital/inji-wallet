@@ -253,10 +253,16 @@ object AadhaarProvisioning {
         if (BuildConfig.UIDAI_ENVIRONMENT == "staging") "staging" else "prod"
 
     /** UIDAI's public keys for the build's environment (gradle property uidaiEnvironment). */
-    private fun uidaiKeys(context: Context): JWKSet = JWKSet.parse(
-        context.assets.open("credman/uidai_jwks_${environment()}.json")
-            .bufferedReader().use { it.readText() },
-    )
+    private fun uidaiKeys(context: Context): JWKSet {
+        val path = "credman/uidai_jwks_${environment()}.json"
+        val json = try {
+            context.assets.open(path).bufferedReader().use { it.readText() }
+        } catch (e: java.io.FileNotFoundException) {
+            // Not committed; the build's checkUidaiKeys task should have caught this.
+            throw ProvisioningException("UIDAI keys missing from the app: assets/$path", e)
+        }
+        return JWKSet.parse(json)
+    }
 
     /**
      * RSA, OAEP with SHA-1 (the response is RSA-OAEP), attested with the request's nonce; in
