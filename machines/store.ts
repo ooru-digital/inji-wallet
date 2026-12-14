@@ -649,11 +649,15 @@ export const storeMachine =
         generateEncryptionKey: () => async callback => {
           // A failure here used to escape the service unseen, leaving start-up on a blank page.
           try {
-            const isBiometricsEnabled =
-              await RNSecureKeystoreModule.hasBiometricsEnabled();
+            // Not tied to the phone's fingerprint. It was whenever the phone had one enrolled,
+            // before the holder even chose how to unlock, so a holder who picked a passcode still
+            // had to give a fingerprint at every start, and cancelling it left no way in. The key
+            // stays in the hardware keystore, usable only by this app; the wallet's own lock (the
+            // passcode or biometrics the holder chose) guards access. Keys made by older versions
+            // keep their fingerprint requirement.
             await RNSecureKeystoreModule.generateKey(
               ENCRYPTION_ID,
-              isBiometricsEnabled,
+              false,
               AUTH_TIMEOUT,
             );
             await RNSecureKeystoreModule.generateHmacshaKey(HMAC_ALIAS);
