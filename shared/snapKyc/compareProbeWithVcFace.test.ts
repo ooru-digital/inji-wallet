@@ -57,9 +57,20 @@ describe('compareProbeWithVcFace', () => {
       );
     });
 
-    it('tries the next portrait when one does not match', async () => {
+    // With several cards selected, one matching photo used to approve them all.
+    it('is a mismatch when any portrait does not match', async () => {
       (matchFaceWithSdk as jest.Mock)
-        .mockResolvedValueOnce(sdkResult(false))
+        .mockResolvedValueOnce(sdkResult(true))
+        .mockResolvedValueOnce(sdkResult(false));
+
+      await expect(compareProbeWithVcFace(JPEG, [PNG, JPEG])).resolves.toBe(
+        'mismatch',
+      );
+    });
+
+    it('matches only when every portrait matches', async () => {
+      (matchFaceWithSdk as jest.Mock)
+        .mockResolvedValueOnce(sdkResult(true))
         .mockResolvedValueOnce(sdkResult(true));
 
       await expect(compareProbeWithVcFace(JPEG, [PNG, JPEG])).resolves.toBe(

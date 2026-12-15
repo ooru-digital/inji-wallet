@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: shared/snapKyc/compressFaceImage.test.ts
+    checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
