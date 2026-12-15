@@ -308,7 +308,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
       ? controller.dcqlDisclosuresByRequest[requestId]?.[vcKey]
       : selectedDisclosuresByVc[vcKey];
 
-  // A selected card with a photo is only shared after the holder's face is verified.
+  // The holder's face is verified first when a selected card has a photo, or Home asked for it.
   const onShare = () =>
     selectedHasImage
       ? controller.VERIFY_AND_ACCEPT_REQUEST(selectedDisclosuresByVc)
@@ -402,6 +402,20 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                   )}
                 </View>
               </View>
+
+              {controller.homeCardOutsideRequest && (
+                <View style={styles.selfieNote} testID="homeCardOutsideRequest">
+                  <Icon
+                    name="information-outline"
+                    type="material-community"
+                    size={20}
+                    color={COLORS.link}
+                  />
+                  <RNText style={styles.selfieNoteText}>
+                    {t('homeCardOutsideRequest')}
+                  </RNText>
+                </View>
+              )}
 
               {Object.entries(vcsMatchingAuthRequest).map(
                 ([inputDescriptorId, vcs]) => {
