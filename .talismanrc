@@ -733,4 +733,96 @@ fileignoreconfig:
     checksum: 7a2261bef4e927d4180d1dacbb3191a869fba29fd9a69e87d621866d5d2a8ed4
   - filename: android/app/src/main/java/io/mosip/residentapp/mdoc/MdocIso18013PresentmentModule.kt
     checksum: 7119bff0840fc5fa3919ac87d78a7063098d929b965470bb32a3e0c1d84bd643
+  - filename: .env
+    checksum: 9c774e443e10399c75413030d2a46fd47248ea13184bf7d9ff9dd18391b09aa5
+  - filename: android/app/build.gradle
+    checksum: 63574d0e12be6cdf0bd6e57f9f67bd15402e041087a3d61b4823f0a0a2b8382a
+  - filename: android/app/proguard-rules.pro
+    checksum: 826a8b2dd3ea17a37bb345e4e6cbcb84154e569f5178c91c004ea4e31d2f397b
+  - filename: android/app/src/main/AndroidManifest.xml
+    checksum: 434c9d3a4a3d1f01e7674ea74dd7352311781b2a488f90ee4d38cca3abd43855
+  - filename: android/app/src/main/assets/dtc/cscas.json
+    checksum: 8af6f392ef8b8dc45d5e8c18719e569f4013f03868460e9aa5042ec4683e5b46
+  - filename: android/app/src/main/java/io/mosip/residentapp/passport/CscaRevocation.kt
+    checksum: a051efb10e19a156a954414af8bfff904543d09bd9c83b46f8c9a63dcf616a9c
+  - filename: android/app/src/main/java/io/mosip/residentapp/passport/PassiveAuthentication.kt
+    checksum: 6447199a3ece3d6dbc39a85b64fa69a5c65d441cde0c22f8189b8fbbf455d7f9
+  - filename: android/app/src/main/java/io/mosip/residentapp/passport/PassportReadSession.kt
+    checksum: eec236ea51f11f2522621088cee76b5f565e432f09dbc5322936838c93ec4246
+  - filename: android/app/src/main/java/io/mosip/residentapp/passport/RNPassportReaderModule.kt
+    checksum: eb85173d8c3727dbdb05570e200aaf91513836f66285bd2b55028fb987397547
+  - filename: components/addCredential/AddToWalletSheet.tsx
+    checksum: c0cb58e7eb41b5ab0c910d6ef594f5cc2dfbd323c237d9be36cd0bd27a166e2f
+  - filename: components/revamp/CredentialCard.tsx
+    checksum: 62360de08bf3484dc361a5dec9826953f35f02521ba751380a46613ae62237fa
+  - filename: components/revamp/CredentialDetails.tsx
+    checksum: 287c9d22f22845b2763695add4ff595540551303114b3d47da4c20a6510dc30a
+  - filename: components/revamp/WalletHome.tsx
+    checksum: 8c52d6c793b4589e77322fc0daadeccf876115b15de3e56fd9b043a1cfeb3479
+  - filename: components/revamp/dtc/PassportInformation.tsx
+    checksum: 46fd06475293d3836b57df0f18123f70307d1a86f1467c014a8a141251eaac5a
+  - filename: components/revamp/useCardQr.ts
+    checksum: d0a6342156ee12133224a430b28338cff1e51ca2eff11d55666ac8eb175596dc
+  - filename: components/revamp/useCredentialCard.ts
+    checksum: b0f7ae983a85a2490da059f61521be36a7d6f032086e747af2d09c9f93d3bf18
+  - filename: locales/en.json
+    checksum: 11b5bcaacbdd0ef6c714056d2aced3b41df9a390beeda4c61d6aee2403a2e8f4
+  - filename: machines/VerifiableCredential/VCItemMachine/VCItemGaurds.ts
+    checksum: ac749c911176a4e1588a4ccf08a65a434feb54cce05264e6eb1e3215a2140218
+  - filename: machines/VerifiableCredential/VCItemMachine/VCItemMachine.typegen.ts
+    checksum: 58965d8ee600477b0ba7b29b0b07aa661cb782b77527ef0749fa8af3d21b6574
+  - filename: machines/store.biometricCancel.test.ts
+    checksum: e1ef371fe293d280236517cfca028a80f36382975dd9a708bbad49b3ec5f3e08
+  - filename: modules/passportReader/index.ts
+    checksum: 6fc5d54a7be032f3d3793f83e76ad504b34acc80ef717bb0635756a2e9240c6f
+  - filename: screens/Dtc/ReadPassportModal.tsx
+    checksum: 054d939d1d5eb739d8ec65be5920ef1a53f494df08bde1eae37dcc99f8700999
+  - filename: screens/Dtc/SharePassportModal.tsx
+    checksum: 52c617b66f317037dd9bc82ee3809d41dfd8d024983e90d738e293ee6269895c
+  - filename: screens/Home/HomeScreen.tsx
+    checksum: 531906bd7656a9d85bd163896558ebbee72802d15088cb93df84118bf104f63f
+  - filename: screens/Scan/ScanScreen.tsx
+    checksum: 9e94d5e270dd037c5c5e06bd1f028f1c0da1a9a2e7dd40f7574297076ced0eb7
+  - filename: shared/dtc/codec/DtcVcCodec.test.ts
+    checksum: afbd6212f795b2bbf2695ec98b7b660c42f0da6e9fb0cc37212d729a80fbfd67
+  - filename: shared/dtc/codec/DtcVcCodec.ts
+    checksum: bffe7a47e74368855beb197ec9b23d338acc8fbd49d4b4197353bff7fc681b22
+  - filename: shared/dtc/countries.ts
+    checksum: 1d7777726f338342f476451fa792b7d5bb525417ef3cfa34353d2b8ecaad191b
+  - filename: shared/dtc/face/verifyHolder.test.ts
+    checksum: b26257c02ac5f6f91e82f9ed0dd37f590d322347210c807999a8332e82db7369
+  - filename: shared/dtc/face/verifyHolder.ts
+    checksum: e9db3ab448838de820805c02a78472111af046cac05af0afa03ab8322ad45cd0
+  - filename: shared/dtc/mrz/mrz.test.ts
+    checksum: 6fd032ace522c3655c7f895b7823b37a83e735cc6564775654784a6c9f35887e
+  - filename: shared/dtc/mrz/mrz.ts
+    checksum: b7a4b854e12cfa0e01c82f4c83bc3f526f7c2dda44fbe3a5eca977535a15ff39
+  - filename: shared/dtc/passportView.test.ts
+    checksum: 1546b540d1aae6f749c041d8b9e8d85c3906b09ff348071b18e780092a9af6f9
+  - filename: shared/dtc/passportView.ts
+    checksum: e9b0f7f3b498c31632df7c71fe90f8b9078649114727a16110023ee6a2a54b64
+  - filename: shared/dtc/present/deviceKey.ts
+    checksum: 48e4662226844ed5641783620b53d1079df985a574fc9f3d18e5efed2971943c
+  - filename: shared/dtc/present/dtcPresentation.test.ts
+    checksum: 4b302ae799b9ac5bc03388a20ccc2382f8aa05016a4bd5424d99459eb37ce50f
+  - filename: shared/dtc/present/dtcPresentation.ts
+    checksum: 8aaf1c801f3f1884962d2510daafcb81b0b0b1aaebf37fa3fa3a9bdc6c4fec3d
+  - filename: shared/dtc/present/dtcPresentationRequest.ts
+    checksum: 1a365459b7da1388078003565866d022709702716611cee96f757ba2d091f1b2
+  - filename: shared/dtc/saveDtc.ts
+    checksum: 9727bc4a202c78e13e102ee86ee71d5d0be39ed5bfe09d42c0f8b10d7ccf15c5
+  - filename: shared/dtc/trust/cscaBundle.ts
+    checksum: 6d436507443b94a2a859f8927ba366060c0e430e18e09b3cf5941162c9657963
+  - filename: shared/dtc/verifyStoredDtc.test.ts
+    checksum: d38565e8e2a884fdbfcf13ab49d1d63cbe6e881f800b41260ffc373b0fd1bf4a
+  - filename: shared/shareability.test.ts
+    checksum: d1eb421c2ebf532718fac6ed92df390463df124658bd1f36da418d0375b70f72
+  - filename: tools/dtc-airport-verifier/dtc_verify.py
+    checksum: c0a60f120016a185c771a75d51e755b16e3ed148e7436a401b4b9d6dbab6ecf1
+  - filename: tools/dtc-airport-verifier/server.py
+    checksum: 9586501154416075d1d5142818c21255a179a8e797a4260101d0f18e05bb2e6f
+  - filename: tools/dtc-airport-verifier/static/index.html
+    checksum: 7d528d1a64401965c25e2408e7d3ff8955c7a3293b233a0aca356dc7f4300980
+  - filename: tools/dtc-airport-verifier/test_dtc_verify.py
+    checksum: 386eb07ef68b8e70f501d896859fadf038c76f2e3396044af2819b9f8fb16e59
 version: "1.0"
