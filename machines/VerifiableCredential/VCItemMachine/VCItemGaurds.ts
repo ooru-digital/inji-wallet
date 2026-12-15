@@ -1,3 +1,4 @@
+import {VCFormat} from '../../../shared/VCFormat';
 import {isSignedInResult} from '../../../shared/CloudBackupAndRestoreUtils';
 import {isHardwareKeystoreExists} from '../../../shared/cryptoutil/cryptoUtil';
 import {VerificationErrorType} from '../../../shared/vcjs/verifyCredential';
@@ -20,6 +21,9 @@ export const VCItemGaurds = () => {
       const vc = event.response;
       return vc?.verifiableCredential != null;
     },
+    /** A passport card is read from the chip on this phone: there is no issuer to download it from. */
+    isPassportCard: context =>
+      context.vcMetadata?.format === VCFormat.icao_dtc_type1,
     hasKeyPair: (_, event) => !!event?.data?.publicKey,
 
     isSignedIn: (_context, event) =>

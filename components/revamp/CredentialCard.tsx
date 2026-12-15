@@ -8,7 +8,8 @@ import {VCFormat} from '../../shared/VCFormat';
 import {QrCodeOverlay} from '../QrCodeOverlay';
 import {Guilloche} from './Guilloche';
 import {CardStatus, CredentialCardData} from './useCredentialCard';
-import {maskNumber, mrzLines} from './credentialClaims';
+import {displayDate, maskNumber, mrzLines} from './credentialClaims';
+import {ShieldCheckIcon, ShieldXIcon} from './Icons';
 import {cardFields} from './cardFields';
 import {useTranslation} from 'react-i18next';
 import {wt} from './walletText';
@@ -308,6 +309,29 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
     [data],
   );
   const isMdoc = data.format === VCFormat.mso_mdoc;
+  const passport = data.passport;
+  const {t} = useTranslation('Dtc');
+  // A passport's back shows its own details, read from the chip, instead of the generic ones.
+  const backWide = passport
+    ? {label: t('view.fields.nationality'), value: passport.nationality}
+    : wide;
+  const backPair = passport
+    ? [
+        {
+          label: t('view.fields.birthDate'),
+          value: passport.birthDate ? displayDate(passport.birthDate) : '',
+        },
+        {
+          label: t('view.fields.sex'),
+          value: passport.sex ? t(`view.sex.${passport.sex}`) : '',
+        },
+      ].filter(f => f.value)
+    : pair;
+  const chipVerified =
+    !!passport &&
+    passport.checks
+      .filter(check => check.key === 'data' || check.key === 'signature')
+      .every(check => check.tone === 'pass');
   // CredIssuer's own QR (its Claim 169 QR) comes first: it is the one verifiers can read. The
   // wallet-generated QR is only built when there is none, or its image failed to load.
   const issuerQr = isMdoc ? undefined : data.issuerQr;
@@ -340,51 +364,77 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
             style={[styles.issuer, {color: fg, flex: 1}]}>
             {data.issuerName ?? data.title}
           </ScaledText>
-          <ScaledText
-            maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
-            style={[styles.backAction, {color: fg}]}>
-            {wt('card.scanToVerify')}
-          </ScaledText>
+          {passport ? null : (
+            <ScaledText
+              maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
+              style={[styles.backAction, {color: fg}]}>
+              {wt('card.scanToVerify')}
+            </ScaledText>
+          )}
         </View>
         <View style={styles.backMiddle}>
-          <View
-            style={styles.qrBox}
-            accessibilityRole="image"
-            accessibilityLabel={wt('card.verificationQr')}>
-            {issuerQrUrl ? (
-              <Image
-                source={{uri: issuerQrUrl}}
-                style={styles.issuerQr}
-                resizeMode="contain"
-                onError={() => issuerQr?.onLoadError(issuerQrUrl)}
-              />
-            ) : qr && !isFetchingIssuerQr ? (
-              // A wallet QR built earlier must not show while CredIssuer's is still being looked up.
-              <QRCode value={qr} size={92} ecl={DEFAULT_ECL} />
-            ) : showing && (data.credential || isFetchingIssuerQr) ? (
-              <ActivityIndicator color="#0a3970" />
-            ) : (
-              <QrGlyph />
-            )}
-          </View>
+          {passport ? (
+            <View
+              style={[styles.qrBox, styles.chipBox]}
+              accessibilityLabel={
+                chipVerified
+                  ? t('view.chipVerified')
+                  : t('view.chipNotVerified')
+              }>
+              {chipVerified ? (
+                <ShieldCheckIcon color="#0f6b5a" size={34} />
+              ) : (
+                <ShieldXIcon color="#b3261e" size={34} />
+              )}
+              <ScaledText
+                maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
+                numberOfLines={2}
+                style={styles.chipBoxText}>
+                {chipVerified
+                  ? t('view.chipVerified')
+                  : t('view.chipNotVerified')}
+              </ScaledText>
+            </View>
+          ) : (
+            <View
+              style={styles.qrBox}
+              accessibilityRole="image"
+              accessibilityLabel={wt('card.verificationQr')}>
+              {issuerQrUrl ? (
+                <Image
+                  source={{uri: issuerQrUrl}}
+                  style={styles.issuerQr}
+                  resizeMode="contain"
+                  onError={() => issuerQr?.onLoadError(issuerQrUrl)}
+                />
+              ) : qr && !isFetchingIssuerQr ? (
+                // A wallet QR built earlier must not show while CredIssuer's is still being looked up.
+                <QRCode value={qr} size={92} ecl={DEFAULT_ECL} />
+              ) : showing && (data.credential || isFetchingIssuerQr) ? (
+                <ActivityIndicator color="#0a3970" />
+              ) : (
+                <QrGlyph />
+              )}
+            </View>
+          )}
           <View style={{flex: 1, minWidth: 0, gap: 8}}>
-            {wide ? (
+            {backWide ? (
               <View style={{gap: 2}}>
                 <ScaledText
                   maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
                   style={[styles.backLabel, {color: fg}]}>
-                  {wide.label}
+                  {backWide.label}
                 </ScaledText>
                 <ScaledText
                   maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
                   numberOfLines={2}
                   style={[styles.backValue, {color: fg}]}>
-                  {wide.value}
+                  {backWide.value}
                 </ScaledText>
               </View>
             ) : null}
             <View style={{flexDirection: 'row', gap: 8}}>
-              {pair.map(f => (
+              {backPair.map(f => (
                 <View key={f.label} style={{flex: 1, minWidth: 0, gap: 2}}>
                   <ScaledText
                     maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
@@ -418,20 +468,32 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
             />
           </View>
         ) : null}
-        <View style={[styles.mrz, {backgroundColor: wash}]}>
-          <ScaledText
-            maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
-            numberOfLines={1}
-            style={[styles.mrzText, {color: fg}]}>
-            {l1}
-          </ScaledText>
-          <ScaledText
-            maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
-            numberOfLines={1}
-            style={[styles.mrzText, {color: fg}]}>
-            {l2}
-          </ScaledText>
-        </View>
+        {passport ? (
+          // Not the passport's real MRZ: that is its chip's access key, so it is never shown.
+          <View style={[styles.mrz, {backgroundColor: wash}]}>
+            <ScaledText
+              maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
+              numberOfLines={1}
+              style={[styles.passportFoot, {color: fg}]}>
+              {t('view.readOn', {date: displayDate(passport.readAt)})}
+            </ScaledText>
+          </View>
+        ) : (
+          <View style={[styles.mrz, {backgroundColor: wash}]}>
+            <ScaledText
+              maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
+              numberOfLines={1}
+              style={[styles.mrzText, {color: fg}]}>
+              {l1}
+            </ScaledText>
+            <ScaledText
+              maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
+              numberOfLines={1}
+              style={[styles.mrzText, {color: fg}]}>
+              {l2}
+            </ScaledText>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -459,6 +521,15 @@ export const ScaledCard: React.FC<{
 };
 
 const styles = StyleSheet.create({
+  chipBox: {alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6},
+  chipBoxText: {
+    fontFamily: fonts.semibold,
+    fontSize: 10,
+    lineHeight: 12,
+    textAlign: 'center',
+    color: '#0a3970',
+  },
+  passportFoot: {fontFamily: fonts.medium, fontSize: 11, letterSpacing: 0.3},
   card: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,

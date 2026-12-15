@@ -42,6 +42,9 @@ import {GlobalContext} from '../../shared/GlobalContext';
 import {useOvpErrorModal} from '../../shared/hooks/useOvpErrorModal';
 import {useScanStackScreenSwitcher} from './useScanStackScreenSwitcher';
 import {isCredentialOffer} from '../../shared/openId4VCI/credentialOffer';
+import {FEATURE_DTC_ENABLED} from '../../shared/constants';
+import {isDtcPresentationRequest} from '../../shared/dtc/present/dtcPresentationRequest';
+import {SharePassportModal} from '../Dtc/SharePassportModal';
 
 const COLORS = Theme.Colors.Design;
 
@@ -79,8 +82,13 @@ export const ScanScreen: React.FC = () => {
   // Remounts the add-only scanner, which stops reading after its first code.
   const [addOnlyScanKey, setAddOnlyScanKey] = useState(0);
 
+  const [dtcRequest, setDtcRequest] = useState<string | null>(null);
   const onQrFound = (qrCode: string) => {
-    if (isCredentialOffer(qrCode)) {
+    // A request for a passport (ICAO DTC) is answered by the passport share screen; every
+    // other OpenID4VP request goes through the existing flow as before.
+    if (FEATURE_DTC_ENABLED && isDtcPresentationRequest(qrCode)) {
+      setDtcRequest(qrCode);
+    } else if (isCredentialOffer(qrCode)) {
       scanScreenController.ADD_CREDENTIAL(qrCode);
     } else if (isAddOnly) {
       setIsNotCardOffer(true);
@@ -420,6 +428,14 @@ export const ScanScreen: React.FC = () => {
         isVisible={faceVerificationController.isFaceVerificationConsent}
         onConfirm={faceVerificationController.FACE_VERIFICATION_CONSENT}
         close={faceVerificationConsentOnClose}
+      />
+      <SharePassportModal
+        requestUrl={dtcRequest}
+        onClose={() => {
+          setDtcRequest(null);
+          // The add-only scanner stops after its first code: start it again.
+          setAddOnlyScanKey(key => key + 1);
+        }}
       />
 
       <View style={styles.header}>

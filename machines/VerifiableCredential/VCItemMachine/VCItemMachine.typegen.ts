@@ -215,6 +215,7 @@ export interface Typegen0 {
     guards:
       | 'canStoreIssuerQrCodeNow'
       | 'hasCredential'
+      | 'isPassportCard'
       | 'hasCredentialAndWellknown'
       | 'hasKeyPair'
       | 'hasVcStatusChangedAfterReverification'
@@ -378,6 +379,7 @@ export interface Typegen0 {
   eventsCausingGuards: {
     canStoreIssuerQrCodeNow: 'STORE_ISSUER_QR_CODE';
     hasCredential: 'GET_VC_RESPONSE';
+    isPassportCard: 'GET_VC_RESPONSE';
     hasCredentialAndWellknown: 'GET_VC_RESPONSE';
     hasKeyPair: 'done.invoke.vc-item-machine.vcUtilitiesState.walletBinding.addKeyPair:invocation[0]';
     hasVcStatusChangedAfterReverification: '';

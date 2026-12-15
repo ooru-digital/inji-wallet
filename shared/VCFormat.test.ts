@@ -17,9 +17,13 @@ describe('VCFormat', () => {
     expect(VCFormat.dc_sd_jwt).toBe('dc+sd-jwt');
   });
 
-  it('should have exactly 4 formats', () => {
+  it('should have icao_dtc_type1 format', () => {
+    expect(VCFormat.icao_dtc_type1).toBe('icao_dtc_type1');
+  });
+
+  it('should have exactly 5 formats', () => {
     const formatCount = Object.keys(VCFormat).length;
-    expect(formatCount).toBe(4);
+    expect(formatCount).toBe(5);
   });
 
   it('should allow access via enum key', () => {

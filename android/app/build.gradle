@@ -374,6 +374,20 @@ dependencies {
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
     }
 
+    // ICAO DTC: passport chip reading (ICAO 9303 PACE/BAC, CA/AA, SOD parsing). JMRTD and SCUBA
+    // are LGPL-3.0, used unmodified as Gradle dependencies (see docs/dtc/LICENSES.md). The app
+    // already ships Bouncy Castle (bcprov-jdk18on, bcpkix/bcutil-jdk15to18), so JMRTD's own
+    // bcpkix-jdk18on is left out to avoid duplicate classes; bcutil-jdk18on is excluded above.
+    implementation("org.jmrtd:jmrtd:0.8.11") {
+        exclude group: 'org.bouncycastle', module: 'bcpkix-jdk18on'
+        exclude group: 'org.junit.jupiter'
+    }
+    implementation("net.sf.scuba:scuba-sc-android:0.1.2") {
+        exclude group: 'org.junit.jupiter'
+    }
+    // JPEG 2000 decoding of passport portraits (DG2), pure Java (Apache-2.0).
+    implementation("edu.ucar:jj2000:5.2")
+
     // BioChq face SDK: the liveness check and face match, both on the device (the same SDK as
     // iOS). Its POM brings CameraX 1.4.1, MediaPipe Tasks, ML Kit barcode scanning and AndroidX
     // WebKit; the AAR carries the R8 rules MediaPipe needs.

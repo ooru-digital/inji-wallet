@@ -128,4 +128,46 @@ describe('store: cancelled fingerprint', () => {
     expect(store.getSnapshot().context.isHolding).toBe(false);
     parent.stop();
   });
+
+  it('answers a request sent from outside a machine once, not to itself forever', async () => {
+    const machine = storeMachine.withConfig({
+      services: {
+        checkFreshInstall: () => Promise.resolve('data'),
+        hasEncryptionKey: () => callback => {
+          setTimeout(() => callback(StoreEvents.READY()), 0);
+        },
+        store: () => (callback, onReceive) => {
+          onReceive((event: any) => {
+            setTimeout(
+              () =>
+                callback(StoreEvents.STORE_RESPONSE('value', event.requester)),
+              0,
+            );
+          });
+        },
+      },
+    });
+    const parent = interpret(
+      createMachine({
+        predictableActionArguments: true,
+        invoke: {id: 'store', src: machine},
+      }),
+    ).start();
+    const store = parent.children.get('store') as any;
+    let responses = 0;
+    store.subscribe((state: any) => {
+      if (state.event.type === 'STORE_RESPONSE' && ++responses > 20) {
+        parent.stop(); // the old loop: stop it so the test fails instead of hanging
+      }
+    });
+
+    await tick();
+    await tick();
+    // As the passport save does: sent straight to the store, so it has no requester.
+    store.send(StoreEvents.SET('VC_1_x_passport', {a: 1}));
+    await tick();
+    await tick();
+    expect(responses).toBe(1);
+    parent.stop();
+  });
 });

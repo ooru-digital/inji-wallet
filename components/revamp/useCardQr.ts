@@ -23,7 +23,11 @@ export function useCardQr(
   // The QR could not be built (too large, or the native module failed), so callers can say so
   // rather than wait for ever.
   const [failed, setFailed] = useState(false);
-  const supported = !!meta && meta.format !== VCFormat.mso_mdoc;
+  // Nor for a passport card: its chip data is never put in a QR.
+  const supported =
+    !!meta &&
+    meta.format !== VCFormat.mso_mdoc &&
+    meta.format !== VCFormat.icao_dtc_type1;
 
   useEffect(() => {
     if (!enabled || !supported || qr || !credential?.credential) return;

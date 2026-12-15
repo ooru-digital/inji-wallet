@@ -20,6 +20,8 @@ import type {IssuersScreenParams} from '../Issuers/IssuersScreen';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {CREDENTIAL_OFFER_SCHEME} from '../../shared/openId4VCI/credentialOffer';
 import {AddToWalletSheet} from '../../components/addCredential/AddToWalletSheet';
+import {FEATURE_DTC_ENABLED} from '../../shared/constants';
+import {ReadPassportModal} from '../Dtc/ReadPassportModal';
 
 // getInitialURL keeps returning the launch link for the life of the process, and HomeScreen
 // remounts after a logout, so the launch link must only be handled once.
@@ -32,6 +34,7 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
   // The + button and Add card open the Add to Wallet sheet. The way picked there opens
   // once the sheet has closed, so the next screen doesn't slide in under it.
   const [isAddToWalletVisible, setIsAddToWalletVisible] = useState(false);
+  const [isReadPassportVisible, setIsReadPassportVisible] = useState(false);
   // Refs, for the link listener: it is set up once and would otherwise see the first values.
   // The sheet counts as shown from opening until it has finished closing, however it closes.
   const isAddToWalletShown = useRef(false);
@@ -158,9 +161,26 @@ export const HomeScreen: React.FC<HomeRouteProps> = props => {
         }
         // No offer is pending, so the Issuers screen opens on its list of issuers.
         onSearchIssuers={() => closeAddToWalletThen(controller.GOTO_ISSUERS)}
+        onAddPassport={
+          FEATURE_DTC_ENABLED
+            ? () => closeAddToWalletThen(() => setIsReadPassportVisible(true))
+            : undefined
+        }
         onCancel={() => closeAddToWalletThen()}
         onClosed={onAddToWalletClosed}
       />
+
+      {FEATURE_DTC_ENABLED && isReadPassportVisible ? (
+        <ReadPassportModal
+          visible={isReadPassportVisible}
+          onClose={() => setIsReadPassportVisible(false)}
+          onSaved={vcKey => {
+            setIsReadPassportVisible(false);
+            // Home marks the new card and scrolls to it, as after a download.
+            props.navigation.setParams({highlightVcKey: vcKey});
+          }}
+        />
+      ) : null}
 
       <ErrorMessageOverlay
         translationPath={'MyVcsTab'}

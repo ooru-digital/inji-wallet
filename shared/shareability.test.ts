@@ -16,6 +16,10 @@ describe('isShareable', () => {
     expect(isShareable(card())).toBe(true);
   });
 
+  it('never offers a passport card (ICAO DTC) to the existing share routes', () => {
+    expect(isShareable(card({format: VCFormat.icao_dtc_type1}))).toBe(false);
+  });
+
   it('allows a card whose revocation could not be checked', () => {
     const undetermined = card();
     undetermined.isRevoked = RevocationStatus.UNDETERMINED;

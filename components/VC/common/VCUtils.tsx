@@ -853,6 +853,9 @@ export function getFaceAttribute(verifiableCredential, format) {
   } else if (format === VCFormat.vc_sd_jwt || format === VCFormat.dc_sd_jwt) {
     credentialSubject =
       verifiableCredential?.processedCredential?.fullResolvedPayload ?? {};
+  } else if (format === VCFormat.icao_dtc_type1) {
+    credentialSubject =
+      verifiableCredential?.credential?.credentialSubject ?? {};
   }
   const faceField = getFaceField(credentialSubject);
 

@@ -8,6 +8,7 @@ import {
   SNAPKYC_DEBUG_SKIP_FACE_IMAGE,
   CREDISSUER_API_HOST,
   CREDISSUER_API_TOKEN,
+  FEATURE_DTC,
 } from 'react-native-dotenv';
 import {Argon2iConfig} from './commonUtil';
 import {VcIdType} from '../machines/VerifiableCredential/VCMetaMachine/vc';
@@ -29,6 +30,9 @@ export const SNAPKYC_RELAYING_PARTY_NAME_VALUE =
   (SNAPKYC_RELAYING_PARTY_NAME || '').trim().replace(/\s+/g, ' ') ||
   'YourRelyingPartyName';
 /** Debug-only: launch liveness without the credential portrait, to isolate SDK start failures. */
+/** ICAO Digital Travel Credential (passport chip) support. Off unless the build turns it on. */
+export const FEATURE_DTC_ENABLED = FEATURE_DTC === 'true';
+
 export const SNAPKYC_DEBUG_SKIP_FACE_IMAGE_ENABLED =
   SNAPKYC_DEBUG_SKIP_FACE_IMAGE === 'true';
 

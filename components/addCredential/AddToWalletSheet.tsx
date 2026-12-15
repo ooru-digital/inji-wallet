@@ -46,6 +46,15 @@ export const AddToWalletSheet: React.FC<AddToWalletSheetProps> = props => {
         icon="magnify"
         onPress={props.onSearchIssuers}
       />
+      {props.onAddPassport ? (
+        <AddOption
+          testID="addPassportOption"
+          title={t('passport.title')}
+          description={t('passport.description')}
+          icon="passport"
+          onPress={props.onAddPassport}
+        />
+      ) : null}
 
       <View style={styles.note}>
         <ShieldIcon mark="check" size={18} color={C.pass} />
@@ -101,6 +110,8 @@ interface AddToWalletSheetProps {
   isVisible: boolean;
   onScanToAdd: () => void;
   onSearchIssuers: () => void;
+  /** Read an e-passport chip (ICAO DTC). The option shows only when this is given. */
+  onAddPassport?: () => void;
   onCancel: () => void;
   onClosed?: () => void;
 }

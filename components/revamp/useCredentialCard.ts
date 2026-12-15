@@ -21,6 +21,11 @@ import {cardStatusOf} from './cardStatus';
 import {useIssuerQrCode} from '../IssuerQrCodeImage';
 import {VCItemEvents} from '../../machines/VerifiableCredential/VCItemMachine/VCItemMachine';
 import {toLogoUrl} from '../../shared/commonUtil';
+import {PassportView, passportView} from '../../shared/dtc/passportView';
+import {passportReader} from '../../modules/passportReader';
+import type {PassiveAuthCheck} from '../../modules/passportReader/types';
+import {dtcCodec} from '../../shared/dtc/codec/DtcVcCodec';
+import {trustedCscaCertificates} from '../../shared/dtc/trust/cscaBundle';
 
 export type CardStatus = 'verified' | 'pending' | 'expired' | 'revoked';
 
@@ -47,6 +52,8 @@ export interface CredentialCardData {
   expiryDate?: string;
   /** When the wallet found the credential revoked, as an ISO 8601 string; empty otherwise. */
   revokedOn?: string;
+  /** A passport card's details and chip checks, ready to show (ICAO DTC cards only). */
+  passport?: PassportView;
   /**
    * CredIssuer's own QR image for this credential (its Claim 169 QR), which a verifier must be
    * shown instead of the wallet-generated QR. `url` is null when there is none or it failed to
@@ -56,6 +63,102 @@ export interface CredentialCardData {
     url: string | null;
     isFetching: boolean;
     onLoadError: (url: string) => void;
+  };
+}
+
+/** The portrait from a stored passport's DG2, when the card has none stored. */
+function usePassportFace(stored: unknown, hasFace: boolean): string | null {
+  const [face, setFace] = useState<string | null>(null);
+  const lds = useMemo(() => dtcCodec.decode(stored)?.lds, [stored]);
+  useEffect(() => {
+    if (hasFace || !lds?.DG1 || !lds?.DG2) return;
+    let cancelled = false;
+    passportReader
+      .describe({DG1: lds.DG1, DG2: lds.DG2})
+      .then(details => {
+        if (!cancelled && details.photo?.mimeType === 'image/jpeg') {
+          setFace(`data:image/jpeg;base64,${details.photo.base64}`);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasFace, lds?.DG2]);
+  return face;
+}
+
+/**
+ * A newer passive authentication of a stored passport, when it was saved before its country's
+ * CSCA was trusted: re-checked on the device against today's trust list. The chip files never
+ * leave the phone. Null while running, or when the stored result already has the issuer check.
+ */
+function usePassiveRecheck(stored: unknown): PassiveAuthCheck | null {
+  const [recheck, setRecheck] = useState<PassiveAuthCheck | null>(null);
+  const envelope = useMemo(() => dtcCodec.decode(stored), [stored]);
+  const lds = envelope?.lds;
+  const needed =
+    !!lds?.SOD &&
+    (envelope?.derivation?.passiveAuth?.dsChainValid == null ||
+      // Chained, but revocation not yet confirmed: the CSCA's CRL is checked again (cached).
+      (envelope?.derivation?.passiveAuth?.dsChainValid === true &&
+        envelope.derivation.passiveAuth.dsRevocation !== 'good' &&
+        envelope.derivation.passiveAuth.dsRevocation !== 'revoked'));
+  useEffect(() => {
+    if (!needed || !lds) return;
+    let cancelled = false;
+    passportReader
+      .verifyPassive(lds, trustedCscaCertificates())
+      .then(result => {
+        if (!cancelled && !result.error) setRecheck(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [needed, lds?.SOD]);
+  return recheck;
+}
+
+/** Passport navy, as on most passport covers; white text. */
+const PASSPORT_BACKGROUND = '#14295a';
+const PASSPORT_TEXT = '#ffffff';
+
+/** Title, issuer, holder, number, colours and display model of a passport card. */
+function passportCard(
+  stored: unknown,
+  claims: Record<string, string>,
+  t: (key: string, options?: object) => string,
+  recheck: PassiveAuthCheck | null,
+): Pick<
+  CredentialCardData,
+  | 'title'
+  | 'issuerName'
+  | 'holderName'
+  | 'number'
+  | 'labels'
+  | 'background'
+  | 'text'
+  | 'passport'
+> {
+  const view = passportView(stored, recheck);
+  return {
+    title: t('Dtc:card.title'),
+    issuerName: t('Dtc:card.issuer', {
+      country: view?.issuingCountry || claims.issuing_country || '',
+    }),
+    holderName: view?.fullName || holderName(claims),
+    number: claims.document_number
+      ? {
+          key: 'document_number',
+          label: t('Dtc:card.number'),
+          value: claims.document_number,
+        }
+      : undefined,
+    labels: {},
+    background: PASSPORT_BACKGROUND,
+    text: PASSPORT_TEXT,
+    passport: view ?? undefined,
   };
 }
 
@@ -75,9 +178,22 @@ export function useCredentialCard(
   const [wellknown, setWellknown] = useState<any>(null);
   const [issuerDisplay, setIssuerDisplay] = useState<any>(null);
   const loaded = isVCLoaded(controller.credential as any);
-  // An mdoc's QR is a live Bluetooth engagement, never an issued image.
+  // A passport card (ICAO DTC) has no issuer to look up: the wallet read it from the chip.
+  const isPassport = vcMetadata.format === VCFormat.icao_dtc_type1;
+  // A passport saved before JPEG 2000 photos could be shown has no face yet: convert the chip's
+  // DG2 now (on the device) so its card shows the photo.
+  const passportFace = usePassportFace(
+    isPassport ? controller.credential?.credential : undefined,
+    !!verifiableCredentialData?.face,
+  );
+  const passiveRecheck = usePassiveRecheck(
+    isPassport ? controller.credential?.credential : undefined,
+  );
+  // An mdoc's QR is a live Bluetooth engagement, never an issued image; a passport has none.
   const issuerQrSource =
-    vcMetadata.format === VCFormat.mso_mdoc ? null : controller.credential;
+    vcMetadata.format === VCFormat.mso_mdoc || isPassport
+      ? null
+      : controller.credential;
   const {
     url: issuerQrUrl,
     isFetching: isFetchingIssuerQr,
@@ -114,6 +230,10 @@ export function useCredentialCard(
   // Waits for the stored credential: until it loads, its configuration id is unknown and the
   // lookup would settle on the issuer's default look, then change when the real type arrives.
   useEffect(() => {
+    if (loaded && isPassport) {
+      setWellknown({fallback: 'true'});
+      return;
+    }
     if (!loaded || !vcMetadata.issuerHost) return;
     getCredentialIssuersWellKnownConfig(
       vcMetadata.issuerHost,
@@ -163,6 +283,24 @@ export function useCredentialCard(
       ? getDisplayObjectForCurrentLanguage(wellknown.display)
       : undefined;
     const status = cardStatusOf(vcMetadata, controller.credential);
+    if (isPassport) {
+      return {
+        ...passportCard(
+          controller.credential?.credential,
+          claims,
+          i18n.t.bind(i18n),
+          passiveRecheck,
+        ),
+        face: verifiableCredentialData?.face ?? passportFace ?? undefined,
+        status,
+        format,
+        claims,
+        vcMetadata,
+        credential: controller.credential,
+        expiryDate: getCredentialExpiryDate(controller.credential, format),
+        revokedOn: vcMetadata.revokedOn ?? '',
+      };
+    }
     return {
       title: getCredentialType(wellknown),
       issuerName:
@@ -199,6 +337,8 @@ export function useCredentialCard(
     vcMetadata,
     verifiableCredentialData,
     controller.credential,
+    passportFace,
+    passiveRecheck,
     // Its labels and dates are in the app's language.
     i18n.language,
   ]);

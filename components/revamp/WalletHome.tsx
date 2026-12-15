@@ -20,6 +20,7 @@ import {ScaledText} from './ScaledText';
 import {NewCardDot} from './NewCardDot';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
+import {VCFormat} from '../../shared/VCFormat';
 import {wt} from './walletText';
 import {Copilot} from '../ui/Copilot';
 import {useCopilot} from 'react-native-copilot';
@@ -368,8 +369,14 @@ export const WalletHome: React.FC<{
 
   const actionsFor = ({key, vcMetadata}: HomeEntry): CardActions => {
     const card = loaded[key];
+    // A passport card is not shared through these routes yet (see shared/shareability.ts).
+    const isPassport = vcMetadata.format === VCFormat.icao_dtc_type1;
     return {
       share: () => {
+        if (isPassport) {
+          flash(t('Dtc:card.shareLater'));
+          return;
+        }
         if (!card) return;
         const {serviceRefs, ...vcData} = card.service.getSnapshot().context;
         scanService.send(
@@ -378,6 +385,10 @@ export const WalletHome: React.FC<{
         navigation.navigate(BOTTOM_TAB_ROUTES.share);
       },
       showQr: () => {
+        if (isPassport) {
+          flash(t('Dtc:card.qrNotAvailable'));
+          return;
+        }
         // CredIssuer's page when the card has its QR or is still looking it up; it shows the
         // wallet-generated QR itself if the lookup then comes back empty.
         const issuerQr = card?.data.issuerQr;
