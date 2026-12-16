@@ -1,6 +1,7 @@
 const mockValues = new Map<string, string>();
 const mockFiles = new Map<string, string>();
-const mockFail = {moveFile: false};
+const mockFail = {moveFile: false, dropWritesTo: '' as string};
+const mockPlatform = {ios: false};
 
 jest.mock('react-native-mmkv-storage', () => ({
   MMKVLoader: class {
@@ -8,7 +9,10 @@ jest.mock('react-native-mmkv-storage', () => ({
       return {
         getItem: async (key: string) => mockValues.get(key) ?? null,
         setItem: async (key: string, value: string) => {
-          mockValues.set(key, value);
+          // A write the native side lost, though the library reports it done.
+          if (key !== mockFail.dropWritesTo) {
+            mockValues.set(key, value);
+          }
         },
         getString: (key: string) => mockValues.get(key),
         setString: (key: string, value: string) => mockValues.set(key, value),
@@ -55,7 +59,6 @@ jest.mock('./cryptoutil/cryptoUtil', () => ({
   isHardwareKeystoreExists: false,
   AUTH_TIMEOUT: 300,
   ENCRYPTION_ID: 'A',
-  STORAGE_KEY_ALIASES: ['A', 'B'],
   HMAC_ALIAS: 'hmac',
   hmacSHA: (_key: string, data: string) => `hmac(${data})`,
   storageKeyAlias: () => mockAlias.current,
@@ -79,8 +82,8 @@ jest.mock('./constants', () => ({
   API_CACHED_STORAGE_KEYS: {fetchIssuerWellknownConfig: () => 'wellknown_'},
   BIOMETRIC_CANCELLED: 'User has cancelled biometric',
   ENOENT: 'No such file or directory',
-  isAndroid: () => true,
-  isIOS: () => false,
+  isAndroid: () => !mockPlatform.ios,
+  isIOS: () => mockPlatform.ios,
   SETTINGS_STORE_KEY: 'settings',
   SHOW_FACE_AUTH_CONSENT_SHARE_FLOW: 'showFaceAuthConsent',
 }));
@@ -97,7 +100,13 @@ jest.mock('./telemetry/TelemetryUtils', () => ({
 }));
 
 import {NativeModules} from 'react-native';
-import {makeStorageKeyFollowUnlockChoice} from './storageKeyMove';
+import {makeStorageKeyFollowUnlockChoice as moveStorageKey} from './storageKeyMove';
+import {decryptIfThisKey} from './storage';
+
+// Each move gets a fresh alias; the tests name them in order.
+let mockAliases: string[] = [];
+const makeStorageKeyFollowUnlockChoice = () =>
+  moveStorageKey({newAlias: () => mockAliases.shift()!});
 
 const CARD = 'VC_card-1';
 const CARD_FILE = `/vc/${CARD}.txt`;
@@ -145,6 +154,9 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     mockValues.clear();
     mockFiles.clear();
     mockFail.moveFile = false;
+    mockFail.dropWritesTo = '';
+    mockPlatform.ios = false;
+    mockAliases = ['B', 'C'];
     mockAlias.current = 'A';
     mockAlias.fallback = undefined;
     generateKey = jest.fn().mockResolvedValue(true);
@@ -177,7 +189,9 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
   });
 
-  it('moves back when the holder changes their choice', async () => {
+  // CodeRabbit on #120: iOS keeps an existing key when asked to make one under the same alias, so
+  // moving back to the first alias could keep its fingerprint requirement.
+  it('moves to a new key, never an earlier alias, when the choice changes back', async () => {
     oldWallet(true);
     await makeStorageKeyFollowUnlockChoice();
     mockValues.set(
@@ -190,8 +204,8 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
 
     await makeStorageKeyFollowUnlockChoice();
 
-    expect(generateKey).toHaveBeenLastCalledWith('A', false, 300);
-    expectEverythingUnder('A');
+    expect(generateKey).toHaveBeenLastCalledWith('C', false, 300);
+    expectEverythingUnder('C');
     expect(mockValues.get('storage.keyBinding')).toBe('none');
   });
 
@@ -239,6 +253,55 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     } finally {
       cryptoUtil.decryptJson = decrypt;
       mockValues.set('myVCs', original!);
+    }
+  });
+
+  // CodeRabbit on #120: the storage library reports a lost write as done.
+  it('stops, keeping the old key in use, when a moved value does not stick', async () => {
+    oldWallet(false);
+    mockFail.dropWritesTo = 'myVCs';
+
+    await expect(makeStorageKeyFollowUnlockChoice()).rejects.toThrow(
+      'did not stick',
+    );
+
+    expect(mockValues.get('myVCs')).toBe('A(["card-1"])');
+    expect(mockValues.has('storage.keyAlias')).toBe(false);
+    expect(mockValues.get('storage.keyMove')).toBeDefined();
+  });
+
+  it("keeps a card on the old key when its new HMAC doesn't stick", async () => {
+    oldWallet(false);
+    const card = mockFiles.get(CARD_FILE);
+    mockFail.dropWritesTo = CARD;
+
+    await expect(makeStorageKeyFollowUnlockChoice()).rejects.toThrow(
+      'did not stick',
+    );
+
+    expect(mockFiles.get(CARD_FILE)).toBe(card);
+    expect(mockValues.get(CARD)).toBe(`A(hmac(${card}))`);
+    expect(mockFiles.has(`${CARD_FILE}.tmp`)).toBe(false);
+  });
+
+  // CodeRabbit on #120: iOS's decrypt crashes the app on a value that isn't base64.
+  it('never hands a plain value to the keystore on iOS', async () => {
+    mockPlatform.ios = true;
+    const cryptoUtil = jest.requireMock('./cryptoutil/cryptoUtil');
+    const decrypt = cryptoUtil.decryptJson;
+    const seen: string[] = [];
+    cryptoUtil.decryptJson = async (k: string, d: string, a?: string) => {
+      seen.push(d);
+      return decrypt(k, d, a);
+    };
+    try {
+      await expect(
+        decryptIfThisKey('{"svg":"<svg/>"}', 'A'),
+      ).resolves.toBeUndefined();
+      await expect(decryptIfThisKey('QUJDRA==', 'A')).resolves.toBeUndefined();
+      expect(seen).toEqual(['QUJDRA==']);
+    } finally {
+      cryptoUtil.decryptJson = decrypt;
     }
   });
 });

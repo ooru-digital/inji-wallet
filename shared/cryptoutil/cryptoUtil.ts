@@ -43,10 +43,9 @@ export const ENCRYPTION_ID = 'c7c22a6c-9759-4605-ac88-46f4041d863k';
 
 /**
  * The storage key in use. Whether a key needs the fingerprint is fixed when it is made, so
- * following the holder's unlock choice means a new key under the other alias, and moving the
- * stored data to it (shared/storageKeyMove.ts).
+ * following the holder's unlock choice means a new key under a new alias, and moving the stored
+ * data to it (shared/storageKeyMove.ts).
  */
-export const STORAGE_KEY_ALIASES = [ENCRYPTION_ID, `${ENCRYPTION_ID}-2`];
 let storageAlias = ENCRYPTION_ID;
 // While a move is unfinished, data can be under either key: reads that fail try this one.
 let storageFallbackAlias: string | undefined;

@@ -250,10 +250,16 @@ class Storage {
         to,
       );
       await FileStorage.writeFile(pendingPath, moved);
-      await MMKV.setItem(
-        key,
-        await encryptJson('', await generateHmac('', moved), to),
-      );
+      try {
+        await setItemVerified(
+          key,
+          await encryptJson('', await generateHmac('', moved), to),
+        );
+      } catch (e) {
+        // The old file and HMAC still match: the card stays readable, and the move stops here.
+        await FileStorage.removeItemIfExist(pendingPath);
+        throw e;
+      }
       await this.replaceWithPendingFile(pendingPath, path);
     });
   }
@@ -409,6 +415,42 @@ class Storage {
 export default Storage;
 
 /**
+ * Writes a value and reads it back. The storage library reports a write as done even when the
+ * native write failed (react-native-mmkv-storage 12.0.1 returns true regardless), so a move that
+ * must not lose data checks what was actually stored.
+ */
+export async function setItemVerified(key: string, value: string) {
+  await MMKV.setItem(key, value);
+  if ((await MMKV.getItem(key)) !== value) {
+    throw new Error(`Storage write did not stick: ${key}`);
+  }
+}
+
+/** The synchronous string records, written and read back the same way. */
+export function setStringVerified(key: string, value: string) {
+  MMKV.setString(key, value);
+  if (MMKV.getString(key) !== value) {
+    throw new Error(`Storage write did not stick: ${key}`);
+  }
+}
+
+/**
+ * Whether a stored value can be a keystore ciphertext. iOS decrypts with Data(base64Encoded:),
+ * force-unwrapped, so anything that isn't strict base64 (plain JSON kept by other parts of the
+ * app) would crash the app instead of failing; such values are never handed to it.
+ */
+function canBeCiphertext(value: string): boolean {
+  if (!isIOS()) {
+    return value.length > 0;
+  }
+  return (
+    value.length > 0 &&
+    value.length % 4 === 0 &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(value)
+  );
+}
+
+/**
  * The plain text of `encrypted` if it was encrypted with `alias`, otherwise undefined. A cancelled
  * fingerprint or an invalidated key is not an answer, so it is thrown.
  */
@@ -416,6 +458,9 @@ export async function decryptIfThisKey(
   encrypted: string,
   alias: string,
 ): Promise<string | undefined> {
+  if (!canBeCiphertext(encrypted)) {
+    return undefined;
+  }
   try {
     return await decryptJson('', encrypted, alias);
   } catch (e) {
