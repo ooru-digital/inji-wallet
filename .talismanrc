@@ -29,6 +29,8 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: screens/Scan/consentNoteParts.ts
+    checksum: b590179dd1769d1f4f28ff73d8c9f8c67fd9a5a03c0e09fc279172ace2ab77b7
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -434,7 +436,7 @@ fileignoreconfig:
   - filename: screens/Scan/SendVPScreen.tsx
     checksum: deeacb43e74508c1842d11a0a6b2806c49b15bb1b099923e0aca6dd6510cc4f4
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
-    checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
+    checksum: 9082f64e47b764d87493973cceb343516e9ac96102a2382c1a9c7b80f29606e7
   - filename: ios/RNOpenID4VPModule.swift
     checksum: c62c80577be28a06e1aa27bf6a56c3787cd05c59b92f914e6e50b34e04a2b06f
   - filename: assets/InjiHomeLogoSmall.svg
