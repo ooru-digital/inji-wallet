@@ -22,10 +22,17 @@ const REDIRECT_URI_PREFIX = 'redirect_uri:';
 
 type Pairs = [string, string][];
 
+/** How long the wallet waits for the `request_uri` response before failing the request. */
+const REQUEST_URI_TIMEOUT_MS = 15_000;
+/** Largest `request_uri` response accepted; Request Objects are a few KB. */
+const REQUEST_URI_MAX_BYTES = 256 * 1024;
+
 export type ExpandUnsignedRequestUriOptions = {
   fetchImpl?: typeof fetch;
   /** Wallet metadata sent when `request_uri_method=post` (OpenID4VP §5.10). */
   walletMetadata?: Record<string, unknown>;
+  timeoutMs?: number;
+  maxBytes?: number;
 };
 
 function splitPairs(query: string): Pairs {
@@ -84,6 +91,75 @@ function requestUriFetchInit(
     body.set('wallet_metadata', JSON.stringify(walletMetadata));
   }
   return {method: 'POST', headers, body: body.toString()};
+}
+
+const invalidRequestUri = (message: string) =>
+  Object.assign(new Error(message), {
+    code: 'invalid_request_uri',
+    errorCode: 'invalid_request_uri',
+  });
+
+/**
+ * The Request Object at `request_uri`, as text. Runs before the user has consented, so a verifier
+ * that never answers, or answers with something huge, fails the request instead of leaving the
+ * share screen loading.
+ */
+async function fetchRequestObject(
+  requestUri: string,
+  init: RequestInit,
+  {
+    fetchImpl = fetch,
+    timeoutMs = REQUEST_URI_TIMEOUT_MS,
+    maxBytes = REQUEST_URI_MAX_BYTES,
+  }: ExpandUnsignedRequestUriOptions,
+): Promise<string> {
+  const controller = new AbortController();
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(invalidRequestUri(`request_uri did not respond within ${timeoutMs} ms`));
+    }, timeoutMs);
+  });
+
+  try {
+    // The race also bounds a fetch implementation that ignores the abort signal.
+    return await Promise.race([
+      (async () => {
+        const response = await fetchImpl(requestUri, {
+          ...init,
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw invalidRequestUri(
+            `Failed to fetch request_uri (${response.status}): ${requestUri}`,
+          );
+        }
+        const declaredLength = Number(
+          response.headers?.get?.('content-length') ?? NaN,
+        );
+        if (declaredLength > maxBytes) {
+          throw invalidRequestUri('request_uri response is too large');
+        }
+        const text = await response.text();
+        // Length in UTF-16 units: an upper bound check that never undercounts ASCII JWTs.
+        if (text.length > maxBytes) {
+          throw invalidRequestUri('request_uri response is too large');
+        }
+        return text.trim();
+      })(),
+      timeout,
+    ]);
+  } catch (error) {
+    if (timedOut) {
+      throw invalidRequestUri(`request_uri did not respond within ${timeoutMs} ms`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function assertMatchingClientIdentity(
@@ -164,21 +240,11 @@ export async function expandUnsignedRequestUri(
     );
   }
 
-  const doFetch = options.fetchImpl ?? fetch;
-  const response = await doFetch(
+  const body = await fetchRequestObject(
     requestUri,
     requestUriFetchInit(requestUriMethod, options.walletMetadata),
+    options,
   );
-  if (!response.ok) {
-    throw Object.assign(
-      new Error(
-        `Failed to fetch request_uri (${response.status}): ${requestUri}`,
-      ),
-      {code: 'invalid_request_uri', errorCode: 'invalid_request_uri'},
-    );
-  }
-
-  const body = (await response.text()).trim();
   const parts = body.split('.');
   if (parts.length !== 3) {
     throw Object.assign(

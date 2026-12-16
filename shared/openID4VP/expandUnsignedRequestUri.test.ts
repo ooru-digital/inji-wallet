@@ -50,6 +50,55 @@ describe('expandUnsignedRequestUri', () => {
     expect(expanded).not.toContain('request_uri=');
   });
 
+  describe('request_uri limits', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('fails with invalid_request_uri when the verifier never responds, and aborts the fetch', async () => {
+      jest.useFakeTimers();
+      let signal: AbortSignal | undefined;
+      const fetchImpl = jest.fn((_url: string, init: RequestInit) => {
+        signal = init.signal ?? undefined;
+        return new Promise(() => {});
+      }) as unknown as typeof fetch;
+
+      const expanding = expandUnsignedRequestUri(outer, {
+        fetchImpl,
+        timeoutMs: 1000,
+      });
+      jest.advanceTimersByTime(1000);
+
+      await expect(expanding).rejects.toMatchObject({
+        code: 'invalid_request_uri',
+      });
+      expect(signal?.aborted).toBe(true);
+    });
+
+    it('fails with invalid_request_uri when the response says it is too large', async () => {
+      const text = jest.fn();
+      const fetchImpl = jest.fn(async () => ({
+        ok: true,
+        headers: {get: (name: string) => (name === 'content-length' ? '2048' : null)},
+        text,
+      })) as unknown as typeof fetch;
+
+      await expect(
+        expandUnsignedRequestUri(outer, {fetchImpl, maxBytes: 1024}),
+      ).rejects.toMatchObject({code: 'invalid_request_uri'});
+      expect(text).not.toHaveBeenCalled();
+    });
+
+    it('fails with invalid_request_uri when the body is too large', async () => {
+      const fetchImpl = jest.fn(async () => ({
+        ok: true,
+        text: async () => 'x'.repeat(2048),
+      })) as unknown as typeof fetch;
+
+      await expect(
+        expandUnsignedRequestUri(outer, {fetchImpl, maxBytes: 1024}),
+      ).rejects.toMatchObject({code: 'invalid_request_uri'});
+    });
+  });
+
   it('leaves a signed request_uri alone', async () => {
     const jwt = `${b64url({alg: 'ES256', typ: 'oauth-authz-req+jwt'})}.${b64url(
       {client_id: `redirect_uri:${responseUri}`},
