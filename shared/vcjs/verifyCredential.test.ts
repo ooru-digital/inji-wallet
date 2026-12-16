@@ -1,5 +1,10 @@
 import vcjs from '@digitalcredentials/vc';
-import {hasArrayElementDisclosures, verifyCredential} from './verifyCredential';
+import {sha256} from '@noble/hashes/sha256';
+import {
+  disclosuresMatchDigests,
+  hasArrayElementDisclosures,
+  verifyCredential,
+} from './verifyCredential';
 import {isAndroid, isIOS} from '../constants';
 import VCVerifier, {RevocationStatus} from '../vcVerifier/VcVerifier';
 import {VCFormat} from '../VCFormat';
@@ -323,21 +328,37 @@ describe('verifyCredential for formats the verifiers skip', () => {
 describe('SD-JWTs with array-element disclosures', () => {
   const b64 = (value: unknown) =>
     Buffer.from(JSON.stringify(value)).toString('base64url');
-  const sdJwt = (...disclosures: unknown[]) =>
-    [
-      `${b64({alg: 'ES256'})}.${b64({
-        _sd: ['digest-1'],
-        exp: 32503680000,
-      })}.sig`,
-      ...disclosures.map(b64),
-      '',
-    ].join('~');
-  const withArrayDisclosure = sdJwt([
-    'salt',
+  const digestOf = (disclosure: string) =>
+    Buffer.from(sha256(disclosure)).toString('base64url');
+
+  // nationalities: [{"...": <DE>}], disclosed as an object property whose value holds the
+  // array-element digest, as in the OIDF suite's PID.
+  const nationalityDe = b64(['salt-de', 'DE']);
+  const nationalities = b64([
+    'salt-n',
     'nationalities',
-    [{'...': 'digest-2'}],
+    [{'...': digestOf(nationalityDe)}],
   ]);
-  const withoutArrayDisclosure = sdJwt(['salt', 'given_name', 'Erika']);
+  const givenName = b64(['salt-g', 'given_name', 'Erika']);
+  const issuerJwt = (sd: string[]) =>
+    `${b64({alg: 'ES256'})}.${b64({_sd: sd, exp: 32503680000})}.sig`;
+  const sdJwt = (jwt: string, ...disclosures: string[]) =>
+    [jwt, ...disclosures, ''].join('~');
+
+  const arrayJwt = issuerJwt([digestOf(nationalities)]);
+  const withArrayDisclosure = sdJwt(arrayJwt, nationalities, nationalityDe);
+  const withoutArrayDisclosure = sdJwt(
+    issuerJwt([digestOf(givenName)]),
+    givenName,
+  );
+  // A disclosure the issuer never signed a digest for, added to a credential that has an array
+  // element.
+  const withForgedDisclosure = sdJwt(
+    arrayJwt,
+    nationalities,
+    nationalityDe,
+    b64(['salt-x', 'is_admin', true]),
+  );
 
   describe('hasArrayElementDisclosures', () => {
     it('finds a {"...": digest} element inside a disclosure', () => {
@@ -355,6 +376,34 @@ describe('SD-JWTs with array-element disclosures', () => {
     });
   });
 
+  describe('disclosuresMatchDigests', () => {
+    it('accepts disclosures referenced from _sd and from array elements', () => {
+      expect(disclosuresMatchDigests(withArrayDisclosure)).toBe(true);
+      expect(disclosuresMatchDigests(withoutArrayDisclosure)).toBe(true);
+    });
+
+    it('rejects a disclosure whose digest the issuer never signed', () => {
+      expect(disclosuresMatchDigests(withForgedDisclosure)).toBe(false);
+    });
+
+    it('rejects a repeated disclosure', () => {
+      expect(
+        disclosuresMatchDigests(
+          sdJwt(arrayJwt, nationalities, nationalityDe, nationalityDe),
+        ),
+      ).toBe(false);
+    });
+
+    it('rejects a hash algorithm other than sha-256, and anything unparseable', () => {
+      const jwt = `${b64({alg: 'ES256'})}.${b64({
+        _sd: [digestOf(givenName)],
+        _sd_alg: 'sha-512',
+      })}.sig`;
+      expect(disclosuresMatchDigests(sdJwt(jwt, givenName))).toBe(false);
+      expect(disclosuresMatchDigests('not an sd-jwt')).toBe(false);
+    });
+  });
+
   describe('on Android', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -362,20 +411,25 @@ describe('SD-JWTs with array-element disclosures', () => {
       (isIOS as jest.Mock).mockReturnValue(false);
     });
 
+    const result = (verificationStatus: boolean, verificationErrorCode = '') => ({
+      verificationStatus,
+      verificationMessage: '',
+      verificationErrorCode,
+      credentialStatus: notRevoked,
+    });
     const rejectedWith = (verificationErrorCode: string) =>
-      mockVerifier.getVerificationSummary.mockResolvedValue({
-        verificationStatus: false,
-        verificationMessage: '',
-        verificationErrorCode,
-        credentialStatus: notRevoked,
-      });
+      mockVerifier.getVerificationSummary.mockResolvedValue(
+        result(false, verificationErrorCode),
+      );
     const stored = (credential: string) => ({
       credential,
       processedCredential: {fullResolvedPayload: {exp: 32503680000}},
     });
 
-    it('accepts one vcverifier rejects only for its array-element disclosure (debug builds)', async () => {
-      rejectedWith('ERR_INVALID_DISCLOSURE');
+    it('re-verifies the issuer JWT alone when only the array-element disclosure failed (debug builds)', async () => {
+      mockVerifier.getVerificationSummary
+        .mockResolvedValueOnce(result(false, 'ERR_INVALID_DISCLOSURE'))
+        .mockResolvedValueOnce(result(true));
       expect(
         await verifyCredential(
           withArrayDisclosure as any,
@@ -385,7 +439,38 @@ describe('SD-JWTs with array-element disclosures', () => {
       ).toEqual(
         expect.objectContaining({isVerified: true, verificationErrorCode: ''}),
       );
+      expect(mockVerifier.getVerificationSummary).toHaveBeenLastCalledWith(
+        `${arrayJwt}~`,
+        VCFormat.dc_sd_jwt,
+      );
       expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it('fails when the issuer JWT signature does not verify', async () => {
+      mockVerifier.getVerificationSummary
+        .mockResolvedValueOnce(result(false, 'ERR_INVALID_DISCLOSURE'))
+        .mockResolvedValueOnce(
+          result(false, 'ERR_SIGNATURE_VERIFICATION_FAILED'),
+        );
+      expect(
+        await verifyCredential(
+          withArrayDisclosure as any,
+          VCFormat.dc_sd_jwt,
+          stored(withArrayDisclosure),
+        ),
+      ).toEqual(expect.objectContaining({isVerified: false}));
+    });
+
+    it('fails a forged disclosure without re-verifying', async () => {
+      rejectedWith('ERR_INVALID_DISCLOSURE');
+      expect(
+        await verifyCredential(
+          withForgedDisclosure as any,
+          VCFormat.dc_sd_jwt,
+          stored(withForgedDisclosure),
+        ),
+      ).toEqual(expect.objectContaining({isVerified: false}));
+      expect(mockVerifier.getVerificationSummary).toHaveBeenCalledTimes(1);
     });
 
     it('still fails one without array-element disclosures', async () => {

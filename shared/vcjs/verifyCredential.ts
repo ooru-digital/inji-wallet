@@ -16,6 +16,8 @@ import {NativeModules} from 'react-native';
 import {isAndroid, isIOS} from '../constants';
 import {VCFormat, isSdJwtFormat} from '../VCFormat';
 import base64url from 'base64url';
+import {Buffer} from 'buffer';
+import {sha256} from '@noble/hashes/sha256';
 import {isCredentialExpired} from '../credentialExpiry';
 import VCVerifier, {
   CredentialStatusResult,
@@ -130,16 +132,20 @@ async function verifyCredentialForAndroid(
     isSdJwtFormat(credentialFormat) &&
     !vcVerifierResult.verificationStatus &&
     vcVerifierResult.verificationErrorCode === SD_JWT_INVALID_DISCLOSURE &&
-    hasArrayElementDisclosures(credentialString)
+    hasArrayElementDisclosures(credentialString) &&
+    disclosuresMatchDigests(credentialString)
   ) {
+    // vcverifier stops at the failed disclosure check, before the signature. Check the issuer
+    // signature (and status/expiry) on the issuer JWT alone; the digests were checked above.
     console.warn(
-      'Accepting an SD-JWT that vcverifier rejected only because it has array-element disclosures (debug build only)',
+      'Re-verifying an SD-JWT that vcverifier rejected only for its array-element disclosures (debug build only)',
     );
-    return markExpiredIfNeeded(
-      createSuccessfulVerificationResult(),
-      expiryCredential,
-      credentialFormat,
-    );
+    const issuerJwtResult =
+      await VCVerifier.getInstance().getVerificationSummary(
+        `${credentialString.split('~')[0]}~`,
+        credentialFormat,
+      );
+    return handleVcVerifierResponse(issuerJwtResult, verifiableCredential);
   }
   return handleVcVerifierResponse(vcVerifierResult, verifiableCredential);
 }
@@ -148,10 +154,71 @@ async function verifyCredentialForAndroid(
  * vcverifier-aar 1.10.0 looks for disclosure digests only in `_sd` arrays, so an SD-JWT with a
  * selectively disclosable array element (`{"...": digest}`, RFC 9901 section 4.2.4.2), such as the
  * conformance suite's PID `nationalities`, fails with ERR_INVALID_DISCLOSURE although it is valid.
- * Debug builds accept that one failure so conformance tests can store the credential; release builds
- * still reject it until the library is fixed.
+ * Debug builds then verify it themselves (digests here, signature by vcverifier on the issuer JWT)
+ * so conformance tests can store the credential; release builds still reject it until the library
+ * is fixed.
  */
 const SD_JWT_INVALID_DISCLOSURE = 'ERR_INVALID_DISCLOSURE';
+
+/**
+ * Every disclosure's digest (RFC 9901 section 4.2.3, sha-256 only) is referenced exactly once by an
+ * `_sd` entry or a `{"...": digest}` array element, in the issuer payload or another disclosure.
+ */
+export function disclosuresMatchDigests(sdJwt: string): boolean {
+  try {
+    const [issuerJwt, ...rest] = sdJwt.split('~');
+    const payload = JSON.parse(base64url.decode(issuerJwt.split('.')[1]));
+    if ((payload._sd_alg ?? 'sha-256') !== 'sha-256') {
+      return false;
+    }
+    const encoded = rest.filter(segment => segment && !segment.includes('.'));
+    const disclosures = encoded.map(segment =>
+      JSON.parse(base64url.decode(segment)),
+    );
+
+    const referenced: string[] = [];
+    const collect = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        value.forEach(element => {
+          const digest =
+            element !== null &&
+            typeof element === 'object' &&
+            !Array.isArray(element) &&
+            Object.keys(element).length === 1
+              ? (element as Record<string, unknown>)['...']
+              : undefined;
+          if (typeof digest === 'string') {
+            referenced.push(digest);
+          } else {
+            collect(element);
+          }
+        });
+      } else if (value !== null && typeof value === 'object') {
+        Object.entries(value as Record<string, unknown>).forEach(([key, v]) => {
+          if (key === '_sd' && Array.isArray(v)) {
+            v.forEach(d => typeof d === 'string' && referenced.push(d));
+          } else {
+            collect(v);
+          }
+        });
+      }
+    };
+    collect(payload);
+    disclosures.forEach(disclosure => collect(disclosure.slice(1)));
+
+    const digests = encoded.map(segment =>
+      base64url.encode(Buffer.from(sha256(segment))),
+    );
+    return (
+      new Set(digests).size === digests.length &&
+      digests.every(
+        digest => referenced.filter(ref => ref === digest).length === 1,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
 
 export function hasArrayElementDisclosures(sdJwt: string): boolean {
   try {
