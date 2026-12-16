@@ -45,10 +45,11 @@ const model = createModel(
   {
     info: {} as AppInfo,
     serviceRefs: {} as AppServices,
-    isReadError: false,
     isDecryptError: false,
     isKeyInvalidateError: false,
     isBiometricCancelled: false,
+    isUnsupportedDevice: false,
+    isStorageSetupFailed: false,
     linkCode: '',
     authorizationRequest: '',
   },
@@ -71,6 +72,9 @@ const model = createModel(
       RESET_AUTHORIZATION_REQUEST: () => ({}),
       BIOMETRIC_CANCELLED: () => ({}),
       RETRY_BIOMETRIC: () => ({}),
+      UNSUPPORTED_DEVICE: () => ({}),
+      STORAGE_SETUP_FAILED: () => ({}),
+      RETRY_STORAGE_SETUP: () => ({}),
     },
   },
 );
@@ -118,6 +122,17 @@ export const appMachine = model.createMachine(
       RETRY_BIOMETRIC: {
         actions: 'retryStoreBiometric',
       },
+      // The phone has no hardware-backed keystore, so the store can't be opened (see store.ts).
+      UNSUPPORTED_DEVICE: {
+        actions: 'setUnsupportedDevice',
+      },
+      // The store couldn't set up its key or storage (see store.ts); the holder can try again.
+      STORAGE_SETUP_FAILED: {
+        actions: 'setStorageSetupFailed',
+      },
+      RETRY_STORAGE_SETUP: {
+        actions: ['unsetStorageSetupFailed', 'retryStoreSetup'],
+      },
       // The store is open again; the waiting page stays up until then, prompt included.
       READY: {
         actions: 'unsetBiometricCancelled',
@@ -132,15 +147,11 @@ export const appMachine = model.createMachine(
             on: {
               READY: {
                 actions: [
-                  'unsetIsReadError',
                   'unsetIsDecryptError',
                   'resetKeyInvalidateError',
                   'unsetBiometricCancelled',
                 ],
                 target: 'checkKeyPairs',
-              },
-              ERROR: {
-                actions: ['setIsReadError', 'updateKeyInvalidateError'],
               },
             },
           },
@@ -321,8 +332,17 @@ export const appMachine = model.createMachine(
           send({...event, type: `APP_${event.type}`}, {to: serviceRef}),
         ),
       ),
-      setIsReadError: assign({
-        isReadError: true,
+      setUnsupportedDevice: assign({
+        isUnsupportedDevice: true,
+      }),
+      setStorageSetupFailed: assign({
+        isStorageSetupFailed: true,
+      }),
+      unsetStorageSetupFailed: assign({
+        isStorageSetupFailed: false,
+      }),
+      retryStoreSetup: send(StoreEvents.RETRY_SETUP(), {
+        to: context => context.serviceRefs.store,
       }),
       setBiometricCancelled: assign({
         isBiometricCancelled: true,
@@ -338,9 +358,6 @@ export const appMachine = model.createMachine(
       }),
       unsetIsDecryptError: assign({
         isDecryptError: false,
-      }),
-      unsetIsReadError: assign({
-        isReadError: false,
       }),
 
       updateKeyInvalidateError: model.assign({
@@ -597,8 +614,12 @@ export function selectIsBiometricCancelled(state: State) {
   return state.context.isBiometricCancelled;
 }
 
-export function selectIsReadError(state: State) {
-  return state.context.isReadError;
+export function selectIsUnsupportedDevice(state: State) {
+  return state.context.isUnsupportedDevice;
+}
+
+export function selectIsStorageSetupFailed(state: State) {
+  return state.context.isStorageSetupFailed;
 }
 
 export function selectIsDecryptError(state: State) {

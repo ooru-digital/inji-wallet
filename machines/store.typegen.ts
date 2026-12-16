@@ -99,7 +99,7 @@ export interface Typegen0 {
     checkStorageInitialisedOrNot: 'ERROR';
     clear: 'KEY_RECEIVED';
     clearKeys: 'done.invoke.store.checkFreshInstall:invocation[0]';
-    generateEncryptionKey: 'ERROR' | 'IGNORE' | 'READY';
+    generateEncryptionKey: 'ERROR' | 'IGNORE' | 'READY' | 'RETRY_SETUP';
     getEncryptionKey: 'TRY_AGAIN';
     hasEncryptionKey: 'RETRY_BIOMETRIC';
     store:
@@ -117,6 +117,7 @@ export interface Typegen0 {
     | 'generatingEncryptionKey'
     | 'gettingEncryptionKey'
     | 'ready'
-    | 'resettingStorage';
+    | 'resettingStorage'
+    | 'setupFailed';
   tags: never;
 }
