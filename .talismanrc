@@ -21,6 +21,8 @@ fileignoreconfig:
     checksum: 42081ff250d2b3d5996997078d5d84e5bcff522ba41af5e14629b409303e87de
   - filename: components/revamp/translations.test.ts
     checksum: 3682ff1a1f212ef8d9683e3214af8f962740e586ef6d72b36331bbc1e93b066f
+  - filename: shared/snapKyc/compressFaceImage.test.ts
+    checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -516,8 +518,10 @@ fileignoreconfig:
     checksum: 468a5fc188c4498201c2e65fbf53f9a1edf124a36d1bb27ec151deee3f4d7b32
   - filename: shared/mdoc/presentmentActivityLog.test.ts
     checksum: fffc7ad55271b824f91950b388b3d2b5ab6cc26d83b41308c015d5a5dee262fd
+  - filename: screens/History/useNotificationList.ts
+    checksum: e24c0858611ffb6bc113cb01738ef0274d0dab4cedaa7414d1d1c58365b97006
   - filename: screens/History/HistoryScreenController.ts
-    checksum: d28d456d6f41b07730166b087c0d3bcb26209d4ff4bd4a0a5db63ccc10a0a65a
+    checksum: 85d9c82fa282872457b4a12711897c4d6bcc1f3e69b5624494f14e824db874c4
   - filename: screens/History/NotificationDetailModal.test.tsx
     checksum: 7e6dc06ae17bfc0da4d961d0c7fa129c2b4a58c2100d077de2d4c715c98bb169
   - filename: screens/History/NotificationDetailModal.tsx

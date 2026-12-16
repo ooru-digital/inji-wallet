@@ -54,15 +54,16 @@ export const ScanLayout: React.FC = () => {
       sendVcScreenController.receiverInfo?.deviceName ||
       t('unknownVerifier');
   const sharedCards = controller.isVPSharingSuccess
-    ? Object.values(sendVPScreenController.userSelectedVCs ?? {})
-        .flat()
-        .map(vc => ({
-          vcMetadata: vc.vcMetadata,
-          selectedDisclosures:
-            sendVPScreenController.userSelectedDisclosuresByVc?.[
-              VCMetadata.fromVcMetadataString(vc.vcMetadata).getVcKey()
-            ],
-        }))
+    ? Object.entries(sendVPScreenController.userSelectedVCs ?? {}).flatMap(
+        ([requestId, vcs]) =>
+          vcs.map(vc => ({
+            vcMetadata: vc.vcMetadata,
+            selectedDisclosures:
+              sendVPScreenController.userSelectedDisclosuresByRequest?.[
+                requestId
+              ]?.[VCMetadata.fromVcMetadataString(vc.vcMetadata).getVcKey()],
+          })),
+      )
     : sendVcScreenController.selectedVc?.vcMetadata
     ? [{vcMetadata: sendVcScreenController.selectedVc.vcMetadata}]
     : [];
@@ -181,36 +182,11 @@ export const ScanLayout: React.FC = () => {
           name={SCAN_ROUTES.SendVPScreen}
           component={SendVPScreen}
           options={{
+            // SendVPScreen draws its own header. Showing the native header only once loading
+            // ends made Android lay the screen out at full height first, so the share button
+            // rendered off-screen until the resize arrived.
+            headerShown: false,
             title: t('SendVPScreen:requester'),
-            headerTitle: props => (
-              <View style={Theme.Styles.sendVPHeaderContainer}>
-                <Text style={Theme.Styles.sendVPHeaderTitle}>
-                  {props.children}
-                </Text>
-                {controller.vpVerifierName && (
-                  <Text style={Theme.Styles.sendVPHeaderSubTitle}>
-                    {controller.vpVerifierName}
-                  </Text>
-                )}
-              </View>
-            ),
-            headerBackVisible: false,
-            headerRight: () =>
-              !I18nManager.isRTL && (
-                <Icon
-                  name="close"
-                  color={Theme.Colors.blackIcon}
-                  onPress={controller.DISMISS}
-                />
-              ),
-            headerLeft: () =>
-              I18nManager.isRTL && (
-                <Icon
-                  name="close"
-                  color={Theme.Colors.blackIcon}
-                  onPress={controller.DISMISS}
-                />
-              ),
           }}
         />
       </ScanStack.Navigator>

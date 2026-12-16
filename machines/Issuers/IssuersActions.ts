@@ -3,7 +3,7 @@ import {
   getDisplayObjectForCurrentLanguage,
   Issuers_Key_Ref,
   OIDCErrors,
-  selectCredentialRequestKey,
+  getJwtProofSigningAlgorithms,
 } from '../../shared/openId4VCI/Utils';
 import {
   EXPIRED_VC_ERROR_CODE,
@@ -40,6 +40,8 @@ import {logState} from '../../shared/commonUtil';
 import {createOpenID4VPMachine} from '../openID4VP/openID4VPMachine';
 import VciClient from '../../shared/vciClient/VciClient';
 import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
+import {getFaceAttribute} from '../../components/VC/common/VCUtils';
+import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 
 const {RNSecureKeystoreModule} = NativeModules;
 
@@ -100,15 +102,13 @@ export const IssuersActions = (model: any) => {
     }),
     setSelectedCredentialType: model.assign({
       selectedCredentialType: (_: any, event: any) => event.credType,
-      wellknownKeyTypes: (_: any, event: any) => {
-        const proofTypesSupported = event.credType.proof_types_supported;
-        if (proofTypesSupported?.jwt) {
-          return proofTypesSupported.jwt
-            .proof_signing_alg_values_supported as string[];
-        } else {
-          return [] as string[];
-        }
-      },
+      wellknownKeyTypes: (_: any, event: any) =>
+        getJwtProofSigningAlgorithms(event.credType),
+      proofTypesSupported: (_: any, event: any) =>
+        Object.keys(event.credType.proof_types_supported ?? {}),
+      cryptographicBindingMethods: (_: any, event: any) =>
+        (event.credType.cryptographic_binding_methods_supported ??
+          []) as string[],
     }),
     setSupportedCredentialTypes: model.assign({
       supportedCredentialTypes: (_: any, event: any) => event.data,
@@ -339,13 +339,8 @@ export const IssuersActions = (model: any) => {
     ),
 
     setSelectedKey: model.assign({
-      keyType: (context: any, event: any) => {
-        const keyType = selectCredentialRequestKey(
-          context.wellknownKeyTypes,
-          event.data,
-        );
-        return keyType;
-      },
+      keyType: (_: any, event: any) => event.data.keyType,
+      bindingMethod: (_: any, event: any) => event.data.bindingMethod,
     }),
 
     setSelectedIssuers: model.assign({
@@ -454,6 +449,10 @@ export const IssuersActions = (model: any) => {
       wellknownKeyTypes: (_: any, event: any) => {
         return event.proofSigningAlgosSupported;
       },
+      cryptographicBindingMethods: (_: any, event: any) =>
+        event.cryptographicBindingMethodsSupported ?? [],
+      proofTypesSupported: (_: any, event: any) =>
+        event.proofTypesSupported ?? [],
     }),
     setSelectedCredentialIssuer: model.assign({
       credentialOfferCredentialIssuer: (_: any, event: any) => {
@@ -605,6 +604,16 @@ export const IssuersActions = (model: any) => {
     setPrivateKey: assign({
       privateKey: (_, event: any) => event.data.privateKey as string,
     }),
+
+    // A photo given as a link is saved now, so a later face check does not wait for the download.
+    prefetchCardPortrait: (context: any) => {
+      prefetchPortraits([
+        getFaceAttribute(
+          context.credentialWrapper?.verifiableCredential,
+          context.vcMetadata?.format,
+        ),
+      ]);
+    },
 
     logDownloaded: send(
       context => {

@@ -1,7 +1,13 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Column, Row, Text} from '../../components/ui';
 import {Theme} from '../../components/ui/styleUtils';
-import {Pressable, RefreshControl, StyleSheet, View} from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {useMyVcsTab} from './MyVcsTabController';
 import {HomeScreenTabProps} from './HomeScreen';
 import {AddVcModal} from './MyVcs/AddVcModal';
@@ -34,10 +40,9 @@ import {
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {WalletHome} from '../../components/revamp/WalletHome';
 import {WalletHeader} from '../../components/revamp/WalletHeader';
+import {useHasUnreadNotifications} from '../History/useNotificationList';
 import {
   AlertCircleIcon,
-  BellIcon,
-  CarouselIcon,
   PlusIcon,
   StackIcon,
   ShieldXIcon,
@@ -182,8 +187,12 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
     Array<Record<string, VCMetadata>>
   >([]);
   const [showPinVc, setShowPinVc] = useState(true);
-  const [stackView, setStackView] = useState(false);
+  const [stackView] = useState(false);
   const navigation = useNavigation<any>();
+  const isFocused = useIsFocused();
+  const hasUnreadNotifications = useHasUnreadNotifications(isFocused);
+  const openNotifications = () =>
+    navigation.navigate(BOTTOM_TAB_ROUTES.history);
   const showWalletHome = vcMetadataOrderedByPinStatus.length > 0 && !stackView;
   const [highlightCardLayout, setHighlightCardLayout] = useState<null | {
     x: number;
@@ -417,7 +426,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
   )}${failedVCsList}`;
 
   const isDownloadFailedVcs =
-    useIsFocused() &&
+    isFocused &&
     controller.downloadFailedVcs.length >= 1 &&
     !controller.AddVcModalService &&
     !controller.GetVcModalService;
@@ -471,37 +480,24 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
             searchIndex={searchIndex}
             refreshing={controller.isRefreshingVcs}
             onRefresh={controller.REFRESH}
-            onAdd={props.onBrowseIssuers}
+            onAdd={props.onAddCredential}
             isCardTourStep={controller.isTourGuide || isFirstCardTourDue}
             startCardTour={isFirstCardTourDue}
             openVcKey={props.openVcKey}
             onVcOpened={props.onVcOpened}
             highlightVcKey={props.highlightVcKey}
             onHighlightTaken={props.onHighlightTaken}
+            onNotifications={openNotifications}
+            hasUnreadNotifications={hasUnreadNotifications}
           />
         ) : (
           <WalletHeader
             countText={cardsAvailableText}
             onAvatar={() => navigation.navigate(BOTTOM_TAB_ROUTES.settings)}
-            onAdd={props.onBrowseIssuers}
+            onAdd={props.onAddCredential}
             searching={false}
-            menu={[
-              {
-                label: 'Notifications',
-                icon: col => <BellIcon color={col} />,
-                onPress: () => navigation.navigate(BOTTOM_TAB_ROUTES.history),
-              },
-              ...(stackView
-                ? [
-                    {
-                      label: 'Carousel view',
-                      icon: (col: string) => <CarouselIcon color={col} />,
-                      onPress: () => setStackView(false),
-                      separated: true,
-                    },
-                  ]
-                : []),
-            ]}
+            onNotifications={openNotifications}
+            hasUnreadNotifications={hasUnreadNotifications}
           />
         )}
         <Column fill pY={2} pX={8} style={showWalletHome && {display: 'none'}}>
@@ -651,10 +647,11 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
           )}
           {controller.vcMetadatas.length === 0 && (
             <React.Fragment>
-              <Column
-                scroll
-                fill
-                style={emptyStyles.page}
+              {/* Not Column scroll: that puts `fill` on the content, which then can't grow past
+                  the screen to scroll, e.g. at a large font size. */}
+              <ScrollView
+                style={emptyStyles.scroll}
+                contentContainerStyle={emptyStyles.page}
                 refreshControl={
                   <RefreshControl
                     refreshing={controller.isRefreshingVcs}
@@ -687,7 +684,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
                     </Copilot>
                   </View>
                 </View>
-              </Column>
+              </ScrollView>
             </React.Fragment>
           )}
         </Column>
@@ -797,6 +794,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
 };
 
 const emptyStyles = StyleSheet.create({
+  scroll: {flex: 1},
   page: {flexGrow: 1},
   empty: {
     flex: 1,

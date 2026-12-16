@@ -102,9 +102,12 @@ function saveReadState(key: string, value: string) {
 /**
  * Read state for the notifications list: everything logged after the last "Mark all as
  * read" is unread until it is opened. Until the stored state has loaded, nothing is shown
- * as unread.
+ * as unread. It is loaded again whenever `reloadKey` changes.
  */
-export function useNotificationReadState(activities: ActivityLike[]) {
+export function useNotificationReadState(
+  activities: ActivityLike[],
+  reloadKey?: unknown,
+) {
   const [lastReadAt, setLastReadAt] = useState<number | null>(null);
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
@@ -130,7 +133,7 @@ export function useNotificationReadState(activities: ActivityLike[]) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const isUnread = useCallback(
     (activity: ActivityLike) => isActivityUnread(activity, lastReadAt, readIds),

@@ -26,7 +26,7 @@ export const openID4VPMachine = model.createMachine(
     initial: 'waitingForData',
     on: {
       AUTHENTICATE_VIA_PRESENTATION: {
-        actions: ['setPresentationRequest', 'setFlowType'],
+        actions: ['resetSelectedVCs', 'setPresentationRequest', 'setFlowType'],
         target: 'checkFaceAuthConsent',
       },
       DISMISS_POPUP: [
@@ -52,6 +52,8 @@ export const openID4VPMachine = model.createMachine(
         on: {
           AUTHENTICATE: {
             actions: [
+              // A new request: cards picked for an earlier one must never be sent to this one.
+              'resetSelectedVCs',
               'setUrlEncodedAuthorizationRequest',
               'setFlowType',
               'setMiniViewShareSelectedVC',
@@ -65,75 +67,14 @@ export const openID4VPMachine = model.createMachine(
       checkFaceAuthConsent: {
         entry: ['setIsShowLoadingScreen', 'getFaceAuthConsent'],
         on: {
-          STORE_RESPONSE: {target: 'checkIfClientValidationIsRequired'},
-        },
-      },
-      checkIfClientValidationIsRequired: {
-        invoke: {
-          src: 'shouldValidateClient',
-          onDone: [
-            {
-              cond: 'isClientValidationRequred',
-              actions: 'updateShowFaceAuthConsent',
-              target: 'getTrustedVerifiersList',
-            },
-            {
-              actions: 'updateShowFaceAuthConsent',
-              target: 'getKeyPairFromKeystore',
-            },
-          ],
-        },
-      },
-      getTrustedVerifiersList: {
-        invoke: {
-          src: 'fetchTrustedVerifiers',
-          onDone: {
-            actions: 'setTrustedVerifiers',
-            target: 'getKeyPairFromKeystore',
-          },
-          onError: {
-            actions: [
-              'setTrustedVerifiersApiCallError',
-              'resetIsShowLoadingScreen',
-            ],
-          },
-        },
-      },
-      getKeyPairFromKeystore: {
-        invoke: {
-          src: 'getKeyPair',
-          onDone: {
-            actions: ['loadKeyPair'],
-            target: 'checkKeyPair',
-          },
-          onError: [
-            {
-              actions: 'setError',
-            },
-          ],
-        },
-      },
-      checkKeyPair: {
-        description: 'checks whether key pair is generated',
-        invoke: {
-          src: 'getSelectedKey',
-          onDone: [
+          STORE_RESPONSE: [
             {
               cond: 'isAuthorizationFlow',
-              actions: [
-                'setAuthenticationResponseForPresentationAuthFlow',
-                'resetIsShowLoadingScreen',
-              ],
+              actions: ['setAuthenticationResponseForPresentationAuthFlow'],
               target: 'checkVerifierTrust',
             },
             {
-              cond: 'hasKeyPair',
               target: 'authenticateVerifier',
-            },
-          ],
-          onError: [
-            {
-              actions: 'setError',
             },
           ],
         },
@@ -157,10 +98,12 @@ export const openID4VPMachine = model.createMachine(
             },
           ],
         },
-        exit: 'resetIsShowLoadingScreen',
       },
       checkVerifierTrust: {
+        entry: ['resetIsShowLoadingScreen'],
         invoke: {
+          // Has Verifier communications happened before and user has given the trust consent
+          // This is not related to Wallet's pre-registered Verifier
           src: 'isVerifierTrusted',
           onDone: [
             {
@@ -237,11 +180,25 @@ export const openID4VPMachine = model.createMachine(
       },
 
       getVCsSatisfyingAuthRequest: {
-        entry: ['dismissTrustModal'],
+        entry: ['setIsShowLoadingScreen', 'dismissTrustModal'],
         on: {
           DOWNLOADED_VCS: {
-            actions: 'getVcsMatchingAuthRequest',
+            actions: ['setAvailableWalletCredentials', 'prefetchCardPortraits'],
+            target: 'matchVPRequestWithVCs',
+          },
+        },
+      },
+
+      matchVPRequestWithVCs: {
+        invoke: {
+          src: 'getMatchingCredentialsForVPRequest',
+          onDone: {
+            actions: ['setMatchingVCs', 'resetIsShowLoadingScreen'],
             target: 'checkIfAnyMatchingVCs',
+          },
+          onError: {
+            actions: ['setError'],
+            target: 'showError',
           },
         },
       },
@@ -249,68 +206,36 @@ export const openID4VPMachine = model.createMachine(
       checkIfAnyMatchingVCs: {
         always: [
           {
-            cond: 'hasNoMatchingVCsAndIsAuthorizationFlow',
+            cond: 'hasNoMatchingVCs',
             target: 'noMatchingVCs',
           },
           {
-            cond: 'isSimpleOpenID4VPShare',
             target: 'selectingVCs',
-          },
-          {
-            target: 'setSelectedVC',
           },
         ],
       },
 
       noMatchingVCs: {
-        entry: [
-          model.assign({
-            error: () => OVP_ERROR_MESSAGES.NO_MATCHING_VCS,
-          }),
+        always: [
+          {
+            cond: 'isAuthorizationFlow',
+            actions: [
+              () => console.error('No matching VCs found'),
+              model.assign({
+                error: () => OVP_ERROR_MESSAGES.NO_MATCHING_VCS,
+              }),
+            ],
+            target: 'authFlowFailed',
+          },
+          {
+            actions: 'sendNoMatchingVcsErrorToVerifier',
+            target: 'showError',
+          },
         ],
-        always: [{target: 'authFlowFailed'}],
       },
 
-      setSelectedVC: {
-        entry: send('SET_SELECTED_VC'),
-        on: {
-          SET_SELECTED_VC: [
-            {
-              actions: 'compareAndStoreSelectedVC',
-              target: 'checkIfMatchingVCsHasSelectedVC',
-            },
-          ],
-        },
-      },
-      checkIfMatchingVCsHasSelectedVC: {
-        entry: send('CHECK_SELECTED_VC'),
-        on: {
-          CHECK_SELECTED_VC: [
-            {
-              cond: 'isSelectedVCMatchingRequest',
-              target: 'getConsentForVPSharing',
-            },
-            {
-              cond: 'isAuthorizationFlow',
-              actions: [
-                model.assign({
-                  error: () => 'credential mismatch detected',
-                }),
-              ],
-              target: '#OpenID4VP.authFlowFailed',
-            },
-            {
-              actions: [
-                model.assign({
-                  error: () => 'credential mismatch detected',
-                }),
-              ],
-              target: 'showError',
-            },
-          ],
-        },
-      },
       selectingVCs: {
+        entry: ['resetIsShowLoadingScreen'],
         // TODO: On entering this state, an event can be sent to parent stating VCs matching done and ready for selection
         on: {
           VERIFY_AND_ACCEPT_REQUEST: {
@@ -430,12 +355,8 @@ export const openID4VPMachine = model.createMachine(
         on: {
           FACE_VALID: [
             {
-              cond: 'hasKeyPair',
               actions: 'updateFaceCaptureBannerStatus',
               target: 'sendingVP',
-            },
-            {
-              target: 'checkKeyPair',
             },
           ],
           FACE_INVALID: [
@@ -662,8 +583,12 @@ export const openID4VPMachine = model.createMachine(
       },
       showError: {
         id: 'showError',
+        entry: ['resetIsShowLoadingScreen'],
         on: {
+          // A retry only sends again what the holder picked for this request. Errors that come
+          // before a selection (no matching card, verifier authentication) have nothing to retry.
           RETRY: {
+            cond: 'hasSelectedVCs',
             actions: ['resetError', 'incrementOpenID4VPRetryCount'],
             target: 'sendingVP',
           },
@@ -672,11 +597,15 @@ export const openID4VPMachine = model.createMachine(
           },
           RESET_ERROR: {
             actions: 'resetError',
+            target: 'waitingForData',
           },
         },
       },
       success: {
         id: 'success',
+        invoke: {
+          src: 'redirectToVerifier',
+        },
       },
       authFlowFailed: {
         entry: [

@@ -40,9 +40,9 @@
 "storeTrustedVerifier": "done.invoke.OpenID4VP.storeTrustedVerifier:invocation[0]";
         };
         missingImplementations: {
-          actions: "compareAndStoreSelectedVC" | "dismissTrustModal" | "forwardToParent" | "getFaceAuthConsent" | "getVcsMatchingAuthRequest" | "incrementOpenID4VPRetryCount" | "loadKeyPair" | "logActivity" | "resetError" | "resetFaceCaptureBannerStatus" | "resetIsFaceVerificationRetryAttempt" | "resetIsShareWithSelfie" | "resetIsShowLoadingScreen" | "resetOpenID4VPRetryCount" | "setAuthenticationError" | "setAuthenticationResponse" | "setAuthenticationResponseForPresentationAuthFlow" | "setConstructVPError" | "setError" | "setFlowType" | "setIsFaceVerificationRetryAttempt" | "setIsOVPViaDeepLink" | "setIsShareWithSelfie" | "setIsShowLoadingScreen" | "setMiniViewShareSelectedVC" | "setPresentationRequest" | "setSelectedVCs" | "setSendVPShareError" | "setShareLogTypeUnverified" | "setShowFaceAuthConsent" | "setSignVPError" | "setTrustedVerifiers" | "setTrustedVerifiersApiCallError" | "setUnsignedVPToken" | "setUrlEncodedAuthorizationRequest" | "showTrustConsentModal" | "storeShowFaceAuthConsent" | "updateFaceCaptureBannerStatus" | "updateShowFaceAuthConsent";
+          actions: "compareAndStoreSelectedVC" | "resetSelectedVCs" | "dismissTrustModal" | "forwardToParent" | "getFaceAuthConsent" | "getVcsMatchingAuthRequest" | "incrementOpenID4VPRetryCount" | "loadKeyPair" | "logActivity" | "resetError" | "resetFaceCaptureBannerStatus" | "resetIsFaceVerificationRetryAttempt" | "resetIsShareWithSelfie" | "resetIsShowLoadingScreen" | "resetOpenID4VPRetryCount" | "setAuthenticationError" | "setAuthenticationResponse" | "setAuthenticationResponseForPresentationAuthFlow" | "setConstructVPError" | "setError" | "setFlowType" | "setIsFaceVerificationRetryAttempt" | "setIsOVPViaDeepLink" | "setIsShareWithSelfie" | "setIsShowLoadingScreen" | "setMiniViewShareSelectedVC" | "setPresentationRequest" | "setSelectedVCs" | "setSendVPShareError" | "setShareLogTypeUnverified" | "setShowFaceAuthConsent" | "setSignVPError" | "setTrustedVerifiers" | "setTrustedVerifiersApiCallError" | "setUnsignedVPToken" | "setUrlEncodedAuthorizationRequest" | "showTrustConsentModal" | "storeShowFaceAuthConsent" | "updateFaceCaptureBannerStatus" | "updateShowFaceAuthConsent";
           delays: never;
-          guards: "hasKeyPair" | "hasNoMatchingVCsAndIsAuthorizationFlow" | "isAnyVCHasImage" | "isAuthorizationFlow" | "isClientValidationRequred" | "isFaceVerificationRetryAttempt" | "isNotAuthorizationFlow" | "isSelectedVCMatchingRequest" | "isShareWithSelfie" | "isSimpleOpenID4VPShare" | "showFaceAuthConsentScreen";
+          guards: "hasKeyPair" | "hasSelectedVCs" | "hasNoMatchingVCsAndIsAuthorizationFlow" | "isAnyVCHasImage" | "isAuthorizationFlow" | "isClientValidationRequred" | "isFaceVerificationRetryAttempt" | "isNotAuthorizationFlow" | "isSelectedVCMatchingRequest" | "isShareWithSelfie" | "isSimpleOpenID4VPShare" | "showFaceAuthConsentScreen";
           services: "fetchTrustedVerifiers" | "getAuthenticationResponse" | "getKeyPair" | "getSelectedKey" | "isVerifierTrusted" | "sendSelectedCredentialsForVP" | "sendVP" | "shareDeclineStatus" | "shouldValidateClient" | "signVP" | "storeTrustedVerifier";
         };
         eventsCausingActions: {
@@ -65,6 +65,7 @@
 "setAuthenticationResponseForPresentationAuthFlow": "done.invoke.OpenID4VP.checkKeyPair:invocation[0]";
 "setConstructVPError": "error.platform.OpenID4VP.sendingVP.constructVP.constructing:invocation[0]";
 "setError": "error.platform.OpenID4VP.checkKeyPair:invocation[0]" | "error.platform.OpenID4VP.getKeyPairFromKeystore:invocation[0]";
+"resetSelectedVCs": "AUTHENTICATE" | "AUTHENTICATE_VIA_PRESENTATION";
 "setFlowType": "AUTHENTICATE" | "AUTHENTICATE_VIA_PRESENTATION";
 "setIsFaceVerificationRetryAttempt": "FACE_INVALID";
 "setIsOVPViaDeepLink": "AUTHENTICATE";
@@ -99,6 +100,7 @@
 "isNotAuthorizationFlow": "LOG_ACTIVITY";
 "isSelectedVCMatchingRequest": "CHECK_SELECTED_VC";
 "isShareWithSelfie": "CONFIRM" | "done.invoke.OpenID4VP.sendingVP.sendVP:invocation[0]";
+"hasSelectedVCs": "RETRY";
 "isSimpleOpenID4VPShare": "" | "CANCEL" | "DISMISS" | "DISMISS_POPUP" | "FACE_VERIFICATION_CONSENT";
 "showFaceAuthConsentScreen": "CONFIRM";
         };

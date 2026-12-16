@@ -122,13 +122,8 @@ export const ScanScreen: React.FC = () => {
     }
   }, [scanScreenController.isScanning]);
 
-  const showErrorModal =
-    sendVPScreenController.scanScreenError ||
-    (errorModal.show &&
-      (sendVPScreenController.flowType ===
-        VCShareFlowType.MINI_VIEW_SHARE_OPENID4VP ||
-        sendVPScreenController.flowType ===
-          VCShareFlowType.MINI_VIEW_SHARE_WITH_SELFIE_OPENID4VP));
+  // Online requests are shown on the Share Request screen, which shows their errors itself.
+  const showErrorModal = sendVPScreenController.scanScreenError;
 
   const {appService} = useContext(GlobalContext);
 

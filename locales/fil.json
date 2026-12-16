@@ -68,6 +68,7 @@
     "notMatchedMessage": "Hindi tumugma ang iyong mukha. Subukang muli gamit ang mga tip na ito.",
     "notVerifiedMessage": "Hindi namin makumpirma na ikaw ito. Subukang muli gamit ang mga tip na ito.",
     "portraitUnavailableMessage": "Hindi namin ma-load ang larawan sa iyong card. Tingnan ang iyong koneksyon sa internet at subukang muli.",
+    "portraitInsecureMessage": "Hindi ligtas na masusuri ang larawan sa card na ito, kaya hindi ito maibabahagi gamit ang selfie. Pakikontak ang nag-isyu ng card na ito.",
     "tipLighting": "Humarap sa ilaw at iwasang may bintana sa likod mo",
     "tipCoverings": "Tanggalin ang salamin, mask o sombrero",
     "tipSteady": "Panatilihin ang mukha sa gitna at huwag gumalaw",
@@ -90,6 +91,10 @@
     "scanToAdd": {
       "title": "I-scan para Idagdag",
       "description": "I-scan ang credential offer mula sa screen, sulat o SMS ng issuer."
+    },
+    "searchIssuers": {
+      "title": "Maghanap ng Issuer",
+      "description": "Hanapin ang issuer sa listahan at mag-download ng credential mula sa kanila."
     },
     "signedNote": "Direktang nagmumula ang mga credential sa nag-isyung awtoridad at digitally signed ang mga ito. Hindi ito mababago ng CredIssuer."
   },
@@ -128,7 +133,8 @@
     "issuerQr": {
       "info": "Inisyu ng {{issuer}} ang QR code na ito kasama ng iyong credential. Ini-scan ito ng verifier para basahin at suriin ang iyong mga detalye, kaya ipakita lang ito sa mga verifier na pinagkakatiwalaan mo.",
       "infoGeneric": "Inisyu ang QR code na ito kasama ng iyong credential. Ini-scan ito ng verifier para basahin at suriin ang iyong mga detalye, kaya ipakita lang ito sa mga verifier na pinagkakatiwalaan mo.",
-      "walletInfo": "Ini-scan ng verifier ang QR code na ito para basahin at suriin ang iyong credential, kaya ipakita lang ito sa mga verifier na pinagkakatiwalaan mo."
+      "walletInfo": "Ini-scan ng verifier ang QR code na ito para basahin at suriin ang iyong credential, kaya ipakita lang ito sa mga verifier na pinagkakatiwalaan mo.",
+      "unavailable": "Walang QR code ang card na ito. Gamitin ang Ibahagi para ipadala ito sa verifier."
     },
     "mdocShare": {
       "titleCredential": "Ipakita ang Credential",
@@ -1206,6 +1212,7 @@
     "required": "Kailangan",
     "requiredPickOne": "Kailangan · pumili ng isa",
     "pickOneHint": "Tumutugma ang mga card na ito sa kanilang kahilingan. Piliin ang gusto mong gamitin.",
+    "homeCardOutsideRequest": "Hindi hinihingi ng kahilingang ito ang card na pinili mo. Pumili ng card sa ibaba para magpatuloy.",
     "requestedCard": "Hinihinging card",
     "shares": "Ibinabahagi:",
     "sharesPickedDetails": "Ang mga detalyeng pipiliin mo sa ibaba",
@@ -1451,7 +1458,7 @@
     "scanTitle": "I-scan para Magdagdag o Magbahagi",
     "scanMessage": "I-tap ang Scan at itutok ang camera sa QR code ng issuer para magdagdag ng card, o sa QR code ng verifier para ibahagi ang iyong mga credential.",
     "moreTitle": "Manatiling Updated",
-    "moreMessage": "Nasa ⋯ ang iyong mga notification. Ipinapakita ng mga notification ang bawat credential na dina-download o ibinabahagi mo.",
+    "moreMessage": "I-tap ang kampana para sa iyong mga notification. Ipinapakita ng mga ito ang bawat credential na dina-download o ibinabahagi mo.",
     "quickTour": "Mabilis na tour",
     "quickTip": "Mabilis na tip",
     "skipTour": "Laktawan ang tour",
@@ -1568,7 +1575,6 @@
       "all": "Lahat",
       "pinnedToTop": "Na-pin sa itaas ang {{title}}",
       "unpinned": "Na-unpin",
-      "notifications": "Mga Notification",
       "tapToSeeFront": "I-tap ang card para makita ang harap",
       "tapToSeeBack": "I-tap ang card para makita ang likod",
       "tapToFlip": "I-tap ang card para baligtarin ito",
@@ -1594,8 +1600,8 @@
       "wallet": "Wallet",
       "openProfile": "Buksan ang profile",
       "searchCredentials": "Maghanap ng kredensyal",
-      "moreOptions": "Higit pang opsyon",
-      "closeMenu": "Isara ang menu",
+      "notifications": "Mga notification",
+      "notificationsUnread": "Mga notification, may hindi pa nababasa",
       "searchPlaceholder": "Maghanap ayon sa pangalan o issuer",
       "clearSearch": "I-clear ang paghahanap",
       "cancel": "Kanselahin",

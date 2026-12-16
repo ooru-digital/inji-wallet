@@ -1,16 +1,8 @@
 import {useFocusEffect} from '@react-navigation/native';
-import React, {
-  Fragment,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, {Fragment, useContext, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
   BackHandler,
-  I18nManager,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -210,54 +202,6 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     return undefined;
   };
 
-  useLayoutEffect(() => {
-    if (controller.showLoadingScreen) {
-      props.navigation.setOptions({
-        headerShown: false,
-      });
-    } else {
-      const closeButton = () => (
-        <Pressable
-          testID="shareRequestClose"
-          accessibilityRole="button"
-          accessibilityLabel={t('close')}
-          onPress={handleDismiss}
-          style={styles.closeButton}>
-          <Icon
-            name="close"
-            type="material-community"
-            size={24}
-            color={COLORS.navy}
-          />
-        </Pressable>
-      );
-      const protocolBadge = () => (
-        <View style={styles.protocolBadge}>
-          <RNText style={styles.protocolBadgeText}>{PROTOCOL_NAME}</RNText>
-        </View>
-      );
-      props.navigation.setOptions({
-        headerShown: true,
-        title: t('shareRequestTitle'),
-        headerTitleAlign: 'center',
-        headerShadowVisible: false,
-        headerStyle: {backgroundColor: COLORS.sheetBackground},
-        headerTitle: () => (
-          <RNText style={styles.headerTitle} numberOfLines={1}>
-            {t('shareRequestTitle')}
-          </RNText>
-        ),
-        headerLeft: () => (I18nManager.isRTL ? protocolBadge() : closeButton()),
-        headerRight: () =>
-          I18nManager.isRTL ? closeButton() : protocolBadge(),
-      });
-    }
-  }, [
-    controller.showLoadingScreen,
-    controller.vpVerifierName,
-    controller.isOVPViaDeepLink,
-  ]);
-
   if (controller.showLoadingScreen) {
     if (controller.isAuthorizationFlow) {
       return <LoaderSkeleton testID={'presentation-authorization'} />;
@@ -358,14 +302,52 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     ? t('SendVcScreen:acceptRequestAndVerify')
     : t('SendVcScreen:acceptRequest');
 
-  // A selected card with a photo is only shared after the holder's face is verified.
+  // A DCQL request fixes the claims per query; otherwise the holder picks them on each card.
+  const disclosuresFor = (requestId: string, vcKey: string) =>
+    controller.dcqlDisclosuresByRequest
+      ? controller.dcqlDisclosuresByRequest[requestId]?.[vcKey]
+      : selectedDisclosuresByVc[vcKey];
+
+  // The holder's face is verified first when a selected card has a photo, or Home asked for it.
   const onShare = () =>
     selectedHasImage
       ? controller.VERIFY_AND_ACCEPT_REQUEST(selectedDisclosuresByVc)
       : controller.ACCEPT_REQUEST(selectedDisclosuresByVc);
 
+  // Drawn here rather than as the navigator's header: the loader hides the header, and on
+  // Android bringing a native header back lays this screen out at full height first, which
+  // pushed the share button below the screen until the resize arrived. A flex row mirrors
+  // itself in RTL, so the close button and the badge swap sides there.
+  const header = (
+    <View style={styles.header}>
+      <Pressable
+        testID="shareRequestClose"
+        accessibilityRole="button"
+        accessibilityLabel={t('close')}
+        onPress={handleDismiss}
+        style={styles.closeButton}>
+        <Icon
+          name="close"
+          type="material-community"
+          size={24}
+          color={COLORS.navy}
+        />
+      </Pressable>
+      <RNText
+        accessibilityRole="header"
+        style={styles.headerTitle}
+        numberOfLines={1}>
+        {t('shareRequestTitle')}
+      </RNText>
+      <View style={styles.protocolBadge}>
+        <RNText style={styles.protocolBadgeText}>{PROTOCOL_NAME}</RNText>
+      </View>
+    </View>
+  );
+
   return (
-    <React.Fragment>
+    <View style={[styles.screen, {paddingTop: insets.top}]}>
+      {header}
       {
         <TrustModalVerifier
           isVisible={controller.showTrustConsentModal}
@@ -421,6 +403,20 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                 </View>
               </View>
 
+              {controller.homeCardOutsideRequest && (
+                <View style={styles.selfieNote} testID="homeCardOutsideRequest">
+                  <Icon
+                    name="information-outline"
+                    type="material-community"
+                    size={20}
+                    color={COLORS.link}
+                  />
+                  <RNText style={styles.selfieNoteText}>
+                    {t('homeCardOutsideRequest')}
+                  </RNText>
+                </View>
+              )}
+
               {Object.entries(vcsMatchingAuthRequest).map(
                 ([inputDescriptorId, vcs]) => {
                   const group =
@@ -464,11 +460,15 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                                   inputDescriptorId,
                                 )
                               }
-                              selectedDisclosures={
-                                selectedDisclosuresByVc[vcKey]
-                              }
-                              onDisclosuresChange={disclosures =>
-                                handleDisclosureChange(vcKey, disclosures)
+                              selectedDisclosures={disclosuresFor(
+                                inputDescriptorId,
+                                vcKey,
+                              )}
+                              onDisclosuresChange={
+                                controller.dcqlDisclosuresByRequest
+                                  ? undefined
+                                  : disclosures =>
+                                      handleDisclosureChange(vcKey, disclosures)
                               }
                               onCredentialTypeLoaded={credentialType =>
                                 handleCredentialTypeLoaded(
@@ -609,11 +609,18 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
           testID={'vpShareError'}
         />
       )}
-    </React.Fragment>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 64,
+    paddingHorizontal: 16,
+    backgroundColor: COLORS.sheetBackground,
+  },
   closeButton: {
     width: 44,
     height: 44,
@@ -639,6 +646,9 @@ const styles = StyleSheet.create({
     color: COLORS.link,
   },
   headerTitle: {
+    flex: 1,
+    marginHorizontal: 12,
+    textAlign: 'center',
     fontFamily: 'Montserrat_700Bold',
     fontSize: 20,
     color: COLORS.navy,
