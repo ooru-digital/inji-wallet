@@ -462,6 +462,8 @@
     "openAllNotifications": "Open all notifications"
   },
   "SettingScreen": {
+    "updatingSecurity": "Updating your wallet's security…",
+    "updatingSecurityMessage": "Your cards now follow your unlock choice. The app restarts in a moment.",
     "header": "Settings",
     "injiAsVerifierApp": "CredIssuer Wallet",
     "basicSettings": "Basic settings",

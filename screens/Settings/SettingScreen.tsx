@@ -39,6 +39,10 @@ import {fonts} from '../../components/revamp/tokens';
 import {TAB_BAR_SPACE} from '../../components/revamp/RevampTabBar';
 import {useRevampTheme} from '../../components/revamp/useRevampTheme';
 import * as LocalAuthentication from 'expo-local-authentication';
+import {
+  restartToMoveStorageKey,
+  storageKeyMoveNeeded,
+} from '../../shared/storageKeyRestart';
 
 /** Rows for features that are designed but not built yet; switch on when they are. */
 const SHOW_CONNECTED_VERIFIERS = false;
@@ -70,6 +74,28 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
       controller.TOGGLE_BIOMETRIC(biometricToggleState);
     }
   };
+
+  // Biometric unlock turned on or off here: the storage key has to follow (tied to the
+  // fingerprint only for biometric unlock), and it moves at start, so the app reloads once the
+  // choice is saved. If it can't reload now, the next start moves it.
+  const [isUpdatingSecurity, setIsUpdatingSecurity] = useState(false);
+  const shownBiometricUnlock = useRef(controller.isBiometricUnlockEnabled);
+  useEffect(() => {
+    const enabled = controller.isBiometricUnlockEnabled;
+    if (enabled === shownBiometricUnlock.current) {
+      return;
+    }
+    shownBiometricUnlock.current = enabled;
+    if (!storageKeyMoveNeeded(enabled)) {
+      return;
+    }
+    setIsUpdatingSecurity(true);
+    restartToMoveStorageKey(enabled).then(restarting => {
+      if (!restarting) {
+        setIsUpdatingSecurity(false);
+      }
+    });
+  }, [controller.isBiometricUnlockEnabled]);
 
   const [page, setPage] = useState<
     'changePin' | 'autoLock' | 'help' | 'privacy' | null
@@ -159,6 +185,14 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
             isVisible={controller.alertMsg != ''}
             onBackdropPress={controller.hideAlert}
             title={controller.alertMsg}
+          />
+
+          <MessageOverlay
+            testID="updatingSecurity"
+            isVisible={isUpdatingSecurity}
+            title={t('updatingSecurity')}
+            message={t('updatingSecurityMessage')}
+            progress
           />
 
           <SettingsSection title={t('securityAndPrivacy')}>

@@ -85,8 +85,16 @@ export async function makeStorageKeyFollowUnlockChoice(): Promise<void> {
   setStorageKeyAlias(move.to);
 }
 
+/** Whether the storage key is known to match this unlock choice already. */
+export function storageKeyMatches(biometricUnlock: boolean): boolean {
+  return (
+    MMKV.getString(STORAGE_KEY_BINDING_RECORD) ===
+    (biometricUnlock ? 'biometric' : 'none')
+  );
+}
+
 /** The unlock the holder chose, from the stored settings; undefined before any is stored. */
-async function wantedBinding(): Promise<StorageKeyBinding | undefined> {
+export async function wantedBinding(): Promise<StorageKeyBinding | undefined> {
   const stored = await MMKV.getItem(SETTINGS_STORE_KEY);
   if (!stored) {
     return undefined;

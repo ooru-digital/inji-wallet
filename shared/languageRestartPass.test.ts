@@ -72,4 +72,16 @@ describe('languageRestartPass', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     await expect(pass.takeLanguageRestartPass()).resolves.toBe(false);
   });
+
+  // The storage key move reloads from Settings too, but it isn't about the language.
+  it('leaves the language list closed after a reload for something else', () => {
+    const {pass} = load(true);
+    pass.grantLanguageRestartPass({reopenLanguageList: false});
+    pass.markLanguageListToReopen();
+    expect(pass.consumeReopenLanguageList()).toBe(false);
+    // The next language switch reopens it again.
+    pass.grantLanguageRestartPass();
+    pass.markLanguageListToReopen();
+    expect(pass.consumeReopenLanguageList()).toBe(true);
+  });
 });

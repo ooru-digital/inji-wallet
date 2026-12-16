@@ -362,6 +362,8 @@
     "openAllNotifications": "सभी सूचनाएँ खोलें"
   },
   "SettingScreen": {
+    "updatingSecurity": "आपके वॉलेट की सुरक्षा अपडेट हो रही है…",
+    "updatingSecurityMessage": "आपके कार्ड अब आपके चुने हुए अनलॉक तरीके का पालन करेंगे। ऐप कुछ ही पल में फिर से शुरू होगा।",
     "header": "समायोजन",
     "injiAsVerifierApp": "सत्यापनकर्ता ऐप के रूप में CredIssuer",
     "basicSettings": "मूल सेटिंग्स",
