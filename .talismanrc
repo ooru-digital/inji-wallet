@@ -4,9 +4,9 @@ fileignoreconfig:
   - filename: shared/storageKeyRestart.ts
     checksum: 51d4b34ea1222edc59a308bde2e8ec6ad0b428e7097514756179c60e2d2b8e2d
   - filename: shared/storageKeyMove.test.ts
-    checksum: 535c88d91820adc8e5b5ed0d4ac9426a4eb86a8233109a9136887648b2ffdabc
+    checksum: 4c10025c06180d45bbae04f1c00f3d9dda8b62c36527132cb876b2d35231584b
   - filename: shared/storageKeyMove.ts
-    checksum: 5f04dd6de908d53109fb97e047503305e2b5ad4475f7695817df5980d144e3cd
+    checksum: 3f4230039a533ba0224e3116163832146896416ed656ef8c22516b248b092426
   - filename: shared/storageKeyRecords.ts
     checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
   - filename: shared/snapKyc/compressFaceImage.test.ts
@@ -110,7 +110,7 @@ fileignoreconfig:
   - filename: shared/openId4VCI/Utils.ts
     checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
   - filename: shared/cryptoutil/cryptoUtil.ts
-    checksum: 36c2b77784006cc43ee9143608beff78eea243ac055061a9002d677023029e25
+    checksum: 31563ae092ccfbb918cb2e88db217a3b3a2952fdd55b1aaa1bda9d7694939a89
   - filename: shared/telemetry/TelemetryConstants.js
     checksum: fd8dc3a69cdef68855dc5f0531d8e634bfa2621bb4dc22f85b8247512a349c4c
   - filename: ios/fastlane/Fastfile
@@ -238,7 +238,7 @@ fileignoreconfig:
   - filename: components/ActivityLogEvent.ts
     checksum: e7c8617cd9c510d5b6a053bc5c6164f02c48e85125aa925e0c4cf55cd1f29d22
   - filename: shared/storage.ts
-    checksum: a8cc1aefccc5c3f4aca3e2a44e57dcce902d5aa1a51a9a751edc6ad31182dd7c
+    checksum: 2df0d8ca80f8122cbb7c092875e120773d9138a45660e16a672c7a6268512d7a
   - filename: shared/constants.ts
     checksum: f0117b01aee4420cf23fbdc72bb95ce74b1028dc22cf559fe61373fed8b88890
   - filename: machines/backupAndRestore/backup.ts
