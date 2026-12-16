@@ -69,9 +69,12 @@ function watchAppState() {
   AppState.addEventListener('change', forgetWhenLeavingApp);
 }
 
-/** The app went to the background or became inactive: the key is not kept. */
+/**
+ * The app went to the background: the key is not kept. Not on 'inactive', which iOS also reports
+ * while its own Face ID or passcode sheet is up, i.e. during the very read that fetches the key.
+ */
 export function forgetWhenLeavingApp(state: string) {
-  if (state !== 'active') {
+  if (state === 'background') {
     forgetPresentmentKey();
   }
 }

@@ -615,9 +615,9 @@ export const IssuersService = () => {
 
     generateKeyPair: async (context: any) => {
       const keypair = await generateKeyPair(context.keyType);
-      return keypair;
       // A new key replaces the one a presentment may still hold.
       forgetPresentmentKey();
+      return keypair;
     },
 
     getKeyPair: async (context: any) => {

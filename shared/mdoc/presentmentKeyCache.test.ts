@@ -96,4 +96,18 @@ describe('presentment key cache', () => {
     await getPresentmentKeyPair();
     expect(fetchKeyPair).toHaveBeenCalledTimes(2);
   });
+
+  // Review on #117: iOS reports 'inactive' while its Face ID sheet is up.
+  it('keeps the key read during a Face ID prompt', async () => {
+    let resolve: (value: unknown) => void = () => {};
+    (fetchKeyPair as jest.Mock).mockImplementationOnce(
+      () => new Promise(r => (resolve = r)),
+    );
+    const first = getPresentmentKeyPair();
+    forgetWhenLeavingApp('inactive');
+    resolve(KEY);
+    expect(await first).toBe(KEY);
+    await getPresentmentKeyPair();
+    expect(fetchKeyPair).toHaveBeenCalledTimes(1);
+  });
 });
