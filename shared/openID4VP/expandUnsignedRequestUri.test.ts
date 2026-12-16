@@ -203,7 +203,7 @@ describe('expandUnsignedRequestUri', () => {
     },
   );
 
-  it('keeps outer parameters the Request Object does not restate', async () => {
+  it('uses only the Request Object parameters, dropping outer ones like nonce', async () => {
     const jwt = unsignedJwt({
       client_id: `redirect_uri:${responseUri}`,
       response_uri: responseUri,
@@ -213,13 +213,34 @@ describe('expandUnsignedRequestUri', () => {
       ok: true,
       text: async () => jwt,
     })) as unknown as typeof fetch;
-    const withOuterNonce = `${outer}&nonce=outer-nonce`;
+    const withOuterNonce = `${outer}&nonce=outer-nonce&state=outer-state`;
 
     const expanded = await expandUnsignedRequestUri(withOuterNonce, fetchImpl);
 
-    expect(expanded).toContain('nonce=outer-nonce');
+    expect(expanded).not.toContain('nonce=');
+    expect(expanded).not.toContain('state=');
+    expect(expanded.match(/client_id=/g)).toHaveLength(1);
     expect(expanded).toContain(
       `client_id=${encodeURIComponent(`redirect_uri:${responseUri}`)}`,
     );
+  });
+
+  it('restates the outer client_id when the Request Object omits it', async () => {
+    const jwt = unsignedJwt({
+      response_uri: responseUri,
+      response_type: 'vp_token',
+      nonce: 'n1',
+    });
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      text: async () => jwt,
+    })) as unknown as typeof fetch;
+
+    const expanded = await expandUnsignedRequestUri(outer, fetchImpl);
+
+    expect(expanded).toContain(
+      `client_id=${encodeURIComponent(`redirect_uri:${responseUri}`)}`,
+    );
+    expect(expanded).toContain('nonce=n1');
   });
 });

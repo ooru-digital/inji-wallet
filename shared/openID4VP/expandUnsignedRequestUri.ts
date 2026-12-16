@@ -291,26 +291,20 @@ export async function expandUnsignedRequestUri(
 
   assertMatchingClientIdentity(clientId, outerClientIdScheme, payload);
 
-  // Request Object claims first. Keep outer parameters the object does not
-  // restate (except request_uri / request_uri_method) so the by-value URL the
-  // native SDK receives still has client_id and any other outer fields.
-  const outer = new Map(pairs);
-  outer.delete(REQUEST_URI);
-  outer.delete(REQUEST_URI_METHOD);
-
+  // Only the Request Object's parameters are used (RFC 9101 section 6.3), so
+  // outer ones such as nonce are dropped. The one exception is client_id, which
+  // the native SDK needs on the by-value URL and which was checked against the
+  // object above: it is restated from the outer request when the object omits it.
   const rendered: string[] = [];
-  const seen = new Set<string>();
 
   for (const [key, value] of Object.entries(payload)) {
     if (value === undefined || value === null) continue;
     if (key === REQUEST_URI || key === REQUEST) continue;
     rendered.push(`${encodeURIComponent(key)}=${encodeQueryValue(value)}`);
-    seen.add(key);
   }
 
-  for (const [key, value] of outer.entries()) {
-    if (seen.has(key)) continue;
-    rendered.push(`${key}=${value}`);
+  if (typeof payload.client_id !== 'string') {
+    rendered.push(`${CLIENT_ID}=${encodeURIComponent(clientId)}`);
   }
 
   return prefix + rendered.join('&');
