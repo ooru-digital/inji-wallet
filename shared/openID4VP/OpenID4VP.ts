@@ -44,6 +44,8 @@ class OpenID4VP {
   private static instance: OpenID4VP | undefined;
   // The wallet config the instance's SDK was set up with, to tell when it has changed.
   private static instanceWalletConfigKey: string | undefined;
+  // client_ids of the trusted (pre-registered) verifiers in the last loaded wallet config.
+  private static trustedVerifierClientIds: ReadonlySet<string> = new Set();
   private static setupQueue: Promise<unknown> = Promise.resolve();
   // Added once for the app's lifetime, even when setting the SDK up fails and is tried again.
   private static jsonLdListenersAdded = false;
@@ -140,6 +142,14 @@ class OpenID4VP {
       );
     }
     const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
+    OpenID4VP.trustedVerifierClientIds = new Set(
+      (Array.isArray(walletConfig.trusted_verifiers)
+        ? walletConfig.trusted_verifiers
+        : []
+      )
+        .map((verifier: any) => verifier?.client_id)
+        .filter((id: unknown): id is string => typeof id === 'string'),
+    );
     if (!trustedVerifiersFetched && walletConfig.validate_trusted_verifier) {
       // With an empty list every verifier would be rejected as untrusted: say the list couldn't
       // be fetched instead.
@@ -189,11 +199,15 @@ class OpenID4VP {
       );
       const authorizationRequest = normalizeAuthorizationRequest(expanded);
 
-      step = 'assertSupportedClientIdPrefix';
-      assertSupportedClientIdPrefix(authorizationRequest);
-
+      // Loads the wallet config first: the prefix check needs its trusted verifier ids.
       step = 'getInstance (walletConfig / initSdk)';
       const openID4VP = await OpenID4VP.getInstance(true);
+
+      step = 'assertSupportedClientIdPrefix';
+      assertSupportedClientIdPrefix(
+        authorizationRequest,
+        OpenID4VP.trustedVerifierClientIds,
+      );
 
       step = 'InjiOpenID4VP.authenticateVerifier (native)';
       const authenticationResponse =

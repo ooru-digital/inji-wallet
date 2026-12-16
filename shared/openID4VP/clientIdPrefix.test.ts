@@ -30,6 +30,24 @@ describe('assertSupportedClientIdPrefix', () => {
     );
   });
 
+  it('leaves a pre-registered verifier id that contains a colon to the library', () => {
+    expect(() =>
+      assertSupportedClientIdPrefix(
+        'openid4vp://authorize?client_id=acme%3Awallet-verifier&response_type=vp_token',
+        new Set(['acme:wallet-verifier']),
+      ),
+    ).not.toThrow();
+  });
+
+  it('still rejects an unrecognized prefix that is not a pre-registered verifier', () => {
+    expect(() =>
+      assertSupportedClientIdPrefix(
+        'openid4vp://authorize?client_id=acme%3Aother-verifier&response_type=vp_token',
+        new Set(['acme:wallet-verifier']),
+      ),
+    ).toThrow(expect.objectContaining({code: 'invalid_client'}));
+  });
+
   it('rejects an unrecognized prefix even when request_uri is also present', () => {
     expect(() =>
       assertSupportedClientIdPrefix(

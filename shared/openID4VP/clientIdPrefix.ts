@@ -47,6 +47,12 @@ function clientIdFromAuthorizationRequest(
  * test for an invalid prefix. Refusing here matches the other allowed outcome:
  * the wallet does not complete the flow.
  *
+ * OID4VP §5.9.2 lets a wallet either refuse an unrecognized prefix or treat the
+ * whole `client_id` as pre-registered. Both are used: a `client_id` that is
+ * exactly a trusted (pre-registered) verifier's id, such as
+ * `acme:wallet-verifier`, is left to the library's pre-registered handler, and
+ * any other unrecognized prefix is refused.
+ *
  * When the request is passed by reference and the outer query has no
  * `client_id`, the check is left to the library after the Request Object is
  * fetched. An invalid prefix already present on the outer `client_id` is still
@@ -54,6 +60,7 @@ function clientIdFromAuthorizationRequest(
  */
 export function assertSupportedClientIdPrefix(
   authorizationRequest: string,
+  preRegisteredClientIds: ReadonlySet<string> = new Set(),
 ): void {
   const clientId = clientIdFromAuthorizationRequest(authorizationRequest);
   if (clientId === undefined) return;
@@ -62,7 +69,11 @@ export function assertSupportedClientIdPrefix(
   if (colon <= 0) return;
 
   const prefix = clientId.slice(0, colon);
-  if (BARE_URL_SCHEMES.has(prefix) || SUPPORTED_CLIENT_ID_PREFIXES.has(prefix)) {
+  if (
+    BARE_URL_SCHEMES.has(prefix) ||
+    SUPPORTED_CLIENT_ID_PREFIXES.has(prefix) ||
+    preRegisteredClientIds.has(clientId)
+  ) {
     return;
   }
 
