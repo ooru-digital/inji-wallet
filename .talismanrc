@@ -10,7 +10,7 @@ fileignoreconfig:
   - filename: shared/languageRestartPass.test.ts
     checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
   - filename: screens/SplashScreen.tsx
-    checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
+    checksum: a9391ff30a4abb95c4008c4eb488618c6202dbbdbb954c0e9bdf23d3ab5c34b8
   - filename: ios/RNDeepLinkIntentModule.swift
     checksum: 555f7e528518cdf03c6276de2fb7f3dd4c19dc94110c359198b5bd3f0c2f6e9e
   - filename: ios/RNDeepLinkIntentModule.m
