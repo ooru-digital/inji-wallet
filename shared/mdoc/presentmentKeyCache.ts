@@ -1,3 +1,4 @@
+import {AppState} from 'react-native';
 import {fetchKeyPair} from '../cryptoutil/cryptoUtil';
 import {KeyTypes} from '../cryptoutil/KeyTypes';
 
@@ -16,6 +17,9 @@ export const KEY_REUSE_MS = 5 * 60_000;
 type KeyPair = {privateKey: unknown; publicKey: unknown};
 
 let cached: {keyPair: KeyPair; readAt: number} | undefined;
+// The read under way, shared: two presentments asking before the first Face ID finished both read
+// the key, so iOS asked twice.
+let reading: Promise<KeyPair> | undefined;
 // Bumped by forgetPresentmentKey, so a read that was under way when the wallet locked isn't kept.
 let generation = 0;
 
@@ -30,16 +34,51 @@ export async function getPresentmentKeyPair(
     return cached.keyPair;
   }
   cached = undefined;
-  const readGeneration = generation;
-  const keyPair = (await fetchKeyPair(KeyTypes.ES256)) as KeyPair;
-  if (readGeneration === generation) {
-    cached = {keyPair, readAt: now()};
+  watchAppState();
+  if (reading) {
+    return reading;
   }
-  return keyPair;
+  const readGeneration = generation;
+  const read = (async () => {
+    try {
+      const keyPair = (await fetchKeyPair(KeyTypes.ES256)) as KeyPair;
+      if (readGeneration === generation) {
+        cached = {keyPair, readAt: now()};
+      }
+      return keyPair;
+    } finally {
+      if (reading === read) {
+        reading = undefined;
+      }
+    }
+  })();
+  reading = read;
+  return read;
+}
+
+let appStateWatched = false;
+/**
+ * Leaving the app drops the key: auto-lock is off by default, so without this the key would skip
+ * Face ID for the rest of the five minutes even after the phone was put down or handed over.
+ */
+function watchAppState() {
+  if (appStateWatched) {
+    return;
+  }
+  appStateWatched = true;
+  AppState.addEventListener('change', forgetWhenLeavingApp);
+}
+
+/** The app went to the background or became inactive: the key is not kept. */
+export function forgetWhenLeavingApp(state: string) {
+  if (state !== 'active') {
+    forgetPresentmentKey();
+  }
 }
 
 /** Drops the kept key pair, so the next presentment reads (and asks for) it again. */
 export function forgetPresentmentKey() {
   cached = undefined;
+  reading = undefined;
   generation += 1;
 }
