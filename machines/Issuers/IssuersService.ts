@@ -163,9 +163,11 @@ async function resolveClientAuthentication(
   if (!config) {
     return null;
   }
+  // Catalogue flow: the fetched well-known response carries credential_issuer and
+  // authorization_servers; selectedIssuer only has the catalogue fields plus a copy of the latter.
   const issuerMetadata = context.isCredentialOfferFlow
     ? await requestIssuerMetadata(context.credentialOfferCredentialIssuer)
-    : context.selectedIssuer;
+    : {...context.selectedIssuer, ...context.selectedIssuerWellknownResponse};
   const credentialIssuer =
     issuerMetadata?.credential_issuer ??
     (context.isCredentialOfferFlow
