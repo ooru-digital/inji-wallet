@@ -78,18 +78,24 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
     return () => subscription.unsubscribe();
   }, [appService, controller.isUnAuthorized]);
   useEffect(() => {
-    if (
-      controller.isUnAuthorized &&
-      !skippedLock.current &&
-      biometricUnlockOn &&
-      authService &&
-      takeStorageUnlockedByFingerprint()
-    ) {
-      authService.send(AuthEvents.LOGIN());
-      // Only once the unlock was sent: otherwise the usual lock screen still comes.
-      skippedLock.current = true;
-      skippedLockTo.current = 'home';
+    if (!controller.isUnAuthorized || !biometricUnlockOn) {
+      return;
     }
+    // A reload from Settings comes first: it leads back there, not Home.
+    restartPass.current?.then(valid => {
+      if (
+        !valid &&
+        !skippedLock.current &&
+        latest.current.isUnAuthorized &&
+        authService &&
+        takeStorageUnlockedByFingerprint()
+      ) {
+        authService.send(AuthEvents.LOGIN());
+        // Only once the unlock was sent: otherwise the usual lock screen still comes.
+        skippedLock.current = true;
+        skippedLockTo.current = 'home';
+      }
+    });
   }, [controller.isUnAuthorized, biometricUnlockOn]);
 
   useEffect(() => {
