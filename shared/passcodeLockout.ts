@@ -111,6 +111,26 @@ export function recordFailedAttempt(
   return {failures, wait};
 }
 
+/**
+ * A guess is being checked (argon2 takes a moment), on any passcode screen. Shared by all of them:
+ * a screen closed and reopened mid-check would otherwise take a new guess before the first one's
+ * failure, and the wait it starts, were recorded.
+ */
+let checkRunning = false;
+
+/** Claims the check for one guess; false while another guess is still being checked. */
+export function startPasscodeCheck(): boolean {
+  if (checkRunning) {
+    return false;
+  }
+  checkRunning = true;
+  return true;
+}
+
+export function endPasscodeCheck() {
+  checkRunning = false;
+}
+
 /** A right passcode starts the count over. */
 export function resetFailedAttempts() {
   writeNumber(FAILURES_KEY, 0);

@@ -9,6 +9,7 @@ jest.mock('./storage', () => ({
 }));
 
 import {
+  endPasscodeCheck,
   failedAttempts,
   FIRST_WAIT_MS,
   formatWait,
@@ -16,6 +17,7 @@ import {
   recordFailedAttempt,
   remainingWait,
   resetFailedAttempts,
+  startPasscodeCheck,
   waitAfter,
 } from './passcodeLockout';
 
@@ -110,5 +112,16 @@ describe('passcode lockout', () => {
     expect(formatWait(30_000)).toBe('0:30');
     expect(formatWait(120_000)).toBe('2:00');
     expect(formatWait(MAX_WAIT_MS)).toBe('1:00:00');
+  });
+});
+
+// CodeRabbit on #108: a reopened Change PIN took a guess while the closed one's was still hashing.
+describe('startPasscodeCheck', () => {
+  it('lets one guess be checked at a time, across screens', () => {
+    expect(startPasscodeCheck()).toBe(true);
+    expect(startPasscodeCheck()).toBe(false);
+    endPasscodeCheck();
+    expect(startPasscodeCheck()).toBe(true);
+    endPasscodeCheck();
   });
 });

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {PinInput} from './PinInput';
@@ -10,11 +10,13 @@ import {
 } from '../shared/telemetry/TelemetryUtils';
 import {TelemetryConstants} from '../shared/telemetry/TelemetryConstants';
 import {
+  endPasscodeCheck,
   FREE_ATTEMPTS,
   formatWait,
   recordFailedAttempt,
   remainingWait,
   resetFailedAttempts,
+  startPasscodeCheck,
 } from '../shared/passcodeLockout';
 import {FieldError} from './revamp/Page';
 
@@ -30,9 +32,6 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
   const [waitLeft, setWaitLeft] = useState(() =>
     limitAttempts ? remainingWait() : 0,
   );
-  // A guess still being checked (argon2 takes a moment). Another one typed meanwhile is ignored,
-  // so a queued guess can't slip past a wait that the first one starts.
-  const isChecking = useRef(false);
 
   useEffect(() => {
     if (isVerified) {
@@ -72,19 +71,21 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
   );
 
   async function verify(value: string) {
-    if (limitAttempts && isChecking.current) {
-      return;
-    }
     if (limitAttempts) {
+      // A guess still being checked, here or on a screen since closed: another one typed
+      // meanwhile is ignored, so it can't slip past a wait that the first one starts.
+      if (!startPasscodeCheck()) {
+        return;
+      }
       // A wait can start after this screen opened (a guess from a screen the holder has left);
       // show its countdown instead of silently ignoring the input.
       const pending = remainingWait();
       if (pending > 0) {
+        endPasscodeCheck();
         setWaitLeft(pending);
         return;
       }
     }
-    isChecking.current = true;
     try {
       const hashedPasscode = await hashData(value, props.salt, argon2iConfig);
       if (props.passcode === hashedPasscode) {
@@ -123,7 +124,9 @@ export const PasscodeVerify: React.FC<PasscodeVerifyProps> = props => {
       // Not a wrong passcode: nothing is counted, and the screen says the check didn't run.
       props.onCheckFailed?.();
     } finally {
-      isChecking.current = false;
+      if (limitAttempts) {
+        endPasscodeCheck();
+      }
     }
   }
 };
