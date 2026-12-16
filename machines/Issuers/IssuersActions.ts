@@ -43,6 +43,7 @@ import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 const {RNSecureKeystoreModule} = NativeModules;
 
@@ -186,6 +187,8 @@ export const IssuersActions = (model: any) => {
           context.privateKey,
           keyType,
         );
+      // Once the new key is stored, nothing read before it may be kept.
+      forgetPresentmentKey();
     },
 
     storeVerifiableCredentialMeta: send(
