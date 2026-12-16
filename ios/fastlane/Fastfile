@@ -373,8 +373,22 @@ platform :ios do
         output_name: "CredIssuerWallet.ipa"
       )
     ensure
-      delete_temp_keychain(keychain_name)
-      profile_copies.each { |copy| File.delete(copy) if File.exist?(copy) } unless profile_was_installed
+      # Each clean-up on its own, so a failing one neither hides the build's own error nor stops
+      # the others (a profile left behind on a self-hosted Mac).
+      begin
+        delete_temp_keychain(keychain_name)
+      rescue => e
+        UI.error("Could not delete the temporary keychain: #{e.message}")
+      end
+      unless profile_was_installed
+        profile_copies.each do |copy|
+          begin
+            File.delete(copy) if File.exist?(copy)
+          rescue => e
+            UI.error("Could not delete the profile copy #{copy}: #{e.message}")
+          end
+        end
+      end
     end
   end
 end

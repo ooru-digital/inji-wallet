@@ -26,10 +26,13 @@ name: CredIssuer Wallet Build
 # Optional, for the uploads (each upload is skipped while its secrets are missing):
 #   Android   PLAY_SERVICE_ACCOUNT_JSON
 #   iOS       APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8
+#   Both      NEXUS_URL, NEXUS_USERNAME, NEXUS_PASSWORD (a copy of the build in Nexus)
 # Files are stored base64-encoded: base64 -i <file> | pbcopy
 #
 # Optional repository variable CREDISSUER_IOS_RUNNER: the runner for the iOS job, for example
 # "self-hosted" when GitHub's hosted macOS runners don't have the Xcode version below yet.
+# Without it the job runs on macos-latest, and stops at once with an error if that runner has
+# no Xcode of that version.
 
 on:
   workflow_dispatch:
@@ -187,6 +190,10 @@ jobs:
           NEXUS_URL: ${{ secrets.NEXUS_URL }}
           FILE: ${{ steps.out.outputs.file }}
         run: |
+          if [ -z "$NEXUS_URL" ]; then
+            echo "- Not copied to Nexus: NEXUS_URL is not set." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           url="$NEXUS_URL/repository/Inji-wallet-artifacts/${{ github.event.repository.name }}/credissuer-android/${{ github.run_id }}/$(basename "$FILE")"
           curl -sS --fail --retry 3 --max-time 1800 -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file "$FILE" "$url"
           echo "- Nexus: $url" >> "$GITHUB_STEP_SUMMARY"
@@ -203,8 +210,9 @@ jobs:
             echo "- Not uploaded to Google Play ($PLAY_TRACK): PLAY_SERVICE_ACCOUNT_JSON is not set. Download the AAB above." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # internal, alpha (closed testing) and beta (open testing) are Play's own track names.
       - name: Upload to Google Play
-        if: steps.play.outputs.upload == 'true'
+        if: steps.play.outputs.upload == 'true' && env.PLAY_TRACK != 'production'
         # Pinned to a commit: this step gets the key that publishes the app, and a tag can be moved.
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -212,9 +220,20 @@ jobs:
           packageName: ${{ env.ANDROID_PACKAGE }}
           releaseFiles: ${{ env.AAB_PATH }}
           track: ${{ env.PLAY_TRACK }}
-          # Production starts with 10% of users; widen, finish or halt the rollout in Play Console.
-          status: ${{ env.PLAY_TRACK == 'production' && 'inProgress' || 'completed' }}
-          userFraction: ${{ env.PLAY_TRACK == 'production' && '0.1' || '' }}
+          status: completed
+
+      # Production starts with 10% of users; widen, finish or halt the rollout in Play Console.
+      # A separate step, as only a staged rollout takes a userFraction.
+      - name: Upload to Google Play (production, staged)
+        if: steps.play.outputs.upload == 'true' && env.PLAY_TRACK == 'production'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.ANDROID_PACKAGE }}
+          releaseFiles: ${{ env.AAB_PATH }}
+          track: production
+          status: inProgress
+          userFraction: 0.1
 
       - name: Remove secret files
         if: always()
@@ -223,7 +242,7 @@ jobs:
   ios:
     name: iOS (signed IPA)
     if: inputs.ios != 'none'
-    runs-on: ${{ vars.CREDISSUER_IOS_RUNNER || 'xcode-27' }}
+    runs-on: ${{ vars.CREDISSUER_IOS_RUNNER || 'macos-latest' }}
     # One iOS build at a time, so builds on a self-hosted Mac never share its keychains or profiles.
     concurrency:
       group: credissuer-ios-build
@@ -301,9 +320,10 @@ jobs:
           bundler-cache: true
           working-directory: ios
 
-      # ios/Gemfile has no fastlane (upstream's shared workflows brought their own).
+      # ios/Gemfile has no fastlane (upstream's shared workflows brought their own). Pinned, so a
+      # new release can't change signing or gym behaviour without a change here.
       - name: Install fastlane
-        run: gem install fastlane --no-document
+        run: gem install fastlane -v 2.243.0 --no-document
 
       - name: Install JS dependencies
         run: |
@@ -386,6 +406,10 @@ jobs:
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           NEXUS_URL: ${{ secrets.NEXUS_URL }}
         run: |
+          if [ -z "$NEXUS_URL" ]; then
+            echo "- Not copied to Nexus: NEXUS_URL is not set." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           url="$NEXUS_URL/repository/Inji-wallet-artifacts/${{ github.event.repository.name }}/credissuer-ios/${{ github.run_id }}/CredIssuerWallet.ipa"
           curl -sS --fail --retry 3 --max-time 1800 -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file ios/build/credissuer/CredIssuerWallet.ipa "$url"
           echo "- Nexus: $url" >> "$GITHUB_STEP_SUMMARY"
