@@ -44,6 +44,11 @@ export function selectIsShareWithSelfie(state: State) {
   return state.context.isShareWithSelfie;
 }
 
+/** The card whose Share button on Home opened the scanner, if the share started there. */
+export function selectMiniViewSelectedVC(state: State) {
+  return state.context.miniViewSelectedVC;
+}
+
 export function selectIsFaceVerificationConsent(state: State) {
   return state.matches('faceVerificationConsent');
 }

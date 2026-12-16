@@ -96,6 +96,23 @@ const isPortraitLink = (image: unknown): image is string =>
   typeof image === 'string' && /^https:\/\//i.test(image.trim());
 
 /**
+ * A photo given as a plain http link. It is never downloaded: over http the photo can be swapped on
+ * the way, and the swapped face would then be the one the selfie is checked against. Passed on as
+ * it is, it isn't image data, so the face check had nothing to compare and accepted liveness alone.
+ */
+const isInsecurePortraitLink = (image: unknown): boolean =>
+  typeof image === 'string' && /^http:\/\//i.test(image.trim());
+
+/**
+ * Whether any of the credential portraits is a plain http link. The face check stops the share
+ * then, rather than just leaving that photo out: with several cards selected, the selfie could
+ * match another card's photo and the card with the http photo would be shared along with it.
+ */
+export function hasInsecurePortraitLink(vcImages: unknown[]): boolean {
+  return vcImages.some(isInsecurePortraitLink);
+}
+
+/**
  * Credential portraits ready for the face check. Some issuers (CredIssuer) put the photo's address
  * in the credential rather than the image itself; those are downloaded once, saved on the device
  * and read from there afterwards. A portrait that is already image data passes through unchanged,
@@ -106,6 +123,12 @@ export async function resolvePortraitImages(
 ): Promise<string[]> {
   const resolved = await Promise.all(
     Array.from(new Set(vcImages)).map(async image => {
+      if (isInsecurePortraitLink(image)) {
+        console.warn(
+          '[SnapKYC] Credential portrait is a plain http link; not downloading it',
+        );
+        return undefined;
+      }
       if (!isPortraitLink(image)) {
         return image;
       }
@@ -278,4 +301,19 @@ export function extractReferenceFaceBase64(
     }
   }
   return undefined;
+}
+
+/**
+ * Whether every photo the cards supplied ended up usable for the face match. `resolved` is what
+ * `resolvePortraitImages` returned for `supplied` (failed downloads left out, other values passed
+ * through); a value that isn't image data, or a photo that couldn't be fetched, makes it false.
+ */
+export function allPortraitsUsable(
+  supplied: unknown[],
+  resolved: string[],
+): boolean {
+  // An empty photo field still counts: the card claims a photo that can't be used.
+  const distinct = new Set(supplied.filter(value => value != null));
+  const usable = resolved.filter(image => toDecodableImageBase64(image));
+  return usable.length >= distinct.size;
 }

@@ -867,6 +867,41 @@ describe('openId4VCI Utils', () => {
       expect(typeof result).toBe('string');
     });
 
+    it('puts the c_nonce in the proof when the issuer gave one', async () => {
+      const {getJWT} = jest.requireMock('../cryptoutil/cryptoUtil');
+      getJWT.mockClear();
+      await constructProofJWT(
+        'ed-public-key',
+        'ed-private-key',
+        'https://issuer.example.com',
+        null,
+        'Ed25519',
+        ['EdDSA'],
+        'test-nonce',
+      );
+      expect(getJWT.mock.calls[0][1].nonce).toBe('test-nonce');
+    });
+
+    // iOS passes null and Android undefined; an issuer without nonce support rejects
+    // a proof with any nonce claim, null included.
+    it.each([null, undefined])(
+      'leaves the nonce claim out when the c_nonce is %s',
+      async cNonce => {
+        const {getJWT} = jest.requireMock('../cryptoutil/cryptoUtil');
+        getJWT.mockClear();
+        await constructProofJWT(
+          'ed-public-key',
+          'ed-private-key',
+          'https://issuer.example.com',
+          null,
+          'Ed25519',
+          ['EdDSA'],
+          cNonce as any,
+        );
+        expect(getJWT.mock.calls[0][1]).not.toHaveProperty('nonce');
+      },
+    );
+
     it('should throw for unsupported key type', async () => {
       await expect(
         constructProofJWT('key', 'key', 'issuer', 'client', 'UNKNOWN', []),
