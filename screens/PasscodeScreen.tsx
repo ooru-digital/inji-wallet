@@ -70,12 +70,24 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
     return () => backHandler.remove();
   }, []);
 
-  // Hashing takes a moment; only the latest entry's hash may move the screen on.
+  // Hashing takes a moment; only the latest entry's hash may move the screen on. Going back or
+  // leaving the screen also makes a hash still running stale.
   const latestEntry = useRef(0);
+  useEffect(
+    () => () => {
+      latestEntry.current += 1;
+    },
+    [],
+  );
 
   const setPasscode = async (passcode: string) => {
     const entry = ++latestEntry.current;
     if (isWeakPasscode(passcode)) {
+      // Counted like a mismatch, so weak-PIN rejections show up in the retry numbers.
+      incrementRetryCount(
+        getEventType(isSettingUp),
+        TelemetryConstants.Screens.passcode,
+      );
       controller.setError(t('weakPasscode'));
       setAttempt(a => a + 1);
       return;
@@ -114,6 +126,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
       }
       error={controller.error}
       onBack={() => {
+        latestEntry.current += 1;
         if (controller.passcode !== '') {
           controller.setPasscode('');
           controller.setError('');

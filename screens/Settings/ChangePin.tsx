@@ -57,6 +57,8 @@ export const ChangePin: React.FC<{
   }, [isVisible]);
 
   const close = (changed: boolean) => {
+    // A hash still running for this page must not change the PIN after it closed.
+    latestEntry.current += 1;
     setStep(steps[0]);
     setNewPasscode('');
     setError('');

@@ -2,9 +2,9 @@ fileignoreconfig:
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
-    checksum: b31640cb843a46f30aa88f612534101940a5fdf041542504189a4f8aa216bdb5
+    checksum: c9d80733bb2837cb7061fc6604fe8332e37709348111b614668a86fda94343ca
   - filename: shared/passcodeStrength.ts
-    checksum: 768732f987d7873d9ab2186a8cca9b3a54760dd3e8595d80823d27baa2321208
+    checksum: 5858dbdffc56d024badc44d1a7b54c135212d93dda4cb22fe0a300819f078e03
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
