@@ -69,6 +69,7 @@ declare module 'react-native-dotenv' {
   /**
    * Client id the wallet authenticates as at the token endpoint with private_key_jwt.
    * Client authentication is off unless this and CLIENT_ASSERTION_PRIVATE_JWK are both set.
+   * Debug builds only: release builds ignore both.
    */
   export const CLIENT_ASSERTION_CLIENT_ID: string;
 

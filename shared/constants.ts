@@ -40,11 +40,16 @@ export const CREDISSUER_API_BASE_URL = (
 ).replace(/\/+$/, '');
 export const CREDISSUER_API_TOKEN_VALUE = (CREDISSUER_API_TOKEN || '').trim();
 
+/**
+ * Debug builds only: private_key_jwt client authentication for conformance testing. A key bundled
+ * with the app is not a secret (OID4VCI 1.0 section 13.2), and when set it applies to every issuer.
+ * The `__DEV__ ?` form lets release bundles fold the inlined values away, so they never ship.
+ */
 export const CLIENT_ASSERTION_CLIENT_ID_VALUE = (
-  CLIENT_ASSERTION_CLIENT_ID || ''
+  __DEV__ ? CLIENT_ASSERTION_CLIENT_ID || '' : ''
 ).trim();
 export const CLIENT_ASSERTION_PRIVATE_JWK_VALUE = (
-  CLIENT_ASSERTION_PRIVATE_JWK || ''
+  __DEV__ ? CLIENT_ASSERTION_PRIVATE_JWK || '' : ''
 ).trim();
 
 /**
