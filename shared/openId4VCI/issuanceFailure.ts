@@ -149,7 +149,9 @@ export function isCredentialRequestRejected(error: unknown): boolean {
   }
   const {status, code} = credentialFailureSummary(message);
   // Worth trying again, or a step that has its own handling (a wrong transaction code, a nonce or
-  // token to renew, a rate limit, the issuer or the network being down): not a final refusal.
+  // token to renew, a rate limit, the issuer being down): not a final refusal. A timeout or a
+  // lost connection carries no status or error code, so it isn't one either; its words aren't
+  // looked for, as the issuer's own message can contain them ("Missing required claim: network").
   if (
     status !== undefined &&
     (status >= 500 || status === 429 || status === 401)
@@ -157,11 +159,6 @@ export function isCredentialRequestRejected(error: unknown): boolean {
     return false;
   }
   if (code && RETRYABLE_CREDENTIAL_ERRORS.has(code)) {
-    return false;
-  }
-  if (
-    /time(d)? ?out|unable to resolve host|network|connection/i.test(message)
-  ) {
     return false;
   }
   // Only a clear answer from the issuer counts: a 4xx, or an error code it gave.

@@ -367,12 +367,16 @@ export const IssuersService = () => {
           // The issuer turned down the card itself. Only its status and error code are logged:
           // its message can name claims or carry their values.
           if (isCredentialRequestRejected(error)) {
+            const summary = credentialFailureSummary(error);
             console.error(
               'The issuer could not issue the credential:',
-              credentialFailureSummary(error),
+              summary,
             );
+            // The error goes on to be logged too, so it carries the summary, not the message.
             throw new IssuanceError(
-              (error as Error)?.message,
+              `The issuer could not issue the credential: ${JSON.stringify(
+                summary,
+              )}`,
               IssuanceFailure.ISSUER_COULD_NOT_ISSUE,
             );
           }

@@ -210,6 +210,17 @@ describe('isCredentialRequestRejected', () => {
     ).toBe(true);
   });
 
+  // CodeRabbit on #107: a word like "network" in the issuer's message isn't a transport failure.
+  it('counts a refusal whose message mentions the network', () => {
+    expect(
+      isCredentialRequestRejected(
+        step(
+          '{"error":"credential_binding_failed","message":"Missing required claim: network"}',
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it('leaves out what can be retried', () => {
     for (const error of [
       'Downloading credential failed with response code 503',
