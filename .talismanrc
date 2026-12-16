@@ -1,4 +1,10 @@
 fileignoreconfig:
+  - filename: shared/storageKeyMove.test.ts
+    checksum: 535c88d91820adc8e5b5ed0d4ac9426a4eb86a8233109a9136887648b2ffdabc
+  - filename: shared/storageKeyMove.ts
+    checksum: 4c7e7276372a9dc5e33f597a87b20685f011eaffb1edb84e3c413c31f2649b38
+  - filename: shared/storageKeyRecords.ts
+    checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
@@ -30,7 +36,7 @@ fileignoreconfig:
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
   - filename: machines/store.encryptionKey.test.ts
-    checksum: 07418963600217abea426c874f8bacf2ae4e755f6f65ca0929ab66990a9151d7
+    checksum: 8fb0e17c7605730ca5c9594dd99300203c53ddef3a57d832df2612431d905480
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -106,7 +112,7 @@ fileignoreconfig:
   - filename: shared/openId4VCI/Utils.ts
     checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
   - filename: shared/cryptoutil/cryptoUtil.ts
-    checksum: 281f061ae6eb722c75c2caf2bdfb5b1bf72f292b471318d972c898c5a972c65f
+    checksum: 36c2b77784006cc43ee9143608beff78eea243ac055061a9002d677023029e25
   - filename: shared/telemetry/TelemetryConstants.js
     checksum: fd8dc3a69cdef68855dc5f0531d8e634bfa2621bb4dc22f85b8247512a349c4c
   - filename: ios/fastlane/Fastfile
@@ -230,7 +236,7 @@ fileignoreconfig:
   - filename: components/ActivityLogEvent.ts
     checksum: e7c8617cd9c510d5b6a053bc5c6164f02c48e85125aa925e0c4cf55cd1f29d22
   - filename: shared/storage.ts
-    checksum: 181bbdfe1f4a7daa82c7e8ea1050028c4c50f72200ab2a5eff5bfe1915c7de68
+    checksum: a8cc1aefccc5c3f4aca3e2a44e57dcce902d5aa1a51a9a751edc6ad31182dd7c
   - filename: shared/constants.ts
     checksum: f0117b01aee4420cf23fbdc72bb95ce74b1028dc22cf559fe61373fed8b88890
   - filename: machines/backupAndRestore/backup.ts
@@ -368,6 +374,7 @@ fileignoreconfig:
   - filename: machines/store.ts
     checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
     checksum: 7d0d0ddcd37551b1328f020e8a40b1e48b80d9071cc1365912cbf0f7c1f65f5b
+    checksum: 82ef8bf260ebae7f3f6c0cf35bceb7954288eba815ba50e28a3cb80e49e15b60
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java

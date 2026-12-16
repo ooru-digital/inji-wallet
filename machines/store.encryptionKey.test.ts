@@ -13,6 +13,12 @@ jest.mock('../shared/storage', () => ({
   MMKV: {},
 }));
 jest.mock('../shared/VCMetadata', () => ({VCMetadata: class {}}));
+const mockRecordFirstStorageKey = jest.fn();
+jest.mock('../shared/storageKeyMove', () => ({
+  loadStorageKeyAlias: jest.fn(),
+  makeStorageKeyFollowUnlockChoice: jest.fn(),
+  recordFirstStorageKey: () => mockRecordFirstStorageKey(),
+}));
 jest.mock('../shared/fileStorage', () => ({isVCStorageInitialised: jest.fn()}));
 jest.mock('../shared/telemetry/TelemetryUtils', () => ({
   getErrorEventData: jest.fn(),
@@ -36,7 +42,7 @@ describe('store: storage key', () => {
     Object.assign(module, originals);
   });
 
-  it("is not tied to the phone's fingerprint", async () => {
+  it("is not tied to the phone's fingerprint before the holder chooses", async () => {
     const keystore = {
       hasBiometricsEnabled: jest.fn().mockResolvedValue(true),
       generateKey: jest.fn().mockResolvedValue(undefined),
@@ -53,6 +59,8 @@ describe('store: storage key', () => {
       {type: 'KEY_NOT_FOUND'},
     )((event: any) => events.push(event));
     expect(keystore.generateKey).toHaveBeenCalledWith('enc', false, 300);
+    // Recorded as not tied, so the next start can move it if the holder picks biometric unlock.
+    expect(mockRecordFirstStorageKey).toHaveBeenCalled();
     expect(events.map(e => e.type)).toContain('KEY_RECEIVED');
   });
 });

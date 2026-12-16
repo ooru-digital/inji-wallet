@@ -1,0 +1,177 @@
+import {NativeModules} from 'react-native';
+import Storage, {decryptIfThisKey, MMKV} from './storage';
+import {
+  AUTH_TIMEOUT,
+  ENCRYPTION_ID,
+  encryptJson,
+  setStorageKeyAlias,
+  STORAGE_KEY_ALIASES,
+} from './cryptoutil/cryptoUtil';
+import {
+  SETTINGS_STORE_KEY,
+  SHOW_FACE_AUTH_CONSENT_SHARE_FLOW,
+} from './constants';
+import {VCMetadata} from './VCMetadata';
+import {
+  STORAGE_KEY_ALIAS_RECORD,
+  STORAGE_KEY_BINDING_RECORD,
+  STORAGE_KEY_MOVE_RECORD,
+  STORAGE_KEY_RECORDS,
+  StorageKeyBinding,
+} from './storageKeyRecords';
+
+const {RNSecureKeystoreModule} = NativeModules;
+
+type Move = {from: string; to: string; binding: StorageKeyBinding};
+
+/**
+ * Puts the storage key in use, from the records, before anything is read. During an unfinished
+ * move, reads that fail with one key try the other.
+ */
+export function loadStorageKeyAlias(): string {
+  const move = readMove();
+  const alias = MMKV.getString(STORAGE_KEY_ALIAS_RECORD) || ENCRYPTION_ID;
+  setStorageKeyAlias(alias, move ? move.to : undefined);
+  return alias;
+}
+
+/** A new wallet's first key: not tied to the fingerprint, as no unlock is chosen yet. */
+export function recordFirstStorageKey() {
+  MMKV.setString(STORAGE_KEY_ALIAS_RECORD, ENCRYPTION_ID);
+  MMKV.setString(STORAGE_KEY_BINDING_RECORD, 'none');
+  MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
+  setStorageKeyAlias(ENCRYPTION_ID);
+}
+
+/**
+ * Makes the storage key follow the holder's unlock choice: tied to the fingerprint for biometric
+ * unlock, not tied to it for the passcode. Whether a key needs the fingerprint can't change after
+ * it is made, so a different choice gets a new key under the other alias, and every stored item
+ * is encrypted again with it. Runs at start, once the current key has opened and before the store
+ * serves anything, so nothing else reads or writes meanwhile.
+ *
+ * Safe to interrupt: the move is recorded before the first item, the alias in use changes only
+ * after the last, and each item is either still under the old key or already under the new one,
+ * so the next start carries on (reads in between try both keys).
+ *
+ * Wallets from before this existed have no record of their key's binding, so they move once.
+ */
+export async function makeStorageKeyFollowUnlockChoice(): Promise<void> {
+  let move = readMove();
+  if (!move) {
+    const current = loadStorageKeyAlias();
+    const wanted = await wantedBinding();
+    if (
+      wanted === undefined ||
+      MMKV.getString(STORAGE_KEY_BINDING_RECORD) === wanted
+    ) {
+      return;
+    }
+    const to = STORAGE_KEY_ALIASES.find(alias => alias !== current)!;
+    // Made again even if an earlier, abandoned key has this alias: nothing is under it yet.
+    await RNSecureKeystoreModule.generateKey(
+      to,
+      wanted === 'biometric',
+      AUTH_TIMEOUT,
+    );
+    move = {from: current, to, binding: wanted};
+    MMKV.setString(STORAGE_KEY_MOVE_RECORD, JSON.stringify(move));
+    setStorageKeyAlias(current, to);
+  }
+  await moveEverything(move);
+  MMKV.setString(STORAGE_KEY_ALIAS_RECORD, move.to);
+  MMKV.setString(STORAGE_KEY_BINDING_RECORD, move.binding);
+  MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
+  setStorageKeyAlias(move.to);
+}
+
+/** The unlock the holder chose, from the stored settings; undefined before any is stored. */
+async function wantedBinding(): Promise<StorageKeyBinding | undefined> {
+  const stored = await MMKV.getItem(SETTINGS_STORE_KEY);
+  if (!stored) {
+    return undefined;
+  }
+  const {encryptedData} = JSON.parse(stored);
+  if (typeof encryptedData !== 'string') {
+    return undefined;
+  }
+  const settings = await decryptIfThisKey(
+    encryptedData,
+    MMKV.getString(STORAGE_KEY_ALIAS_RECORD) || ENCRYPTION_ID,
+  );
+  if (settings === undefined) {
+    return undefined;
+  }
+  return JSON.parse(settings).isBiometricUnlockEnabled ? 'biometric' : 'none';
+}
+
+async function moveEverything({from, to}: Move) {
+  const keys: string[] = await MMKV.indexer.strings.getKeys();
+  for (const key of keys) {
+    if (
+      STORAGE_KEY_RECORDS.includes(key) ||
+      key === SHOW_FACE_AUTH_CONSENT_SHARE_FLOW
+    ) {
+      continue;
+    }
+    if (VCMetadata.isVCKey(key)) {
+      await Storage.moveVcToKey(key, from, to);
+    } else if (key === SETTINGS_STORE_KEY) {
+      await moveSettings(from, to);
+    } else {
+      const value = await MMKV.getItem(key);
+      const moved = value ? await encryptedWith(value, from, to) : undefined;
+      if (moved !== undefined) {
+        await MMKV.setItem(key, moved);
+      }
+    }
+  }
+}
+
+/** The settings are stored as {appId, encryptedData}: only encryptedData moves. */
+async function moveSettings(from: string, to: string) {
+  const stored = await MMKV.getItem(SETTINGS_STORE_KEY);
+  if (!stored) {
+    return;
+  }
+  const settings = JSON.parse(stored);
+  if (typeof settings.encryptedData !== 'string') {
+    return;
+  }
+  const moved = await encryptedWith(settings.encryptedData, from, to);
+  if (moved !== undefined) {
+    await MMKV.setItem(
+      SETTINGS_STORE_KEY,
+      JSON.stringify({...settings, encryptedData: moved}),
+    );
+  }
+}
+
+/**
+ * `value` encrypted again with `to`, or undefined when there's nothing to do: already under `to`,
+ * or not encrypted at all (plain values kept in MMKV by other parts of the app).
+ */
+async function encryptedWith(
+  value: string,
+  from: string,
+  to: string,
+): Promise<string | undefined> {
+  const plain = await decryptIfThisKey(value, from);
+  if (plain === undefined) {
+    return undefined;
+  }
+  return encryptJson('', plain, to);
+}
+
+function readMove(): Move | undefined {
+  const record = MMKV.getString(STORAGE_KEY_MOVE_RECORD);
+  if (!record) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(record);
+  } catch {
+    MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
+    return undefined;
+  }
+}
