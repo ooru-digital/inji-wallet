@@ -30,7 +30,7 @@ fileignoreconfig:
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
   - filename: machines/store.encryptionKey.test.ts
-    checksum: 1a675957a226fbf151b94aab1f986e30e12cc979ac0930bd35c29c1143f0af0f
+    checksum: 07418963600217abea426c874f8bacf2ae4e755f6f65ca0929ab66990a9151d7
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts

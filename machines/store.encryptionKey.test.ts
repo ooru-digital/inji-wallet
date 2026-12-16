@@ -25,6 +25,17 @@ import {storeMachine} from './store';
 // A holder who chose a passcode was asked for the phone's fingerprint at every start, because
 // the storage key was tied to it whenever the phone had one enrolled.
 describe('store: storage key', () => {
+  const module = NativeModules.RNSecureKeystoreModule as Record<string, any>;
+  let originals: Record<string, any>;
+  beforeEach(() => {
+    originals = {...module};
+  });
+  // The module is shared by every test in this Jest worker: put its methods back.
+  afterEach(() => {
+    Object.keys(module).forEach(key => delete module[key]);
+    Object.assign(module, originals);
+  });
+
   it("is not tied to the phone's fingerprint", async () => {
     const keystore = {
       hasBiometricsEnabled: jest.fn().mockResolvedValue(true),
@@ -36,7 +47,11 @@ describe('store: storage key', () => {
     const service = (storeMachine.options.services as any)
       .generateEncryptionKey;
     const events: any[] = [];
-    await service()((event: any) => events.push(event));
+    // Called as the machine calls it: with its context and the event that started it.
+    await service(
+      {},
+      {type: 'KEY_NOT_FOUND'},
+    )((event: any) => events.push(event));
     expect(keystore.generateKey).toHaveBeenCalledWith('enc', false, 300);
     expect(events.map(e => e.type)).toContain('KEY_RECEIVED');
   });
