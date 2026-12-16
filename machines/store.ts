@@ -8,7 +8,10 @@ import {
   StateFrom,
 } from 'xstate';
 import {createModel} from 'xstate/lib/model';
-import {noteStorageLockStateAtStart} from '../shared/startupUnlock';
+import {
+  noteStorageLockStateAtStart,
+  noteStorageOpened,
+} from '../shared/startupUnlock';
 import {choose, log, pure} from 'xstate/lib/actions';
 import {
   isIOS,
@@ -496,7 +499,10 @@ export const storeMachine =
               } else {
                 callback(model.events.STORE_ERROR(e));
               }
+              return;
             }
+            // The key worked, after a fingerprint if it needed one.
+            noteStorageOpened();
             callback(model.events.READY());
           } else {
             sendErrorEvent(

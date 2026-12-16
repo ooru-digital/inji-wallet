@@ -73,6 +73,8 @@ public class RNSecureKeystoreModule extends ReactContextBaseJavaModule {
     } catch (UserNotAuthenticatedException e) {
       return false;
     } catch (Exception e) {
+      // Not expected for the storage key (AES/GCM under its own alias, checked on a phone): say so.
+      android.util.Log.w("RNSecureKeystore", "isKeyUnlocked: unexpected " + e.getClass().getSimpleName());
       return true;
     }
   }
