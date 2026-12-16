@@ -24,7 +24,7 @@ fileignoreconfig:
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
   - filename: machines/store.encryptionKey.test.ts
-    checksum: 1a675957a226fbf151b94aab1f986e30e12cc979ac0930bd35c29c1143f0af0f
+    checksum: 07418963600217abea426c874f8bacf2ae4e755f6f65ca0929ab66990a9151d7
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
