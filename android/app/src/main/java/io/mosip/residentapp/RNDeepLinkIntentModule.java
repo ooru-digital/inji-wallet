@@ -40,7 +40,7 @@ public class RNDeepLinkIntentModule extends ReactContextBaseJavaModule {
   // the language screen sets this pass; the reloaded app takes it once to skip the lock screen.
   // It lives only in this process's memory, so a real restart or a killed app never has it, and
   // it is only good for a few seconds.
-  private static final long LANGUAGE_RESTART_PASS_MAX_AGE_MS = 15_000;
+  private static final long LANGUAGE_RESTART_PASS_MAX_AGE_MS = 5_000;
   private static volatile long languageRestartPassSetAt = 0;
 
   // Synchronous: the reload starts right after this call, and an asynchronous call could still be

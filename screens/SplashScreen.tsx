@@ -8,7 +8,10 @@ import {useAppLayout} from './AppLayoutController';
 import {GlobalContext} from '../shared/GlobalContext';
 import {AuthEvents} from '../machines/auth';
 import {BOTTOM_TAB_ROUTES} from '../routes/routesConstants';
-import {takeLanguageRestartPass} from '../shared/languageRestartPass';
+import {
+  markLanguageListToReopen,
+  takeLanguageRestartPass,
+} from '../shared/languageRestartPass';
 import CredIssuerWalletLogo from '../assets/images/png/CredIssuerWalletLogo.svg';
 
 const isPurpleTheme = APPLICATION_THEME?.toLowerCase() === 'purple';
@@ -16,6 +19,9 @@ const isPurpleTheme = APPLICATION_THEME?.toLowerCase() === 'purple';
 // The logo's own viewBox aspect ratio (width/height), used to size it without distortion.
 const LOGO_ASPECT_RATIO = 209 / 174;
 const LOGO_WIDTH = Dimensions.get('screen').width * 0.6;
+
+const SPLASH_MS = 3000;
+const SKIPPED_LOCK_GIVE_UP_MS = 5000;
 
 export const SplashScreen: React.FC<RootRouteProps> = props => {
   const controller = useAppLayout();
@@ -40,9 +46,11 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
       return;
     }
     restartPass.current?.then(valid => {
-      if (valid && latest.current.isUnAuthorized) {
+      if (valid && latest.current.isUnAuthorized && authService) {
+        authService.send(AuthEvents.LOGIN());
         skippedLock.current = true;
-        authService?.send(AuthEvents.LOGIN());
+        // Only now that the lock is really skipped does the language list reopen by itself.
+        markLanguageListToReopen();
       }
     });
   }, [controller.isUnAuthorized]);
@@ -58,19 +66,34 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
     }
   }, [controller.isAuthorized]);
 
+  // One wait from mount, then onward as soon as the state has settled. A skipped lock that never
+  // leads to the wallet (LOGIN refused) gives up after a few more seconds and goes on as usual, so
+  // the splash can't stay up for good.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (skippedLock.current) {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const waited = Date.now() - started;
+      if (waited < SPLASH_MS) {
         return;
       }
+      if (skippedLock.current) {
+        if (waited < SPLASH_MS + SKIPPED_LOCK_GIVE_UP_MS) {
+          return;
+        }
+        skippedLock.current = false;
+      }
       if (latest.current.isLanguagesetup) {
+        clearInterval(timer);
         props.navigation.navigate('Language');
       } else if (latest.current.isUnAuthorized) {
+        clearInterval(timer);
         props.navigation.navigate('Welcome');
+      } else if (latest.current.isAuthorized) {
+        clearInterval(timer);
       }
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [controller.isAuthorized || controller.isLanguagesetup]);
+    }, 250);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <Column
       crossAlign="center"

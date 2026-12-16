@@ -13,6 +13,7 @@ import {SUPPORTED_LANGUAGES} from '../i18n';
 import {setItem} from '../machines/store';
 import {
   consumeReopenLanguageList,
+  discardLanguageRestartPass,
   grantLanguageRestartPass,
 } from '../shared/languageRestartPass';
 import {isAppLockedNow} from '../screens/Settings/autoLock';
@@ -108,7 +109,13 @@ export const changeLanguage = async (
             } catch (e) {
               console.warn('Could not set the language restart pass', e);
             }
-            RNRestart.Restart();
+            try {
+              RNRestart.Restart();
+            } catch (e) {
+              // No reload: the pass would otherwise wait for a later start.
+              discardLanguageRestartPass();
+              throw e;
+            }
           }, 150);
         } catch (e) {
           console.error('error while changing text direction ', e);

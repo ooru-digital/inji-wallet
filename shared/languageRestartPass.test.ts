@@ -37,11 +37,20 @@ describe('languageRestartPass', () => {
     expect(native.takeLanguageRestartPass).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the language list once after a valid pass', async () => {
+  // Review on #104: a valid pass alone doesn't reopen the list; only a skipped lock does.
+  it('opens the language list once, only after the lock was skipped', async () => {
     const {pass} = load(true);
     await pass.takeLanguageRestartPass();
+    expect(pass.consumeReopenLanguageList()).toBe(false);
+    pass.markLanguageListToReopen();
     expect(pass.consumeReopenLanguageList()).toBe(true);
     expect(pass.consumeReopenLanguageList()).toBe(false);
+  });
+
+  it('clears the native pass when the reload did not happen', () => {
+    const {native, pass} = load(true);
+    pass.discardLanguageRestartPass();
+    expect(native.takeLanguageRestartPass).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the lock when there is no pass', async () => {

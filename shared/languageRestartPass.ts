@@ -37,9 +37,7 @@ export function takeLanguageRestartPass(): Promise<boolean> {
   if (!passAtStart) {
     passAtStart = (async () => {
       try {
-        const valid = !!(await DeepLinkIntent?.takeLanguageRestartPass?.());
-        reopenLanguageList = valid;
-        return valid;
+        return !!(await DeepLinkIntent?.takeLanguageRestartPass?.());
       } catch (e) {
         console.warn('Could not read the language restart pass', e);
         return false;
@@ -47,6 +45,22 @@ export function takeLanguageRestartPass(): Promise<boolean> {
     })();
   }
   return passAtStart;
+}
+
+/** The lock was skipped with the pass: the language list opens by itself, once. */
+export function markLanguageListToReopen() {
+  reopenLanguageList = true;
+}
+
+/** The reload didn't happen: the pass must not be left for a later start to find. */
+export function discardLanguageRestartPass() {
+  passAtStart = undefined;
+  try {
+    // Taking it is how the native side clears it; the answer is not used.
+    void DeepLinkIntent?.takeLanguageRestartPass?.();
+  } catch (e) {
+    console.warn('Could not clear the language restart pass', e);
+  }
 }
 
 /** Whether the language list should open by itself, once, after such a reload. */

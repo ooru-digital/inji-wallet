@@ -24,7 +24,7 @@ class RNDeepLinkIntentModule: NSObject, RCTBridgeModule {
   // the language screen sets this pass; the reloaded app takes it once to skip the lock screen.
   // It lives only in this process's memory, so a real restart or a killed app never has it, and
   // it is only good for a few seconds.
-  private static let languageRestartPassMaxAge: TimeInterval = 15
+  private static let languageRestartPassMaxAge: TimeInterval = 5
   private static var languageRestartPassSetAt: UInt64?
 
   // Nanoseconds on a clock that keeps running while the phone sleeps (systemUptime doesn't), so
