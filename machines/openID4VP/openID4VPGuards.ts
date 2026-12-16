@@ -1,5 +1,6 @@
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {VCShareFlowType} from '../../shared/Utils';
+import {isConsentGivenOnShareScreen} from './shareScreenConsent';
 
 export const openID4VPGuards = () => {
   return {
@@ -9,17 +10,19 @@ export const openID4VPGuards = () => {
     isNotAuthorizationFlow: (context: any) =>
       context.flowType !== VCShareFlowType.OPENID4VP_AUTHORIZATION,
 
-    showFaceAuthConsentScreen: (context, event) => {
+    showFaceAuthConsentScreen: (context: any) => {
       return context.showFaceAuthConsent && context.isShareWithSelfie;
     },
 
     isShareWithSelfie: context => context.isShareWithSelfie,
 
     // The Share Request screen's button says "I consent and share", so tapping it is the
-    // consent. A selfie share still asks in its consent sheet, which also covers the face check.
-    isConsentGivenOnShareScreen: context =>
-      context.flowType === VCShareFlowType.OPENID4VP &&
-      !context.isShareWithSelfie,
+    // consent; the screen shows its consent note under the same rule.
+    isConsentGivenOnShareScreen: (context: {
+      flowType?: string;
+      isShareWithSelfie: boolean;
+    }) =>
+      isConsentGivenOnShareScreen(context.flowType, context.isShareWithSelfie),
 
     isSimpleOpenID4VPShare: context =>
       context.flowType === VCShareFlowType.OPENID4VP ||

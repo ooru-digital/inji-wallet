@@ -45,6 +45,8 @@ import {APP_EVENTS} from '../../machines/app';
 import {useScanScreen} from './ScanScreenController';
 import {useOvpErrorModal} from '../../shared/hooks/useOvpErrorModal';
 import {TrustModalVerifier} from '../../components/TrustModalVerifier';
+import {isConsentGivenOnShareScreen} from '../../machines/openID4VP/shareScreenConsent';
+import {consentNoteParts} from './consentNoteParts';
 
 const COLORS = Theme.Colors.Design;
 // Protocol names are not translated.
@@ -194,11 +196,25 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
   };
 
   // Declining is asked once more, except in the authorization flow, which only cancels the
-  // download.
-  const requestDecline = () =>
-    controller.isAuthorizationFlow
-      ? handleDismiss()
-      : setIsDeclineDialogVisible(true);
+  // download. Not while the share is being sent: it can't be taken back by then.
+  const requestDecline = () => {
+    if (controller.isSendingVP) {
+      return;
+    }
+    if (controller.isAuthorizationFlow) {
+      handleDismiss();
+    } else {
+      setIsDeclineDialogVisible(true);
+    }
+  };
+
+  // The question belongs to the request on screen; once the flow moves on to sending or to an
+  // error, it is no longer asked.
+  useEffect(() => {
+    if (controller.isSendingVP || errorModal.show) {
+      setIsDeclineDialogVisible(false);
+    }
+  }, [controller.isSendingVP, errorModal.show]);
 
   // Back asks like the close button; while it's sending, it waits for the share.
   onBackPress.current = () => {
@@ -312,14 +328,20 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
     : controller.purpose;
 
   // Without a photo, the share button gives the consent, so the consent is shown right above
-  // it. With a photo, the selfie sheet asks for it.
+  // it. With a photo, the selfie sheet asks for it. The machine skips its own consent step
+  // under the same rule.
   const asksConsentOnScreen =
-    !controller.isAuthorizationFlow && !selectedHasImage && selectedCount > 0;
+    selectedCount > 0 &&
+    isConsentGivenOnShareScreen(controller.flowType, selectedHasImage);
   // Names arrive as each card's details load, so until every selected card has one, the
   // note doesn't name any rather than leave one out.
   // Without a purpose on screen, the note can't point to "the purpose above".
-  const consentNote = t(
-    purpose ? 'shareConsentNote' : 'shareConsentNoteNoPurpose',
+  const consentNote = consentNoteParts(
+    placeholders =>
+      t(purpose ? 'shareConsentNote' : 'shareConsentNoteNoPurpose', {
+        ...placeholders,
+        interpolation: {escapeValue: false},
+      }),
     {
       cards:
         selectedCardNames.length > 0 &&
@@ -327,7 +349,6 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
           ? formatList(selectedCardNames, t('listAnd'))
           : t('selectedCardsFallback'),
       verifier: verifierName,
-      interpolation: {escapeValue: false},
     },
   );
 
@@ -544,14 +565,13 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                   testID="shareConsentNote">
                   <ShieldCheckIcon color={COLORS.teal} size={20} />
                   <RNText style={styles.consentNoteText}>
-                    {/* Names are wrapped in <b></b> in the text. */}
-                    {consentNote.split(/<\/?b>/).map((part, i) =>
-                      i % 2 ? (
+                    {consentNote.map((part, i) =>
+                      part.bold ? (
                         <RNText key={i} style={styles.consentNoteName}>
-                          {part}
+                          {part.text}
                         </RNText>
                       ) : (
-                        part
+                        part.text
                       ),
                     )}
                   </RNText>
@@ -645,28 +665,6 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
             />
           )}
 
-          <VPShareOverlay
-            isVisible={isDeclineDialogVisible}
-            isDecline
-            title={t('declineDialog.title')}
-            titleTestID="declineDialog"
-            message={t('declineDialog.message', {
-              verifierName,
-              interpolation: {escapeValue: false},
-            })}
-            messageTestID="declineDialogMessage"
-            primaryButtonTestID="confirmDecline"
-            primaryButtonText={t('declineDialog.confirmButton')}
-            primaryButtonEvent={() => {
-              setIsDeclineDialogVisible(false);
-              handleDismiss();
-            }}
-            secondaryButtonTestID="keepSharing"
-            secondaryButtonText={t('declineDialog.cancelButton')}
-            secondaryButtonEvent={() => setIsDeclineDialogVisible(false)}
-            onCancel={() => setIsDeclineDialogVisible(false)}
-          />
-
           <FaceVerificationConsentSheet
             isVisible={isSelfieConsentVisible}
             face={photoCard?.face}
@@ -682,6 +680,28 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
           />
         </>
       )}
+      {/* Outside the cards' block: Close and Back ask this before any card is listed too. */}
+      <VPShareOverlay
+        isVisible={isDeclineDialogVisible}
+        isDecline
+        title={t('declineDialog.title')}
+        titleTestID="declineDialog"
+        message={t('declineDialog.message', {
+          verifierName,
+          interpolation: {escapeValue: false},
+        })}
+        messageTestID="declineDialogMessage"
+        primaryButtonTestID="confirmDecline"
+        primaryButtonText={t('declineDialog.confirmButton')}
+        primaryButtonEvent={() => {
+          setIsDeclineDialogVisible(false);
+          handleDismiss();
+        }}
+        secondaryButtonTestID="keepSharing"
+        secondaryButtonText={t('declineDialog.cancelButton')}
+        secondaryButtonEvent={() => setIsDeclineDialogVisible(false)}
+        onCancel={() => setIsDeclineDialogVisible(false)}
+      />
       {errorModal.show && !controller.isAuthorizationFlow && (
         <ErrorView
           isModal
