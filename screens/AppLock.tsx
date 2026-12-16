@@ -273,7 +273,6 @@ const StartupProblemScreen: React.FC<{
         testID={testID}
         style={{backgroundColor: c.canvas}}
         contentContainerStyle={[
-          styles.screen,
           styles.unsupportedContent,
           {
             paddingTop: (initialWindowMetrics?.insets.top ?? 0) + 24,
@@ -336,7 +335,14 @@ const styles = StyleSheet.create({
   },
   error: {fontFamily: fonts.regular, fontSize: 14, textAlign: 'center'},
   unsupportedText: {alignSelf: 'stretch', gap: 12},
-  unsupportedContent: {flexGrow: 1, justifyContent: 'center'},
+  // Grows with tall content instead of shrinking to the screen (flex: 1), so it can scroll.
+  unsupportedContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    gap: 32,
+  },
   message: {
     fontFamily: fonts.regular,
     fontSize: 15,
