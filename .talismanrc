@@ -1,8 +1,12 @@
 fileignoreconfig:
+  - filename: shared/storageKeyRestart.test.ts
+    checksum: d2bfe024f1855a83d9d221c84f26436abae6cbb9ef228c8a8b57633c7f89e9c0
+  - filename: shared/storageKeyRestart.ts
+    checksum: 51d4b34ea1222edc59a308bde2e8ec6ad0b428e7097514756179c60e2d2b8e2d
   - filename: shared/storageKeyMove.test.ts
     checksum: 535c88d91820adc8e5b5ed0d4ac9426a4eb86a8233109a9136887648b2ffdabc
   - filename: shared/storageKeyMove.ts
-    checksum: 4c7e7276372a9dc5e33f597a87b20685f011eaffb1edb84e3c413c31f2649b38
+    checksum: 5f04dd6de908d53109fb97e047503305e2b5ad4475f7695817df5980d144e3cd
   - filename: shared/storageKeyRecords.ts
     checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
   - filename: shared/snapKyc/compressFaceImage.test.ts
@@ -12,9 +16,9 @@ fileignoreconfig:
   - filename: shared/passcodeStrength.ts
     checksum: 5858dbdffc56d024badc44d1a7b54c135212d93dda4cb22fe0a300819f078e03
   - filename: shared/languageRestartPass.ts
-    checksum: b4b8f2c02a9ad1ad7e5011c11c2f945f7ff1bcd53280348fb581c32548d60bde
+    checksum: 2d52cf40f41d58dc7bed0c7b6da3332fc36041bd72aac10e56d63729d4df983d
   - filename: shared/languageRestartPass.test.ts
-    checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
+    checksum: 70eb3d4e9c8f7439f75c148f514514ceb3903e895feabdaa2f4ad327bb929e4b
   - filename: screens/SplashScreen.tsx
     checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
   - filename: ios/RNDeepLinkIntentModule.swift

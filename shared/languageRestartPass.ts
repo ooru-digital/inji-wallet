@@ -13,14 +13,20 @@ const DeepLinkIntent = NativeModules.DeepLinkIntent;
 
 // Set when start-up takes a valid pass; the language list reads it once to open itself.
 let reopenLanguageList = false;
+// Whether the pass is for a language switch (the list reopens) or another reload from Settings,
+// such as the storage key move. The reload keeps this JavaScript runtime, so this survives it.
+let passReopensLanguageList = true;
 
 let passAtStart: Promise<boolean> | undefined;
 
-export function grantLanguageRestartPass() {
+export function grantLanguageRestartPass({
+  reopenLanguageList: reopen = true,
+}: {reopenLanguageList?: boolean} = {}) {
   // The reload re-runs the app in this same JavaScript runtime, so module state survives it: forget
   // the answer read at the first start, or the reloaded app reuses that (no pass) and shows the lock.
   passAtStart = undefined;
   reopenLanguageList = false;
+  passReopensLanguageList = reopen;
   try {
     DeepLinkIntent?.setLanguageRestartPass?.();
   } catch (e) {
@@ -47,9 +53,10 @@ export function takeLanguageRestartPass(): Promise<boolean> {
   return passAtStart;
 }
 
-/** The lock was skipped with the pass: the language list opens by itself, once. */
+/** The lock was skipped with the pass: the language list opens by itself, once, if it asked to. */
 export function markLanguageListToReopen() {
-  reopenLanguageList = true;
+  reopenLanguageList = passReopensLanguageList;
+  passReopensLanguageList = true;
 }
 
 /** The reload didn't happen: the pass must not be left for a later start to find. */
