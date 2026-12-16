@@ -454,7 +454,7 @@ fileignoreconfig:
   - filename: components/ui/SetupPicker.tsx
     checksum: 669e85d1c8ff526b97fa4ed4b8ed33a100eaba9f2f41bceccd75dc7a85a12103
   - filename: screens/Home/MyVcsTab.tsx
-    checksum: 9b689c38514a99fe25a1de9088f07f4939c3f4c125afe46cd7ce433ff24ae0c9
+    checksum: 707fa60d81a203dd52c2e61b65f41ad98d085dfc970ec772ad81b8345a03f4fd
   - filename: package-lock.json
     checksum: d1d94174a1018d765aae7c7ff43ef290bb68d51dc15aadddb427826342146d78
   - filename: screens/IntroSliders/secureShareIntro.tsx

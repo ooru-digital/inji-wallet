@@ -39,6 +39,9 @@ import {
 } from '@react-navigation/native';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {WalletHome} from '../../components/revamp/WalletHome';
+import {Snackbar} from '../../components/revamp/Page';
+import {wt} from '../../components/revamp/walletText';
+import {onCardRemoved} from '../../shared/cardRemovedNotice';
 import {WalletHeader} from '../../components/revamp/WalletHeader';
 import {useHasUnreadNotifications} from '../History/useNotificationList';
 import {
@@ -177,6 +180,23 @@ const buildSearchableText = (vc: any): string => {
 
 export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
   const {t} = useTranslation('MyVcsTab');
+  // "<card> removed from your wallet", once a removal has finished. Shown here rather than in the
+  // card list, which goes away with the last card. No HTML escaping: a title like "Health & Care"
+  // is shown as it is.
+  const [removedNotice, setRemovedNotice] = useState({message: '', id: 0});
+  useEffect(
+    () =>
+      onCardRemoved(title =>
+        setRemovedNotice(n => ({
+          message: wt('home.removed', {
+            title,
+            interpolation: {escapeValue: false},
+          }),
+          id: n.id + 1,
+        })),
+      ),
+    [],
+  );
   const controller = useMyVcsTab(props);
   const vcMetadataOrderedByPinStatus = getVCsOrderedByPinStatus(
     controller.vcMetadatas,
@@ -462,6 +482,12 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
         fill
         style={{display: props.isVisible ? 'flex' : 'none'}}
         onLayout={shouldStartTour ? startTour : undefined}>
+        <Snackbar
+          key={removedNotice.id}
+          testID="cardRemovedNotice"
+          message={removedNotice.message}
+          onHide={() => setRemovedNotice(n => ({...n, message: ''}))}
+        />
         {controller.isRequestSuccessful && (
           <BannerNotification
             type={BannerStatusType.SUCCESS}

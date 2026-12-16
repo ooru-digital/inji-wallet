@@ -46,6 +46,9 @@ const SHOW_APPEARANCE = false;
 /** Help and Privacy show placeholder text until their real content exists. */
 const SHOW_HELP_AND_PRIVACY = false;
 
+/** How long after a press of the biometric switch its change is still reported. */
+const BIOMETRIC_FEEDBACK_WINDOW_MS = 60_000;
+
 export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   const {t, i18n} = useTranslation('SettingScreen');
   const aboutT = useTranslation('AboutInji').t;
@@ -84,12 +87,15 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   const [snackbar, setSnackbar] = useState({message: '', id: 0});
   // The biometric switch was pressed: once its value really changes, say so (a failure keeps its
   // alert). Turning it on or off used to give nothing but the switch (credflow-api#5469).
-  const biometricToggled = useRef(false);
+  // When the switch was pressed (0: not armed). Cleared when the attempt ends without a change, so a
+  // later change by another path isn't reported as this one.
+  const biometricToggled = useRef(0);
   useEffect(() => {
-    if (!biometricToggled.current) {
+    const armedAt = biometricToggled.current;
+    biometricToggled.current = 0;
+    if (!armedAt || Date.now() - armedAt > BIOMETRIC_FEEDBACK_WINDOW_MS) {
       return;
     }
-    biometricToggled.current = false;
     setSnackbar(s => ({
       message: controller.isBiometricUnlockEnabled
         ? t('bioUnlockOn')
@@ -97,6 +103,13 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
       id: s.id + 1,
     }));
   }, [controller.isBiometricUnlockEnabled]);
+
+  // A cancelled or failed prompt shows its alert and changes nothing: the switch is no longer armed.
+  useEffect(() => {
+    if (controller.alertMsg) {
+      biometricToggled.current = 0;
+    }
+  }, [controller.alertMsg]);
 
   const closePinChanged = () => {
     setShowPinChanged(false);
@@ -161,7 +174,7 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
                 checked: controller.isBiometricUnlockEnabled,
               }}
               onPress={() => {
-                biometricToggled.current = true;
+                biometricToggled.current = Date.now();
                 handleBiometricToggle(!controller.isBiometricUnlockEnabled);
               }}
               trailing={
@@ -354,8 +367,13 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
                   mark="check"
                   selected={minutes === autoLockMinutes}
                   onPress={() => {
+                    const changed = minutes !== autoLockMinutes;
                     setAutoLockMinutes(minutes);
                     setPage(null);
+                    // Only for a new value: picking the current one again changes nothing.
+                    if (!changed) {
+                      return;
+                    }
                     setSnackbar(s => ({
                       message: t('autoLockChanged', {
                         time: autoLockLabel(minutes),
