@@ -185,6 +185,24 @@ describe('expandUnsignedRequestUri', () => {
     expect(expanded).not.toContain('request_uri=');
   });
 
+  it.each([['dpop+jwt'], [42], [null]])(
+    'rejects an unsigned Request Object with typ %p',
+    async typ => {
+      const jwt = `${b64url({alg: 'none', typ})}.${b64url({
+        client_id: `redirect_uri:${responseUri}`,
+        response_type: 'vp_token',
+      })}.`;
+      const fetchImpl = jest.fn(async () => ({
+        ok: true,
+        text: async () => jwt,
+      })) as unknown as typeof fetch;
+
+      await expect(
+        expandUnsignedRequestUri(outer, fetchImpl),
+      ).rejects.toMatchObject({code: 'invalid_request_object'});
+    },
+  );
+
   it('keeps outer parameters the Request Object does not restate', async () => {
     const jwt = unsignedJwt({
       client_id: `redirect_uri:${responseUri}`,

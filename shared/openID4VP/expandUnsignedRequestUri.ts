@@ -266,16 +266,17 @@ export async function expandUnsignedRequestUri(
     return authorizationRequest;
   }
 
-  // OpenID4VP prefers typ "oauth-authz-req+jwt". The OIDF suite's unsigned
-  // redirect_uri request_uri objects often omit typ (or use "JWT"); rejecting
-  // those breaks VP sharing. Only refuse a clearly wrong typ when one is set.
+  // OpenID4VP 1.0 sets no rule for the Request Object's JOSE typ (§5.10.1 only fixes the
+  // response Content-Type); explicit typing "oauth-authz-req+jwt" is a JAR (RFC 9101)
+  // recommendation. The OIDF suite's unsigned redirect_uri Request Objects omit typ or use
+  // "JWT", so those are accepted; any other typ, or a non-string one, is refused.
   if (
-    typeof header.typ === 'string' &&
+    header.typ !== undefined &&
     header.typ !== 'oauth-authz-req+jwt' &&
     header.typ !== 'JWT'
   ) {
     throw Object.assign(
-      new Error(`Unsupported request_uri JWT typ: ${header.typ}`),
+      new Error(`Unsupported request_uri JWT typ: ${String(header.typ)}`),
       {code: 'invalid_request_object', errorCode: 'invalid_request_object'},
     );
   }
