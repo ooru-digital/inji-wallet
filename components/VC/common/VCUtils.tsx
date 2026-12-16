@@ -763,10 +763,12 @@ export const getCredentialType = (
     return i18n.t('VcDetails:identityCard');
   }
   const display = withCredentialDisplay(supportedCredentialsWellknown).display;
-  if (display) {
-    const wellknownDisplayProperty =
-      getDisplayObjectForCurrentLanguage(display);
-    return wellknownDisplayProperty.name;
+  // A display without a name (a logo only, say) falls back to the type, as before.
+  const name = display
+    ? getDisplayObjectForCurrentLanguage(display)?.name
+    : undefined;
+  if (name) {
+    return name;
   }
   if (supportedCredentialsWellknown.format === VCFormat.ldp_vc) {
     const types = supportedCredentialsWellknown.credential_definition
@@ -808,8 +810,10 @@ export class Display {
   private defaultBackgroundColor = Theme.Colors.whiteBackgroundColor;
 
   constructor(wellknown: any) {
-    const wellknownDisplayProperty = wellknown?.display
-      ? getDisplayObjectForCurrentLanguage(wellknown.display)
+    // Colours and background from credential_metadata too (OpenID4VCI 1.0), like the name.
+    const configDisplay = withCredentialDisplay(wellknown)?.display;
+    const wellknownDisplayProperty = configDisplay
+      ? getDisplayObjectForCurrentLanguage(configDisplay)
       : {};
 
     if (!Object.keys(wellknownDisplayProperty).length) {

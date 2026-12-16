@@ -16,6 +16,12 @@ describe('withCredentialDisplay', () => {
     expect(withCredentialDisplay(config).display).toBe(own);
   });
 
+  // Review on #122: an empty top-level display counts as absent, in every caller.
+  it('takes credential_metadata when the top-level display is empty', () => {
+    const config = {display: [], credential_metadata: {display}};
+    expect(withCredentialDisplay(config).display).toBe(display);
+  });
+
   it('leaves a configuration with no display anywhere unchanged', () => {
     const config = {format: 'mso_mdoc'};
     expect(withCredentialDisplay(config)).toBe(config);

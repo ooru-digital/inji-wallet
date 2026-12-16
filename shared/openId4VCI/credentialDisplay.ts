@@ -7,9 +7,9 @@
  * credential's type instead (for example "VerifiableCredential"). A top-level `display`, when the
  * issuer still sends one, is kept as it is.
  */
-export function withCredentialDisplay<T>(config: T): T {
+export function withCredentialDisplay<T>(config: T): T & {display?: unknown[]} {
   if (!config || typeof config !== 'object') {
-    return config;
+    return config as T & {display?: unknown[]};
   }
   const own = (config as {display?: unknown}).display;
   if (Array.isArray(own) && own.length > 0) {
@@ -19,5 +19,5 @@ export function withCredentialDisplay<T>(config: T): T {
     .credential_metadata?.display;
   return Array.isArray(fromMetadata) && fromMetadata.length > 0
     ? {...config, display: fromMetadata}
-    : config;
+    : (config as T & {display?: unknown[]});
 }
