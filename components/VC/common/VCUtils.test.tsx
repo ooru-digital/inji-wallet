@@ -707,6 +707,13 @@ describe('isImageValue', () => {
     expect(isImageValue(undefined)).toBe(false);
     expect(isImageValue(42)).toBe(false);
   });
+
+  // CodeRabbit on #99: a generic data: URI needs base64 data, not just length.
+  it('needs real base64 behind a generic data: type', () => {
+    const generic = 'data:application/octet-stream;base64,';
+    expect(isImageValue(generic + '!'.repeat(100))).toBe(false);
+    expect(isImageValue(generic + base64Photo)).toBe(true);
+  });
 });
 
 describe('getFaceField', () => {
