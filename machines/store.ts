@@ -499,6 +499,9 @@ export const storeMachine =
               } else {
                 callback(model.events.STORE_ERROR(e));
               }
+              // Start-up carries on as before, to the lock screen; the storage just isn't counted
+              // as opened, so the fingerprint is asked again there.
+              callback(model.events.READY());
               return;
             }
             // The key worked, after a fingerprint if it needed one.
