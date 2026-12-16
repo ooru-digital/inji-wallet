@@ -494,7 +494,7 @@ fileignoreconfig:
   - filename: screens/Settings/SettingScreen.tsx
     checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
   - filename: screens/Settings/autoLock.ts
-    checksum: 5804cf8035030d2d129eadf63e9bda22b2abc46b7429f78c21f8d1fa56f66dfa
+    checksum: f1148166059c9f35eb26b27d0e9e79e5950ab1f2be50515060348a8a3fc0562a
   - filename: screens/Settings/ChangePin.tsx
     checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
     checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
