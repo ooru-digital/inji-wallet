@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: .maestro/flows/onboarding.yaml
+    checksum: 639cd4b28f9dcaba691d73ca4fe1287d25eb3f0e40fe68cb762cf1a35300804d
   - filename: .maestro/subflows/home.yaml
     checksum: 02719eb5b6e1d428e0f9d8c7d58c2658e7939b55538d525e425d24136371dcb7
   - filename: components/revamp/WalletHome.tsx
@@ -38,7 +40,7 @@ fileignoreconfig:
   - filename: .maestro/flows/settings-change-pin.yaml
     checksum: fb71fb80549711df1a70b41d0033087b9cf7a84a7beb0a4b0bf7a6d8e5841a38
   - filename: .github/workflows/ui-tests.yml
-    checksum: 5eeec77a5d189383f4995e8cce9c15f8951eac96fca5cf6659094cbe066bf38e
+    checksum: 9cf60c4308be1cc247f766dea5f11fccaac47bbbb835fe186bef5d086f732bc6
   - filename: .maestro/report.py
     checksum: 4ed6f9b80391bcd6f2c5f03efb979ea28b1d84593a38fef076737c2352ed0724
   - filename: components/VC/common/StatusInfoModal.tsx
@@ -140,7 +142,7 @@ fileignoreconfig:
   - filename: screens/MainLayout.tsx
     checksum: 8909ef957c866221e864c6edaf93081af7f5968857200284bf7047631f525322
   - filename: android/app/build.gradle
-    checksum: 308cbcdd78e764a5221d14ad6b9e7172b65168b892c3553f20c742cd1d3bff73
+    checksum: 956373c364bc5571d7d4b6cab58af95c6311f6cfcb00cf4f5a300ededdd3499c
   - filename: .github/workflows/push-triggers.yml
     checksum: abc19ea38c8d7b79f15695d015709cc88a34a995181aaf12bc8344f940f3cbc4
   - filename: .github/workflows/push-triggers.yml

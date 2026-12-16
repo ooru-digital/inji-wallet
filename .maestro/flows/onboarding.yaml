@@ -3,6 +3,12 @@ name: Onboarding with a passcode
 ---
 - startRecording: recording
 - runFlow: ../subflows/set-up.yaml
+# Shown on a phone without a hardware keystore, as subflows/onboard.yaml handles it.
+- runFlow:
+    when:
+      visible: "Some security features will be unavailable"
+    commands:
+      - tapOn: "Ok"
 # The tour starts by itself on a new wallet: first a tip on "Add a card" (Got It), then the
 # numbered steps, each with Previous, the last one with Done. Every step is screenshot; the
 # number of steps isn't fixed, so the tour can change without this flow.

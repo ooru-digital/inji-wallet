@@ -186,6 +186,12 @@ android {
         // Only for the UI tests' emulator, whose keystore isn't hardware-backed: without this the
         // app can't create its storage key there. Never set for a build that ships.
         buildConfigField 'boolean', 'ALLOW_SOFTWARE_KEYSTORE', (findProperty('allowSoftwareKeystore') == 'true').toString()
+        // A release build with it must be the UI tests' one, signed with their throwaway key.
+        if (findProperty('allowSoftwareKeystore') == 'true' &&
+                gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') } &&
+                System.getenv('RELEASE_KEYSTORE_ALIAS') != 'uitests') {
+            throw new GradleException('allowSoftwareKeystore is only for the UI tests build, signed with their throwaway key')
+        }
     }
 
     splits {
