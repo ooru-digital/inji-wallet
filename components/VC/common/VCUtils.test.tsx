@@ -778,8 +778,8 @@ describe('isImageValue, photos it must not drop', () => {
 });
 
 describe('getFaceAttribute: mdoc portrait stored as bytes', () => {
-  // A JPEG's first bytes, then some data.
-  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4];
+  // A JPEG's first bytes, then enough data to count as a photo (see isImageValue).
+  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, ...new Array(120).fill(1)];
   const JPEG_DATA_URI = `data:image/jpeg;base64,${Buffer.from(
     JPEG_BYTES,
   ).toString('base64')}`;
