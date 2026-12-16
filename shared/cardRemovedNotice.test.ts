@@ -30,6 +30,9 @@ describe('watchCardRemoval', () => {
     card.go({vcUtilitiesState: {kebabPopUp: 'removingVc'}});
     expect(seen).toEqual([]);
     card.go({vcUtilitiesState: {kebabPopUp: 'triggerAutoBackup'}});
+    // Review on #119: Home still lists the card until the backup check is done.
+    expect(seen).toEqual([]);
+    card.go({vcUtilitiesState: 'idle'});
     expect(seen).toEqual(['Health & Care']);
     expect(card.isUnsubscribed()).toBe(true);
     off();

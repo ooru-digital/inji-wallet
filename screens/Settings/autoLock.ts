@@ -21,11 +21,16 @@ export function shouldLock(awayMs: number, minutes: number): boolean {
   return minutes > 0 && (awayMs < 0 || awayMs >= minutes * 60_000);
 }
 
-export function useAutoLockSetting(): [number, (minutes: number) => void] {
+/** The setter answers whether the choice was saved; a failed write leaves the setting as it was. */
+export function useAutoLockSetting(): [number, (minutes: number) => boolean] {
   const [minutes, setMinutes] = useState(readAutoLockMinutes);
   const update = (next: number) => {
-    MMKV.setInt(AUTO_LOCK_KEY, next);
+    // The storage answers false, rather than throwing, when it can't write.
+    if (MMKV.setInt(AUTO_LOCK_KEY, next) === false) {
+      return false;
+    }
     setMinutes(next);
+    return true;
   };
   return [minutes, update];
 }

@@ -33,6 +33,7 @@ type ServiceLike = {
  */
 export function watchCardRemoval(service: ServiceLike, title: string) {
   let asked = false;
+  let removed = false;
   let done = false;
   let subscription: {unsubscribe: () => void} | undefined;
   const stop = () => {
@@ -51,11 +52,14 @@ export function watchCardRemoval(service: ServiceLike, title: string) {
     } else if (
       state.matches({vcUtilitiesState: {kebabPopUp: 'triggerAutoBackup'}})
     ) {
-      stop();
-      announceCardRemoved(title);
+      // Stored data is gone; the card leaves Home on the way out of this state.
+      removed = true;
     } else if (asked && state.matches({vcUtilitiesState: 'idle'})) {
-      // Cancelled, or the removal didn't go through.
       stop();
+      // Otherwise cancelled, or the removal didn't go through.
+      if (removed) {
+        announceCardRemoved(title);
+      }
     }
   });
   if (done) {

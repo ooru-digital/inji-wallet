@@ -482,12 +482,6 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
         fill
         style={{display: props.isVisible ? 'flex' : 'none'}}
         onLayout={shouldStartTour ? startTour : undefined}>
-        <Snackbar
-          key={removedNotice.id}
-          testID="cardRemovedNotice"
-          message={removedNotice.message}
-          onHide={() => setRemovedNotice(n => ({...n, message: ''}))}
-        />
         {controller.isRequestSuccessful && (
           <BannerNotification
             type={BannerStatusType.SUCCESS}
@@ -714,6 +708,14 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
             </React.Fragment>
           )}
         </Column>
+        {/* Last, so it is drawn over the card list: iOS stacks siblings in order and ignores
+            the snackbar's elevation. */}
+        <Snackbar
+          key={removedNotice.id}
+          testID="cardRemovedNotice"
+          message={removedNotice.message}
+          onHide={() => setRemovedNotice(n => ({...n, message: ''}))}
+        />
       </Column>
 
       {controller.AddVcModalService && (

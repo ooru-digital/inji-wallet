@@ -46,9 +46,6 @@ const SHOW_APPEARANCE = false;
 /** Help and Privacy show placeholder text until their real content exists. */
 const SHOW_HELP_AND_PRIVACY = false;
 
-/** How long after a press of the biometric switch its change is still reported. */
-const BIOMETRIC_FEEDBACK_WINDOW_MS = 60_000;
-
 export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   const {t, i18n} = useTranslation('SettingScreen');
   const aboutT = useTranslation('AboutInji').t;
@@ -93,7 +90,8 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   useEffect(() => {
     const armedAt = biometricToggled.current;
     biometricToggled.current = 0;
-    if (!armedAt || Date.now() - armedAt > BIOMETRIC_FEEDBACK_WINDOW_MS) {
+    // However long the prompt took: it is the outcome that counts.
+    if (!armedAt) {
       return;
     }
     setSnackbar(s => ({
@@ -368,7 +366,10 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
                   selected={minutes === autoLockMinutes}
                   onPress={() => {
                     const changed = minutes !== autoLockMinutes;
-                    setAutoLockMinutes(minutes);
+                    // Not saved: the list stays open to try again.
+                    if (!setAutoLockMinutes(minutes)) {
+                      return;
+                    }
                     setPage(null);
                     // Only for a new value: picking the current one again changes nothing.
                     if (!changed) {

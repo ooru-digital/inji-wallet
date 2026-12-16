@@ -454,7 +454,7 @@ fileignoreconfig:
   - filename: components/ui/SetupPicker.tsx
     checksum: 669e85d1c8ff526b97fa4ed4b8ed33a100eaba9f2f41bceccd75dc7a85a12103
   - filename: screens/Home/MyVcsTab.tsx
-    checksum: 707fa60d81a203dd52c2e61b65f41ad98d085dfc970ec772ad81b8345a03f4fd
+    checksum: b7413d5d2e07ffcb39fd497105c40df6d2f7cac9fa17a38f7cad5ebdf6678ebe
   - filename: package-lock.json
     checksum: d1d94174a1018d765aae7c7ff43ef290bb68d51dc15aadddb427826342146d78
   - filename: screens/IntroSliders/secureShareIntro.tsx
@@ -494,7 +494,7 @@ fileignoreconfig:
   - filename: screens/Settings/SettingScreen.tsx
     checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
   - filename: screens/Settings/autoLock.ts
-    checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
+    checksum: 5804cf8035030d2d129eadf63e9bda22b2abc46b7429f78c21f8d1fa56f66dfa
   - filename: screens/Settings/ChangePin.tsx
     checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
     checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
