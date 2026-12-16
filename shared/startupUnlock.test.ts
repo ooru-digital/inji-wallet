@@ -1,4 +1,8 @@
 jest.mock('./cryptoutil/cryptoUtil', () => ({ENCRYPTION_ID: 'storage-key'}));
+const mockRecords: Record<string, string> = {};
+jest.mock('./storage', () => ({
+  MMKV: {getString: (key: string) => mockRecords[key]},
+}));
 
 import {NativeModules} from 'react-native';
 import {
@@ -46,5 +50,15 @@ describe('one unlock at start-up', () => {
     mockIsKeyUnlocked.mockReturnValue(false);
     noteStorageLockStateAtStart();
     expect(takeStorageUnlockedByFingerprint()).toBe(false);
+  });
+
+  // Found on a phone with the storage key move: the check looked at the original key, which the
+  // wallet no longer used, so the start-up fingerprint never counted as the unlock.
+  it('checks the storage key in use, once it has moved', () => {
+    mockRecords['storage.keyAlias'] = 'storage-key-moved';
+    mockIsKeyUnlocked.mockReturnValue(false);
+    noteStorageLockStateAtStart();
+    expect(mockIsKeyUnlocked).toHaveBeenLastCalledWith('storage-key-moved');
+    delete mockRecords['storage.keyAlias'];
   });
 });
