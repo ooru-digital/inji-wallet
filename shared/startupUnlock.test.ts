@@ -3,6 +3,7 @@ jest.mock('./cryptoutil/cryptoUtil', () => ({ENCRYPTION_ID: 'storage-key'}));
 import {NativeModules} from 'react-native';
 import {
   noteStorageLockStateAtStart,
+  noteStorageOpened,
   takeStorageUnlockedByFingerprint,
 } from './startupUnlock';
 
@@ -17,6 +18,7 @@ describe('one unlock at start-up', () => {
     mockIsKeyUnlocked.mockReturnValue(false);
     noteStorageLockStateAtStart();
     expect(mockIsKeyUnlocked).toHaveBeenCalledWith('storage-key');
+    noteStorageOpened();
     expect(takeStorageUnlockedByFingerprint()).toBe(true);
     // Only once.
     expect(takeStorageUnlockedByFingerprint()).toBe(false);
@@ -35,6 +37,13 @@ describe('one unlock at start-up', () => {
     mockIsKeyUnlocked.mockImplementation(() => {
       throw new Error('no module');
     });
+    noteStorageLockStateAtStart();
+    expect(takeStorageUnlockedByFingerprint()).toBe(false);
+  });
+
+  // Review on #110: a cancelled prompt or a failed open must never count as the unlock.
+  it('does not count a fingerprint the storage asked for but never got', () => {
+    mockIsKeyUnlocked.mockReturnValue(false);
     noteStorageLockStateAtStart();
     expect(takeStorageUnlockedByFingerprint()).toBe(false);
   });

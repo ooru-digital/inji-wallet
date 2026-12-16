@@ -11,6 +11,8 @@ import {ENCRYPTION_ID} from './cryptoutil/cryptoUtil';
  * just now, and the wallet's lock screen stays. Android only; elsewhere nothing changes.
  */
 let storageNeededFingerprint = false;
+// Set when the storage then really opened (the fingerprint went through), not just asked for.
+let storageOpened = false;
 
 export function noteStorageLockStateAtStart() {
   try {
@@ -20,14 +22,21 @@ export function noteStorageLockStateAtStart() {
   } catch {
     storageNeededFingerprint = false;
   }
+  storageOpened = false;
+}
+
+/** The storage key worked at start-up: a fingerprint it asked for was given. */
+export function noteStorageOpened() {
+  storageOpened = true;
 }
 
 /**
- * True once, if the storage needed a fingerprint at start-up. It is only asked once the storage
- * is open, so the fingerprint was given.
+ * True once, if the storage needed a fingerprint at start-up and then opened with it. A cancelled
+ * prompt or a failed open never counts.
  */
 export function takeStorageUnlockedByFingerprint(): boolean {
-  const unlocked = storageNeededFingerprint;
+  const unlocked = storageNeededFingerprint && storageOpened;
   storageNeededFingerprint = false;
+  storageOpened = false;
   return unlocked;
 }
