@@ -311,9 +311,10 @@ const CarouselCard = React.memo(function CarouselCard({
 
   const placement = {
     ...slotPosition(width, scale),
-    // Android stacks by elevation before zIndex, so both follow the depth.
+    // The same elevation for every card, so Android stacks them by zIndex. Raising the front
+    // card's elevation made its shadow jump in and out as the front card changed mid-swipe.
     zIndex: 10 - depth,
-    elevation: depth === 0 ? 10 : Math.max(0, 2 - depth),
+    elevation: CARD_ELEVATION,
     transform: [
       {perspective: 1100},
       {translateX},
@@ -322,6 +323,11 @@ const CarouselCard = React.memo(function CarouselCard({
       {scale: cardScale},
     ],
   };
+  // Cards more than 2.6 places away are fully transparent; drawing them anyway made a wallet with
+  // many cards slow to open. One spare place keeps a swipe seamless.
+  if (depth > 3) {
+    return null;
+  }
   return (
     <>
       {/* Drawn once into a texture that the transforms then move, instead of redrawing the
@@ -386,6 +392,8 @@ const CarouselCard = React.memo(function CarouselCard({
     </>
   );
 });
+
+const CARD_ELEVATION = 6;
 
 const styles = StyleSheet.create({
   slot: {

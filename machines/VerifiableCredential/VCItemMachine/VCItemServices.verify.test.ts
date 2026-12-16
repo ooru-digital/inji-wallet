@@ -1,4 +1,4 @@
-import {VCItemServices} from './VCItemServices';
+import {VCItemServices, VERIFICATIONS_AT_ONCE} from './VCItemServices';
 import {verifyCredentialData} from '../../../shared/openId4VCI/Utils';
 
 jest.mock('../../../shared/openId4VCI/Utils', () => ({
@@ -25,27 +25,33 @@ describe('VCItemServices verifyCredential', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('checks one card at a time, starting each timeout on its own turn', async () => {
+  it('checks a few cards at a time, starting each timeout on its own turn', async () => {
     const pending: Array<(value: unknown) => void> = [];
     (verifyCredentialData as jest.Mock).mockImplementation(
       () => new Promise(resolve => pending.push(resolve)),
     );
     const {verifyCredential} = VCItemServices({});
 
-    const first = verifyCredential(context);
-    const second = verifyCredential(context);
+    const running = Array.from({length: VERIFICATIONS_AT_ONCE}, () =>
+      verifyCredential(context),
+    );
+    const waiting = verifyCredential(context);
     await Promise.resolve();
-    expect(verifyCredentialData).toHaveBeenCalledTimes(1);
+    expect(verifyCredentialData).toHaveBeenCalledTimes(VERIFICATIONS_AT_ONCE);
 
-    // Waiting in line longer than the timeout must not fail the second card.
+    // Waiting in line longer than the timeout must not fail the waiting card.
     jest.advanceTimersByTime(4000);
-    pending[0](verified);
-    await expect(first).resolves.toEqual(verified);
+    pending.forEach(resolve => resolve(verified));
+    await expect(Promise.all(running)).resolves.toEqual(
+      running.map(() => verified),
+    );
 
     jest.advanceTimersByTime(4000);
-    expect(verifyCredentialData).toHaveBeenCalledTimes(2);
-    pending[1](verified);
-    await expect(second).resolves.toEqual(verified);
+    expect(verifyCredentialData).toHaveBeenCalledTimes(
+      VERIFICATIONS_AT_ONCE + 1,
+    );
+    pending[VERIFICATIONS_AT_ONCE](verified);
+    await expect(waiting).resolves.toEqual(verified);
   });
 
   it('moves on to the next card when one fails', async () => {

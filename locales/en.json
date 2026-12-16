@@ -65,6 +65,7 @@
     "notMatchedMessage": "Your face didn’t match. Try again with these tips.",
     "notVerifiedMessage": "We couldn’t confirm it’s you. Try again with these tips.",
     "portraitUnavailableMessage": "We couldn’t load the photo on your card. Check your internet connection and try again.",
+    "portraitInsecureMessage": "The photo on this card can’t be checked safely, so it can’t be shared with a selfie. Please contact the issuer of this card.",
     "tipLighting": "Face a light source, not a window behind you",
     "tipCoverings": "Remove glasses, a mask or a cap",
     "tipSteady": "Keep your face in the centre and hold steady",
@@ -92,6 +93,10 @@
     "scanToAdd": {
       "title": "Scan to Add",
       "description": "Scan a credential offer from an issuer's screen, letter or SMS."
+    },
+    "searchIssuers": {
+      "title": "Search Issuers",
+      "description": "Find an issuer in the list and download a credential from them."
     },
     "signedNote": "Credentials come straight from the issuing authority, digitally signed. CredIssuer can't change them."
   },
@@ -130,7 +135,8 @@
     "issuerQr": {
       "info": "{{issuer}} issued this QR code with your credential. A verifier scans it to read and check your details, so show it only to verifiers you trust.",
       "infoGeneric": "This QR code was issued with your credential. A verifier scans it to read and check your details, so show it only to verifiers you trust.",
-      "walletInfo": "A verifier scans this QR code to read and check your credential, so show it only to verifiers you trust."
+      "walletInfo": "A verifier scans this QR code to read and check your credential, so show it only to verifiers you trust.",
+      "unavailable": "This card has no QR code. Use Share to send it to a verifier."
     },
     "nationalCard": "National ID",
     "identityCard": "Identity Card",
@@ -582,6 +588,18 @@
       "networkRequestFailed": {
         "title": "Network request failed",
         "message": "We are unable to precess your request at the moment."
+      },
+      "preAuthorizedCodeInvalid": {
+        "title": "Offer no longer valid",
+        "message": "This offer has expired or has already been used. Ask the issuer to send you a new one."
+      },
+      "tooManyRequests": {
+        "title": "Too many attempts",
+        "message": "Too many attempts. Try again in a minute."
+      },
+      "offerAlreadyUsed": {
+        "title": "Offer already used",
+        "message": "This QR code has already been used to add a card. Check your wallet for it. If it isn't there, ask the issuer to send you a new offer."
       },
       "biometricsCancelled": {
         "title": "Stop adding this card?",
@@ -1365,6 +1383,7 @@
     "required": "Required",
     "requiredPickOne": "Required · pick one",
     "pickOneHint": "These cards match their request. Choose the one you want to use.",
+    "homeCardOutsideRequest": "The card you chose isn't one this request asks for. Choose a card below to continue.",
     "requestedCard": "Requested card",
     "shares": "Shares:",
     "sharesPickedDetails": "The details you pick below",
@@ -1618,7 +1637,7 @@
     "scanTitle": "Scan to Add or Share",
     "scanMessage": "Tap Scan and point your camera at an issuer's QR code to add a card, or at a verifier's QR code to share your credentials.",
     "moreTitle": "Stay in the Loop",
-    "moreMessage": "Your notifications live inside ⋯. Notifications show each credential you download or share.",
+    "moreMessage": "Tap the bell for your notifications. They show each credential you download or share.",
     "quickTour": "Quick tour",
     "quickTip": "Quick tip",
     "skipTour": "Skip tour",
@@ -1665,7 +1684,14 @@
     "title": "Enter the code from the issuer",
     "continue": "Continue",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "close": "Close",
+    "incorrectCode": "Incorrect code. Please try again.",
+    "incorrectCodeAttemptsLeft": "Incorrect code. {{count}} attempt left.",
+    "incorrectCodeAttemptsLeft_plural": "Incorrect code. {{count}} attempts left.",
+    "attemptsExhausted": "Too many incorrect attempts. Ask the issuer to resend the code.",
+    "codeExpired": "This code has expired or hasn't arrived yet. Check your email for the latest code, or ask the issuer to resend it.",
+    "tooManyAttempts": "Too many attempts. Try again in a minute."
   },
   "trustScreen": {
     "Description": "Make sure you recognize or trust this issuer. Once you trust this issuer:",
@@ -1728,7 +1754,6 @@
       "all": "All",
       "pinnedToTop": "{{title}} pinned to top",
       "unpinned": "Unpinned",
-      "notifications": "Notifications",
       "tapToSeeFront": "Tap the card to see the front",
       "tapToSeeBack": "Tap the card to see the back",
       "tapToFlip": "Tap the card to flip it",
@@ -1754,8 +1779,8 @@
       "wallet": "Wallet",
       "openProfile": "Open profile",
       "searchCredentials": "Search credentials",
-      "moreOptions": "More options",
-      "closeMenu": "Close menu",
+      "notifications": "Notifications",
+      "notificationsUnread": "Notifications, some unread",
       "searchPlaceholder": "Search by name or issuer",
       "clearSearch": "Clear search",
       "cancel": "Cancel",

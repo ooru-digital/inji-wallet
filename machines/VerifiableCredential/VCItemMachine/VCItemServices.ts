@@ -206,7 +206,7 @@ export const VCItemServices = model => {
         );
         const format = context.selectedCredentialType?.format ?? context.format;
 
-        const verificationResult = await oneAtATime(() =>
+        const verificationResult = await fewAtATime(() =>
           withTimeout(
             verifyCredentialData(
               credential,
@@ -230,14 +230,26 @@ export const VCItemServices = model => {
   };
 };
 
-// The native verifier handles one credential at a time, so when every card checks at once the
-// later ones would use up their timeout waiting in line. Queuing them here starts each card's
-// timeout only when its own check begins.
-let verificationQueue: Promise<unknown> = Promise.resolve();
-function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
-  const turn = verificationQueue.then(task, task);
-  verificationQueue = turn.catch(() => undefined);
-  return turn;
+// The native verifier runs a few checks at once (VERIFICATION_POOL in RNVCVerifierModule), so when
+// every card checks at once the later ones would use up their timeout waiting in line. Queuing
+// them here starts each card's timeout only when its own check begins.
+export const VERIFICATIONS_AT_ONCE = 3;
+let verificationsRunning = 0;
+const waitingVerifications: (() => void)[] = [];
+function fewAtATime<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      verificationsRunning++;
+      task()
+        .then(resolve, reject)
+        .finally(() => {
+          verificationsRunning--;
+          waitingVerifications.shift()?.();
+        });
+    };
+    if (verificationsRunning < VERIFICATIONS_AT_ONCE) start();
+    else waitingVerifications.push(start);
+  });
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {

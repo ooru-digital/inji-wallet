@@ -1,17 +1,26 @@
 /**
- * The background "Check Card Status" runs hand out one card at a time. A card leaves idle only
+ * The background "Check Card Status" runs hand out a few cards at a time. A card leaves idle only
  * when its own check starts, so while it waits for its turn it still takes taps (pin, menu,
- * activation), and a manual check waits behind at most one background check.
+ * activation), and a manual check waits behind at most a few background checks.
+ *
+ * Each check is mostly network (signature, status list, DID document), about 2.6 s a card, so
+ * one at a time kept a wallet with many cards busy for most of a minute after every opening.
  */
 import type {InterpreterFrom} from 'xstate';
 import type {VCItemMachine} from './VCItemMachine';
 
 type CardService = InterpreterFrom<typeof VCItemMachine>;
 
-type Job = {run: () => Promise<void>; cancelled: boolean};
+type Job = {run: () => Promise<void>; cancelled: boolean; cardId?: string};
+
+/** How many cards are checked at once; the same as the verifier runs at once (VERIFICATIONS_AT_ONCE). */
+export const MAX_PARALLEL_CHECKS = 3;
+
+/** The card on screen, kept until its check is queued if it isn't queued yet. */
+let preferredCardId: string | undefined;
 
 const queue: Job[] = [];
-let draining = false;
+let running = 0;
 const holds = new Set<symbol>();
 let resumeDrain: (() => void) | undefined;
 
@@ -31,38 +40,61 @@ export function holdBackgroundStatusChecks(maxMs: number): () => void {
   return release;
 }
 
-/** Queues a background check; returns a function that drops it if it hasn't started yet. */
+/**
+ * Queues a background check; returns a function that drops it if it hasn't started yet.
+ * `cardId` lets the card on screen be moved to the front of the queue.
+ */
 export function queueBackgroundStatusCheck(
   run: () => Promise<void>,
+  cardId?: string,
 ): () => void {
-  const job: Job = {run, cancelled: false};
-  queue.push(job);
+  const job: Job = {run, cancelled: false, cardId};
+  if (cardId && cardId === preferredCardId) {
+    preferredCardId = undefined;
+    queue.unshift(job);
+  } else {
+    queue.push(job);
+  }
   drain();
   return () => {
     job.cancelled = true;
   };
 }
 
-async function drain() {
-  if (draining) return;
-  draining = true;
-  while (queue.length) {
-    if (holds.size) {
-      await new Promise<void>(resolve => {
-        resumeDrain = resolve;
-      });
+/** Moves the card's queued check, if any, to the front, so the card on screen is checked next. */
+export function preferBackgroundStatusCheck(cardId: string) {
+  const at = queue.findIndex(job => job.cardId === cardId && !job.cancelled);
+  if (at >= 0) {
+    preferredCardId = undefined;
+    if (at > 0) queue.unshift(...queue.splice(at, 1));
+  } else {
+    // Not queued yet (the card isn't idle, or its request comes later): it goes first when it is.
+    preferredCardId = cardId;
+  }
+}
+
+function drain() {
+  if (holds.size) {
+    resumeDrain = () => {
       resumeDrain = undefined;
-      continue;
-    }
+      drain();
+    };
+    return;
+  }
+  while (running < MAX_PARALLEL_CHECKS && queue.length) {
     const job = queue.shift()!;
     if (job.cancelled) continue;
-    try {
-      await job.run();
-    } catch (error) {
-      console.error('Background card status check failed:', error);
-    }
+    running++;
+    job
+      .run()
+      .catch(error =>
+        console.error('Background card status check failed:', error),
+      )
+      .finally(() => {
+        running--;
+        drain();
+      });
   }
-  draining = false;
 }
 
 const IDLE = 'vcUtilitiesState.idle';

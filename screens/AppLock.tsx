@@ -52,7 +52,9 @@ export const AppLock: React.FC<{isAuthorized: boolean}> = ({isAuthorized}) => {
   return <LockScreen onUnlock={unlock} />;
 };
 
-const StorageLockScreen: React.FC<{onRetry: () => void}> = ({onRetry}) => {
+export const StorageLockScreen: React.FC<{onRetry: () => void}> = ({
+  onRetry,
+}) => {
   const biometricT = useTranslation('BiometricScreen').t;
   const {t} = useTranslation('SettingScreen');
   const {c} = useRevampTheme();
@@ -65,9 +67,10 @@ const StorageLockScreen: React.FC<{onRetry: () => void}> = ({onRetry}) => {
       <View
         style={[
           styles.screen,
+          styles.centred,
           {
             backgroundColor: c.canvas,
-            paddingTop: (initialWindowMetrics?.insets.top ?? 0) + 64,
+            paddingTop: initialWindowMetrics?.insets.top ?? 0,
           },
         ]}>
         <CredIssuerMark width={72} height={72} />
@@ -80,15 +83,18 @@ const StorageLockScreen: React.FC<{onRetry: () => void}> = ({onRetry}) => {
             {biometricT('unlock')}
           </ScaledText>
         </Pressable>
-        <Pressable
-          testID="storageLockCloseApp"
-          accessibilityRole="button"
-          onPress={() => BackHandler.exitApp()}
-          style={styles.textButton}>
-          <ScaledText style={[styles.textButtonText, {color: c.ink}]}>
-            {t('closeApp')}
-          </ScaledText>
-        </Pressable>
+        {/* iOS has no way for an app to close itself (BackHandler.exitApp does nothing there). */}
+        {isAndroid() && (
+          <Pressable
+            testID="storageLockCloseApp"
+            accessibilityRole="button"
+            onPress={() => BackHandler.exitApp()}
+            style={styles.textButton}>
+            <ScaledText style={[styles.textButtonText, {color: c.ink}]}>
+              {t('closeApp')}
+            </ScaledText>
+          </Pressable>
+        )}
       </View>
     </Modal>
   );
@@ -210,6 +216,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     gap: 32,
   },
+  centred: {justifyContent: 'center'},
   pin: {alignSelf: 'stretch', alignItems: 'center', gap: 32},
   prompt: {
     fontFamily: fonts.medium,

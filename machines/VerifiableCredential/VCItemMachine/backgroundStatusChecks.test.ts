@@ -3,8 +3,10 @@ import {VCItemEvents, VCItemMachine} from './VCItemMachine';
 import {VCMetadata} from '../../../shared/VCMetadata';
 import {RevocationStatus} from '../../../shared/vcVerifier/VcVerifier';
 import {
+  MAX_PARALLEL_CHECKS,
   checkCardInBackground,
   holdBackgroundStatusChecks,
+  preferBackgroundStatusCheck,
   queueBackgroundStatusCheck,
 } from './backgroundStatusChecks';
 
@@ -54,7 +56,14 @@ function startCard(id: string, verifyCredential: () => Promise<unknown>) {
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('background card status checks', () => {
-  it('checks one card at a time, leaving the others idle and responsive', async () => {
+  it('checks a few cards at a time, leaving the rest idle and responsive', async () => {
+    // Fill every slot but one, so `first` takes the last and `second` has to wait.
+    const finishOthers: (() => void)[] = [];
+    for (let i = 1; i < MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(
+        () => new Promise<void>(resolve => finishOthers.push(resolve)),
+      );
+    }
     let finishFirst: (value: unknown) => void = () => undefined;
     const first = startCard(
       'first',
@@ -89,6 +98,51 @@ describe('background card status checks', () => {
 
     expect(first.getSnapshot().matches('vcUtilitiesState.idle')).toBe(true);
     expect(secondCheck).toHaveBeenCalledTimes(1);
+    finishOthers.forEach(finish => finish());
+    await flush();
+  });
+
+  it('runs up to the limit at once', async () => {
+    const finishes: (() => void)[] = [];
+    const started = jest.fn();
+    for (let i = 0; i <= MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(() => {
+        started();
+        return new Promise<void>(resolve => finishes.push(resolve));
+      });
+    }
+    await flush();
+    expect(started).toHaveBeenCalledTimes(MAX_PARALLEL_CHECKS);
+
+    finishes[0]();
+    await flush();
+    expect(started).toHaveBeenCalledTimes(MAX_PARALLEL_CHECKS + 1);
+    finishes.forEach(finish => finish());
+    await flush();
+  });
+
+  it('checks the card on screen before the others still waiting', async () => {
+    const finishes: (() => void)[] = [];
+    for (let i = 0; i < MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(
+        () => new Promise<void>(resolve => finishes.push(resolve)),
+      );
+    }
+    const order: string[] = [];
+    queueBackgroundStatusCheck(async () => {
+      order.push('other');
+    }, 'other');
+    queueBackgroundStatusCheck(async () => {
+      order.push('front');
+    }, 'front');
+
+    preferBackgroundStatusCheck('front');
+    finishes[0]();
+    await flush();
+    finishes.slice(1).forEach(finish => finish());
+    await flush();
+
+    expect(order).toEqual(['front', 'other']);
   });
 
   it('skips a card that is busy when its turn comes', async () => {
@@ -105,15 +159,17 @@ describe('background card status checks', () => {
   });
 
   it('drops a queued check that is cancelled before its turn', async () => {
-    let finishFirst: () => void = () => undefined;
-    queueBackgroundStatusCheck(
-      () => new Promise<void>(resolve => (finishFirst = resolve)),
-    );
+    const finishes: (() => void)[] = [];
+    for (let i = 0; i < MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(
+        () => new Promise<void>(resolve => finishes.push(resolve)),
+      );
+    }
     const cancelled = jest.fn(() => Promise.resolve());
     const cancel = queueBackgroundStatusCheck(cancelled);
 
     cancel();
-    finishFirst();
+    finishes.forEach(finish => finish());
     await flush();
 
     expect(cancelled).not.toHaveBeenCalled();
@@ -179,5 +235,30 @@ describe('background card status checks', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('the card on screen', () => {
+  it('goes first even when its check is queued after it was preferred', async () => {
+    const finishes: (() => void)[] = [];
+    for (let i = 0; i < MAX_PARALLEL_CHECKS; i++) {
+      queueBackgroundStatusCheck(
+        () => new Promise<void>(resolve => finishes.push(resolve)),
+      );
+    }
+    const order: string[] = [];
+    queueBackgroundStatusCheck(async () => {
+      order.push('other');
+    }, 'other');
+    preferBackgroundStatusCheck('later');
+    queueBackgroundStatusCheck(async () => {
+      order.push('later');
+    }, 'later');
+
+    finishes.forEach(finish => finish());
+    await flush();
+    await flush();
+
+    expect(order).toEqual(['later', 'other']);
   });
 });

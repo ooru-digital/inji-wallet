@@ -17,7 +17,10 @@ import {
   selectIsVerifyingIdentity,
 } from '../../machines/bleShare/commonSelectors';
 import {ScanEvents} from '../../machines/bleShare/scan/scanMachine';
-import {selectIsFaceVerificationConsent} from '../../machines/bleShare/scan/scanSelectors';
+import {
+  selectIsFaceVerificationConsent,
+  selectIsSendingVc,
+} from '../../machines/bleShare/scan/scanSelectors';
 import {VCShareFlowType} from '../../shared/Utils';
 import {NavigationProp, useNavigation} from '@react-navigation/native';
 import {RootRouteProps} from '../../routes';
@@ -40,6 +43,7 @@ export function useSendVcScreen() {
   const [selectedIndex, setSelectedIndex] = useState<number>(null);
 
   return {
+    isSendingVc: useSelector(scanService, selectIsSendingVc),
     selectedIndex,
     receiverInfo: useSelector(scanService, selectReceiverInfo),
     selectedVc: useSelector(scanService, selectSelectedVc),

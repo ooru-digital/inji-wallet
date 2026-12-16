@@ -1,5 +1,5 @@
 import {useFocusEffect} from '@react-navigation/native';
-import React, {Fragment, useEffect, useState} from 'react';
+import React, {Fragment, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {BackHandler, Dimensions, View} from 'react-native';
 import {ButtonProps as RNEButtonProps} from 'react-native-elements';
@@ -144,10 +144,17 @@ export const ErrorView: React.FC<ErrorProps> = props => {
     );
   };
 
+  // Screens keep this mounted while hidden, so back is only taken while the error is showing;
+  // otherwise it swallowed back on the whole screen (the scanner couldn't be left with back).
+  const latestOnDismiss = useRef(onDismiss);
+  latestOnDismiss.current = onDismiss;
   useFocusEffect(
     React.useCallback(() => {
+      if (!isVisible) {
+        return;
+      }
       const onBackPress = () => {
-        onDismiss && onDismiss();
+        latestOnDismiss.current?.();
         return true;
       };
 
@@ -157,7 +164,7 @@ export const ErrorView: React.FC<ErrorProps> = props => {
       );
 
       return () => disableBackHandler.remove();
-    }, []),
+    }, [isVisible]),
   );
 
   return isModal ? (

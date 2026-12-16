@@ -81,7 +81,7 @@ export function useVcItemController(vcMetadata: VCMetadata) {
           handledReverifyRequestId.current = requestId;
         },
       );
-    });
+    }, vcMetadata.getVcKey());
   }, [reverifyAllVcsRequestId, isIdle]);
 
   return {

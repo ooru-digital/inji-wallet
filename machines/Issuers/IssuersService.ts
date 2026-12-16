@@ -7,23 +7,34 @@ import {
   generateKeyPair,
 } from '../../shared/cryptoutil/cryptoUtil';
 import {
+  assertJwtProofTypeSupported,
   constructProofJWT,
+  selectBindingMethod,
+  selectCredentialRequestKey,
   hasKeyPair,
   updateCredentialInformation,
   verifyCredentialData,
 } from '../../shared/openId4VCI/Utils';
 import VciClient from '../../shared/vciClient/VciClient';
+import {sendTokenRequest} from '../../shared/openId4VCI/TokenService';
+import {DEFAULT_BINDING_METHOD} from '../../shared/openId4VCI/BindingMethods';
 import {
   getCredentialConfigurationNames,
   getOfferedCredentialConfigurationIds,
+  isCredentialOfferAlreadyUsed,
+  withOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
+import {
+  IssuanceError,
+  IssuanceFailure,
+} from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
-import {setItem} from '../store';
+import {getItem, setItem} from '../store';
 import {
   API_CACHED_STORAGE_KEYS,
   AuthorizationType,
 } from '../../shared/constants';
-import {createCacheObject} from '../../shared/Utils';
+import {createCacheObject, isCacheExpired} from '../../shared/Utils';
 import {VerificationResult} from '../../shared/vcjs/verifyCredential';
 import {sign} from '@noble/secp256k1';
 import {
@@ -39,14 +50,44 @@ import {
  */
 const issuerMetadataRequests = new Map<string, Promise<issuerType>>();
 
+/** Metadata that came from the wallet's cache, which the caching step must not save again. */
+const metadataFromCache = new WeakSet<object>();
+
+/**
+ * The issuer's metadata cached by an earlier download or card, if it is less than an hour old.
+ * It can be a megabyte, so a fresh copy saves downloading it again.
+ */
+async function freshCachedIssuerMetadata(
+  issuer: string,
+): Promise<issuerType | undefined> {
+  const cached = await getItem(
+    API_CACHED_STORAGE_KEYS.fetchIssuerWellknownConfig(issuer),
+    null,
+    '',
+  ).catch(() => null);
+  if (
+    cached?.response &&
+    typeof cached.cachedTime === 'number' &&
+    !isCacheExpired(cached.cachedTime)
+  ) {
+    metadataFromCache.add(cached.response);
+    return cached.response;
+  }
+  return undefined;
+}
+
 export function requestIssuerMetadata(issuer: string): Promise<issuerType> {
   const pending = issuerMetadataRequests.get(issuer);
   if (pending) {
     return pending;
   }
-  const request = VciClient.getInstance().getIssuerMetadata(
-    issuer,
-  ) as Promise<issuerType>;
+  const request = freshCachedIssuerMetadata(issuer).then(
+    cached =>
+      cached ??
+      (VciClient.getInstance().getIssuerMetadata(
+        issuer,
+      ) as Promise<issuerType>),
+  );
   issuerMetadataRequests.set(issuer, request);
   // A failed request isn't kept, so the next caller asks again.
   request.catch(() => forgetIssuerMetadataRequest(issuer, request));
@@ -62,6 +103,9 @@ function forgetIssuerMetadataRequest(
     issuerMetadataRequests.delete(issuer);
   }
 }
+
+/** Counts offer downloads, so one that was replaced while fetching its offer stops there. */
+let latestOfferDownload = 0;
 
 export const IssuersService = () => {
   return {
@@ -127,12 +171,17 @@ export const IssuersService = () => {
         credentialIssuer: string,
         cNonce: string | null,
         proofSigningAlgosSupported: string[] | null,
+        cryptographicBindingMethodsSupported: string[] | null,
+        proofTypesSupported: string[] | null,
       ) => {
         sendBack({
           type: 'PROOF_REQUEST',
           credentialIssuer: credentialIssuer,
           cNonce: cNonce,
           proofSigningAlgosSupported: proofSigningAlgosSupported,
+          cryptographicBindingMethodsSupported:
+            cryptographicBindingMethodsSupported,
+          proofTypesSupported: proofTypesSupported,
         });
       };
       const getTokenResponse = (tokenRequest: object) => {
@@ -210,6 +259,7 @@ export const IssuersService = () => {
       }
     },
     downloadCredentialFromOffer: (context: any) => async (sendBack: any) => {
+      const download = ++latestOfferDownload;
       // Never the metadata of an earlier download.
       issuerMetadataRequests.clear();
       const navigateToAuthView = (authorizationEndpoint: string) => {
@@ -222,6 +272,8 @@ export const IssuersService = () => {
         credentialIssuer: string,
         cNonce: string | null,
         proofSigningAlgosSupported: string[] | null,
+        cryptographicBindingMethodsSupported: string[] | null,
+        proofTypesSupported: string[] | null,
       ) => {
         requestIssuerMetadata(credentialIssuer);
         sendBack({
@@ -229,6 +281,9 @@ export const IssuersService = () => {
           cNonce: cNonce,
           issuer: credentialIssuer,
           proofSigningAlgosSupported: proofSigningAlgosSupported,
+          cryptographicBindingMethodsSupported:
+            cryptographicBindingMethodsSupported,
+          proofTypesSupported: proofTypesSupported,
         });
       };
 
@@ -279,9 +334,15 @@ export const IssuersService = () => {
         });
       };
 
-      const credentialResponse =
-        await VciClient.getInstance().requestCredentialByOffer(
-          context.qrData,
+      try {
+        const offer = await withOfferInline(context.qrData);
+        // A newer download started while this one fetched its offer. Entering the library now would
+        // replace the newer download's callbacks with this one's.
+        if (download !== latestOfferDownload) {
+          return;
+        }
+        return await VciClient.getInstance().requestCredentialByOffer(
+          offer,
           getTxCode,
           getSignedProofJwt,
           navigateToAuthView,
@@ -290,7 +351,16 @@ export const IssuersService = () => {
           handlePresentationRequest,
           signPresentation,
         );
-      return credentialResponse;
+      } catch (error) {
+        // The library drops the issuer's answer when it can't fetch the offer, so ask directly.
+        if (await isCredentialOfferAlreadyUsed(context.qrData)) {
+          throw new IssuanceError(
+            (error as Error)?.message,
+            IssuanceFailure.OFFER_ALREADY_USED,
+          );
+        }
+        throw error;
+      }
     },
     sendTokenRequest: async (context: any) => {
       const tokenRequestObject = context.tokenRequestObject;
@@ -356,7 +426,8 @@ export const IssuersService = () => {
           request = requestIssuerMetadata(credentialIssuer);
           return request;
         });
-        if (issuerMetadata) {
+        // A copy that came from the cache keeps its own time, or it would never expire.
+        if (issuerMetadata && !metadataFromCache.has(issuerMetadata)) {
           const wellknownCacheObject = createCacheObject(issuerMetadata);
           await setItem(
             API_CACHED_STORAGE_KEYS.fetchIssuerWellknownConfig(
@@ -379,8 +450,8 @@ export const IssuersService = () => {
         null,
         context.keyType,
         context.wellknownKeyTypes,
-        true,
         context.cNonce,
+        context.bindingMethod,
       );
       await VciClient.getInstance().sendProof(proofJWT);
       return proofJWT;
@@ -394,19 +465,34 @@ export const IssuersService = () => {
         context.selectedIssuer.client_id,
         context.keyType,
         context.wellknownKeyTypes,
-        false,
         context.cNonce,
+        // Chosen here, not taken from context.bindingMethod: when the issuer advertises nothing
+        // usable, this flow keeps the raw `jwk` header it has always sent.
+        selectBindingMethod(
+          context.cryptographicBindingMethods,
+          DEFAULT_BINDING_METHOD.trustedIssuer,
+        ),
       );
       await VciClient.getInstance().sendProof(proofJWT);
       return proofJWT;
     },
 
-    getKeyOrderList: async () => {
+    getKeyOrderList: async (context: any) => {
       const {RNSecureKeystoreModule} = NativeModules;
       const keyOrder = JSON.parse(
         (await RNSecureKeystoreModule.getData('keyPreference'))[1],
       );
-      return keyOrder;
+
+      assertJwtProofTypeSupported(context.proofTypesSupported);
+
+      return {
+        keyOrder,
+        keyType: selectCredentialRequestKey(
+          context.wellknownKeyTypes,
+          keyOrder,
+        ),
+        bindingMethod: selectBindingMethod(context.cryptographicBindingMethods),
+      };
     },
 
     generateKeyPair: async (context: any) => {
@@ -455,57 +541,3 @@ export const IssuersService = () => {
     },
   };
 };
-async function sendTokenRequest(
-  tokenRequestObject: any,
-  proxyTokenEndpoint: any = null,
-) {
-  if (proxyTokenEndpoint) {
-    tokenRequestObject.tokenEndpoint = proxyTokenEndpoint;
-  }
-  if (!tokenRequestObject?.tokenEndpoint) {
-    console.error('tokenEndpoint is not provided in tokenRequestObject');
-    throw new Error('tokenEndpoint is required');
-  }
-
-  const formBody = new URLSearchParams();
-
-  formBody.append('grant_type', tokenRequestObject.grantType);
-
-  if (tokenRequestObject.authCode) {
-    formBody.append('code', tokenRequestObject.authCode);
-  }
-  if (tokenRequestObject.preAuthCode) {
-    formBody.append('pre-authorized_code', tokenRequestObject.preAuthCode);
-  }
-  if (tokenRequestObject.txCode) {
-    formBody.append('tx_code', tokenRequestObject.txCode);
-  }
-  if (tokenRequestObject.clientId) {
-    formBody.append('client_id', tokenRequestObject.clientId);
-  }
-  if (tokenRequestObject.redirectUri) {
-    formBody.append('redirect_uri', tokenRequestObject.redirectUri);
-  }
-  if (tokenRequestObject.codeVerifier) {
-    formBody.append('code_verifier', tokenRequestObject.codeVerifier);
-  }
-  const response = await fetch(tokenRequestObject.tokenEndpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: formBody.toString(),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(
-      'Token request failed with status:',
-      response.status,
-      errorText,
-    );
-    throw new Error(`Token request failed: ${response.status} ${errorText}`);
-  }
-  const tokenResponse = await response.json();
-  return tokenResponse;
-}

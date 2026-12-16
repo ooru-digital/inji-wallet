@@ -15,9 +15,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   useHistoryTab,
   useNotificationReadState,
-  useWalletCredentials,
-  useWalletExpiryDates,
 } from './HistoryScreenController';
+import {useNotificationList} from './useNotificationList';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {BannerNotificationContainer} from '../../components/BannerNotificationContainer';
 import {PageHeader} from '../../components/revamp/Page';
@@ -26,14 +25,12 @@ import testIDProps from '../../shared/commonUtil';
 import {VCItemContainerFlowType} from '../../shared/Utils';
 import {VCActivityLog} from '../../components/ActivityLogEvent';
 import {
-  expiryNotices,
   groupIntoSections,
   matchesFilter,
   NOTIFICATION_FILTERS,
   NotificationFilter,
   opensCredential,
   toMillis,
-  withCardNames,
 } from './historyNotifications';
 import {NotificationRow} from './NotificationRow';
 import {NotificationDetailModal} from './NotificationDetailModal';
@@ -58,25 +55,7 @@ export const HistoryScreen: React.FC = () => {
   }, [requestedFilter]);
   const [selectedActivity, setSelectedActivity] =
     useState<VCActivityLog | null>(null);
-  const walletCredentials = useWalletCredentials();
-  const expiryDates = useWalletExpiryDates(walletCredentials);
-
-  const activities = useMemo(
-    () => [
-      ...controller.activities.map(activity =>
-        withCardNames(activity, walletCredentials.get(activity._vcKey)),
-      ),
-      ...expiryNotices(expiryDates, controller.activities).map(notice => {
-        const card = walletCredentials.get(notice._vcKey);
-        return VCActivityLog.getLogFromObject({
-          ...notice,
-          issuer: card?.issuerHost ?? '',
-          ...VCActivityLog.namesFrom(card),
-        });
-      }),
-    ],
-    [controller.activities, walletCredentials, expiryDates],
-  );
+  const {activities, walletCredentials} = useNotificationList();
   const readState = useNotificationReadState(activities);
   const sections = useMemo(
     () =>

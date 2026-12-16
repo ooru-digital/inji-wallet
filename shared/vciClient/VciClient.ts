@@ -1,19 +1,43 @@
-import {NativeModules, NativeEventEmitter} from 'react-native';
+import {
+  EmitterSubscription,
+  NativeEventEmitter,
+  NativeModules,
+} from 'react-native';
 import {__AppId} from '../GlobalVariables';
 import {
   SelectedCredentialsForVPSharing,
   VerifiableCredential,
 } from '../../machines/VerifiableCredential/VCMetaMachine/vc';
-import {signatureSuite} from '../../machines/openID4VP/openID4VPServices';
+import {
+  getWalletConfig,
+  jsonLdCanonicalize,
+} from '../openID4VP/OpenID4VPHelper';
+import {WALLET_REDIRECT_URI} from '../constants';
 
 const emitter = new NativeEventEmitter(NativeModules.InjiVciClient);
 
+export type VciClientErrorResponse = {
+  code?: string;
+  message?: string;
+  issuerErrorCode?: string;
+  issuerErrorMessage?: string;
+};
 class VciClient {
   private static instance: VciClient;
   private InjiVciClient = NativeModules.InjiVciClient;
+  private flowListeners: EmitterSubscription[] = [];
 
   private constructor() {
     this.InjiVciClient.init(__AppId.getValue());
+  }
+
+  /**
+   * A cancelled download's native call never settles, so its `finally` never removes its
+   * listeners; without this they would keep forwarding the next download's events.
+   */
+  private replaceFlowListeners(listeners: EmitterSubscription[]) {
+    this.flowListeners.forEach(listener => listener.remove());
+    this.flowListeners = listeners;
   }
 
   static getInstance(): VciClient {
@@ -22,6 +46,30 @@ class VciClient {
     }
     return VciClient.instance;
   }
+
+  // iOS only: the event name is this module's own, and the reply carries the request's id, so it
+  // never answers an OpenID4VP canonicalisation request.
+  private addJsonLdCanonicalizerCallback = (): EmitterSubscription =>
+    emitter.addListener(
+      'onVciJsonLdCanonicalize',
+      ({requestId, data}: {requestId: string; data: string}) => {
+        jsonLdCanonicalize(data)
+          .then(result => {
+            this.InjiVciClient.sendJsonLdCanonicalizeResultFromJS(
+              requestId,
+              result,
+            );
+          })
+          .catch(error => {
+            this.InjiVciClient.notifyCanonicalizationFailureFromJS(
+              requestId,
+              'server_error',
+              'An error occurred during JSON-LD canonicalization',
+            );
+            console.error('Error during JSON-LD canonicalization: ', error);
+          });
+      },
+    );
 
   async sendProof(jwt: string) {
     this.InjiVciClient.sendProofFromJS(jwt);
@@ -33,8 +81,10 @@ class VciClient {
     this.InjiVciClient.sendSelectedCredentialsForVPSharingFromJS(credentials);
   }
 
-  sendSignedVP(vpTokenSigningResult: object) {
-    this.InjiVciClient.sendVPTokenSigningResultFromJS(vpTokenSigningResult);
+  async sendSignedVP(vpTokenSigningResult: object) {
+    await this.InjiVciClient.sendVPTokenSigningResultFromJS(
+      vpTokenSigningResult,
+    );
   }
 
   async sendAuthCode(authCode: string) {
@@ -53,6 +103,10 @@ class VciClient {
     this.InjiVciClient.sendTokenResponseFromJS(json);
   }
 
+  async generateTokenDPoPProof(dpopNonce: string): Promise<string> {
+    return await this.InjiVciClient.generateTokenDPoPProof(dpopNonce);
+  }
+
   async getIssuerMetadata(issuerUri: string): Promise<object> {
     const response = await this.InjiVciClient.getIssuerMetadata(issuerUri);
     return JSON.parse(response);
@@ -69,6 +123,8 @@ class VciClient {
       credentialIssuer: string,
       cNonce: string | null,
       proofSigningAlgosSupported: string[] | null,
+      cryptographicBindingMethodsSupported: string[] | null,
+      proofTypesSupported: string[] | null,
     ) => void,
     navigateToAuthView: (authorizationEndpoint: string) => void,
     requestTokenResponse: (tokenRequest: object) => void,
@@ -81,11 +137,19 @@ class VciClient {
   ): Promise<any> {
     const proofListener = emitter.addListener(
       'onRequestProof',
-      ({credentialIssuer, cNonce, proofSigningAlgorithmsSupported}) => {
+      ({
+        credentialIssuer,
+        cNonce,
+        proofSigningAlgorithmsSupported,
+        cryptographicBindingMethodsSupported,
+        proofTypesSupported,
+      }) => {
         getProofJwt(
           credentialIssuer,
           cNonce,
           JSON.parse(proofSigningAlgorithmsSupported),
+          JSON.parse(cryptographicBindingMethodsSupported ?? '[]'),
+          JSON.parse(proofTypesSupported ?? '[]'),
         );
       },
     );
@@ -132,28 +196,41 @@ class VciClient {
       },
     );
 
+    const listeners = [
+      proofListener,
+      authListener,
+      txCodeListener,
+      tokenResponseListener,
+      trustIssuerListener,
+      presentationRequestListener,
+      signVPListener,
+      this.addJsonLdCanonicalizerCallback(),
+    ];
+    this.replaceFlowListeners(listeners);
+
     let response = '';
     try {
       const clientMetadata = {
         clientId: 'wallet',
-        redirectUri: 'io.mosip.residentapp.inji://oauthredirect',
+        redirectUri: WALLET_REDIRECT_URI,
       };
+      const openId4VpWalletConfig = await getWalletConfig();
       response = await this.InjiVciClient.requestCredentialByOffer(
         credentialOffer,
         JSON.stringify(clientMetadata),
-        signatureSuite,
+        openId4VpWalletConfig,
       );
     } catch (error) {
       console.error('Error requesting credential by offer:', error);
-      throw error;
+      const errorResponse: VciClientErrorResponse = {
+        code: error?.code ?? 'UNKNOWN_ERROR',
+        message: error?.message ?? 'An unknown error occurred',
+        issuerErrorCode: error?.userInfo?.issuerErrorCode,
+        issuerErrorMessage: error?.userInfo?.issuerErrorDescription,
+      };
+      throw errorResponse;
     } finally {
-      proofListener.remove();
-      authListener.remove();
-      txCodeListener.remove();
-      tokenResponseListener.remove();
-      trustIssuerListener.remove();
-      presentationRequestListener.remove();
-      signVPListener.remove();
+      listeners.forEach(listener => listener.remove());
     }
 
     const parsedResponse = JSON.parse(response);
@@ -174,6 +251,8 @@ class VciClient {
       credentialIssuer: string,
       cNonce: string | null,
       proofSigningAlgosSupported: string[] | null,
+      cryptographicBindingMethodsSupported: string[] | null,
+      proofTypesSupported: string[] | null,
     ) => void,
     navigateToAuthView: (authorizationEndpoint: string) => void,
     requestTokenResponse: (tokenRequest: object) => void,
@@ -182,11 +261,19 @@ class VciClient {
   ): Promise<any> {
     const proofListener = emitter.addListener(
       'onRequestProof',
-      ({credentialIssuer, cNonce, proofSigningAlgorithmsSupported}) => {
+      ({
+        credentialIssuer,
+        cNonce,
+        proofSigningAlgorithmsSupported,
+        cryptographicBindingMethodsSupported,
+        proofTypesSupported,
+      }) => {
         getProofJwt(
           credentialIssuer,
           cNonce,
           JSON.parse(proofSigningAlgorithmsSupported),
+          JSON.parse(cryptographicBindingMethodsSupported ?? '[]'),
+          JSON.parse(proofTypesSupported ?? '[]'),
         );
       },
     );
@@ -194,7 +281,6 @@ class VciClient {
     const presentationRequestListener = emitter.addListener(
       'onPresentationRequest',
       ({presentationRequest}) => {
-        //TODO: Handle presentation request
         handlePresentationRequest(JSON.parse(presentationRequest));
       },
     );
@@ -220,23 +306,36 @@ class VciClient {
       },
     );
 
+    const listeners = [
+      proofListener,
+      authListener,
+      tokenResponseListener,
+      presentationRequestListener,
+      signVPListener,
+      this.addJsonLdCanonicalizerCallback(),
+    ];
+    this.replaceFlowListeners(listeners);
+
     let response = '';
     try {
+      const openId4VpWalletConfig = await getWalletConfig();
       response = await this.InjiVciClient.requestCredentialFromTrustedIssuer(
         credentialIssuerUri,
         credentialConfigurationId,
         JSON.stringify(clientMetadata),
-        signatureSuite,
+        openId4VpWalletConfig,
       );
     } catch (error) {
       console.error('Error requesting credential from trusted issuer:', error);
-      throw error;
+      const errorResponse: VciClientErrorResponse = {
+        code: error?.code ?? 'UNKNOWN_ERROR',
+        message: error?.message ?? 'An unknown error occurred',
+        issuerErrorCode: error?.userInfo?.issuerErrorCode,
+        issuerErrorMessage: error?.userInfo?.issuerErrorDescription,
+      };
+      throw errorResponse;
     } finally {
-      proofListener.remove();
-      authListener.remove();
-      tokenResponseListener.remove();
-      presentationRequestListener.remove();
-      signVPListener.remove();
+      listeners.forEach(listener => listener.remove());
     }
 
     const parsedResponse = JSON.parse(response);

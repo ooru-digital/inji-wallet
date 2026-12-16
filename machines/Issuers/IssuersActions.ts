@@ -3,7 +3,7 @@ import {
   getDisplayObjectForCurrentLanguage,
   Issuers_Key_Ref,
   OIDCErrors,
-  selectCredentialRequestKey,
+  getJwtProofSigningAlgorithms,
 } from '../../shared/openId4VCI/Utils';
 import {
   EXPIRED_VC_ERROR_CODE,
@@ -39,8 +39,21 @@ import {RevocationStatus} from '../../shared/vcVerifier/VcVerifier';
 import {logState} from '../../shared/commonUtil';
 import {createOpenID4VPMachine} from '../openID4VP/openID4VPMachine';
 import VciClient from '../../shared/vciClient/VciClient';
+import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
+import {getFaceAttribute} from '../../components/VC/common/VCUtils';
+import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
 
 const {RNSecureKeystoreModule} = NativeModules;
+
+// Failures that end the download with their own message rather than the generic one.
+const ISSUANCE_FAILURE_ERROR_MESSAGES: Partial<
+  Record<IssuanceFailure, ErrorMessage>
+> = {
+  [IssuanceFailure.PRE_AUTHORIZED_CODE_INVALID]:
+    ErrorMessage.PRE_AUTHORIZED_CODE_INVALID,
+  [IssuanceFailure.OFFER_ALREADY_USED]: ErrorMessage.OFFER_ALREADY_USED,
+  [IssuanceFailure.RATE_LIMITED]: ErrorMessage.TOO_MANY_REQUESTS,
+};
 
 const OPENID4VP_REF_ID = 'Presentation_During_Issuance_OpenID4VP_Service';
 export const IssuersActions = (model: any) => {
@@ -89,15 +102,13 @@ export const IssuersActions = (model: any) => {
     }),
     setSelectedCredentialType: model.assign({
       selectedCredentialType: (_: any, event: any) => event.credType,
-      wellknownKeyTypes: (_: any, event: any) => {
-        const proofTypesSupported = event.credType.proof_types_supported;
-        if (proofTypesSupported?.jwt) {
-          return proofTypesSupported.jwt
-            .proof_signing_alg_values_supported as string[];
-        } else {
-          return [] as string[];
-        }
-      },
+      wellknownKeyTypes: (_: any, event: any) =>
+        getJwtProofSigningAlgorithms(event.credType),
+      proofTypesSupported: (_: any, event: any) =>
+        Object.keys(event.credType.proof_types_supported ?? {}),
+      cryptographicBindingMethods: (_: any, event: any) =>
+        (event.credType.cryptographic_binding_methods_supported ??
+          []) as string[],
     }),
     setSupportedCredentialTypes: model.assign({
       supportedCredentialTypes: (_: any, event: any) => event.data,
@@ -118,6 +129,13 @@ export const IssuersActions = (model: any) => {
       errorMessage: (_: any, event: any) => {
         const error: string = event.data?.message ?? String(event.data ?? '');
         console.error(`Error occurred while ${event.type} -> `, error);
+        const failureMessage =
+          ISSUANCE_FAILURE_ERROR_MESSAGES[
+            event.data?.failure as IssuanceFailure
+          ];
+        if (failureMessage) {
+          return failureMessage;
+        }
         if (error.includes(NO_INTERNET)) {
           return ErrorMessage.NO_INTERNET;
         }
@@ -321,13 +339,8 @@ export const IssuersActions = (model: any) => {
     ),
 
     setSelectedKey: model.assign({
-      keyType: (context: any, event: any) => {
-        const keyType = selectCredentialRequestKey(
-          context.wellknownKeyTypes,
-          event.data,
-        );
-        return keyType;
-      },
+      keyType: (_: any, event: any) => event.data.keyType,
+      bindingMethod: (_: any, event: any) => event.data.bindingMethod,
     }),
 
     setSelectedIssuers: model.assign({
@@ -436,6 +449,10 @@ export const IssuersActions = (model: any) => {
       wellknownKeyTypes: (_: any, event: any) => {
         return event.proofSigningAlgosSupported;
       },
+      cryptographicBindingMethods: (_: any, event: any) =>
+        event.cryptographicBindingMethodsSupported ?? [],
+      proofTypesSupported: (_: any, event: any) =>
+        event.proofTypesSupported ?? [],
     }),
     setSelectedCredentialIssuer: model.assign({
       credentialOfferCredentialIssuer: (_: any, event: any) => {
@@ -458,6 +475,44 @@ export const IssuersActions = (model: any) => {
     setTxCode: model.assign({
       txCode: (_: any, event: any) => {
         return event.txCode;
+      },
+    }),
+    setTxCodeVerifying: model.assign({
+      isTxCodeVerifying: true,
+    }),
+    // A wrong or expired code is cleared so the holder starts fresh; after a rate limit the code
+    // they typed is kept so they can send it again once the limit lifts.
+    setTxCodeFailure: model.assign({
+      isTransactionCodeRequested: true,
+      txCodeError: (_: any, event: any) =>
+        event.data?.failure === IssuanceFailure.TX_CODE_REQUIRED
+          ? ''
+          : event.data?.failure,
+      txCodeAttemptsRemaining: (_: any, event: any) =>
+        event.data?.attemptsRemaining ?? null,
+      txCodeInputResetKey: (context: any, event: any) =>
+        event.data?.failure === IssuanceFailure.RATE_LIMITED
+          ? context.txCodeInputResetKey
+          : context.txCodeInputResetKey + 1,
+      isTxCodeVerifying: false,
+    }),
+    // Closes the code screen and forgets any failure shown on it.
+    resetTxCodeEntry: model.assign({
+      isTransactionCodeRequested: false,
+      txCodeError: '',
+      txCodeAttemptsRemaining: null,
+      isTxCodeVerifying: false,
+    }),
+    setTxCodeOnTokenRequest: model.assign({
+      tokenRequestObject: (context: any, event: any) => ({
+        ...context.tokenRequestObject,
+        txCode: event.txCode,
+      }),
+    }),
+    removeTxCodeFromTokenRequest: model.assign({
+      tokenRequestObject: (context: any) => {
+        const {txCode: _txCode, ...tokenRequest} = context.tokenRequestObject;
+        return tokenRequest;
       },
     }),
     setRequestConsentToTrustIssuer: model.assign({
@@ -549,6 +604,16 @@ export const IssuersActions = (model: any) => {
     setPrivateKey: assign({
       privateKey: (_, event: any) => event.data.privateKey as string,
     }),
+
+    // A photo given as a link is saved now, so a later face check does not wait for the download.
+    prefetchCardPortrait: (context: any) => {
+      prefetchPortraits([
+        getFaceAttribute(
+          context.credentialWrapper?.verifiableCredential,
+          context.vcMetadata?.format,
+        ),
+      ]);
+    },
 
     logDownloaded: send(
       context => {
