@@ -9,10 +9,13 @@ import {KeyTypes} from '../cryptoutil/KeyTypes';
  * timeout for ES256 is 0), and the key is read each time an mdoc card's QR is opened, so opening
  * the card again a moment later asked again (credflow-api#5496). After one successful read the key
  * pair is reused for KEY_REUSE_MS, the same five minutes Android allows its storage key after an
- * unlock (AUTH_TIMEOUT); after that, or after `forgetPresentmentKey()`, it is read (and asked for)
- * again. A failed or cancelled read is never kept.
+ * unlock (AUTH_TIMEOUT), as long as the holder stays in the app: a quick trip out (another app, a
+ * message) of up to AWAY_ALLOWED_MS keeps it, a longer one drops it. After that, or after
+ * `forgetPresentmentKey()`, it is read (and asked for) again. A failed or cancelled read is never
+ * kept.
  */
 export const KEY_REUSE_MS = 5 * 60_000;
+export const AWAY_ALLOWED_MS = 60_000;
 
 type KeyPair = {privateKey: unknown; publicKey: unknown};
 
@@ -22,10 +25,15 @@ let cached: {keyPair: KeyPair; readAt: number} | undefined;
 let reading: Promise<KeyPair> | undefined;
 // Bumped by forgetPresentmentKey, so a read that was under way when the wallet locked isn't kept.
 let generation = 0;
+// When the app went to the background, while it is there.
+let leftAt: number | undefined;
 
 export async function getPresentmentKeyPair(
   now: () => number = Date.now,
 ): Promise<KeyPair> {
+  if (leftAt !== undefined && now() - leftAt > AWAY_ALLOWED_MS) {
+    forgetPresentmentKey();
+  }
   if (
     cached &&
     now() - cached.readAt >= 0 &&
@@ -58,24 +66,31 @@ export async function getPresentmentKeyPair(
 
 let appStateWatched = false;
 /**
- * Leaving the app drops the key: auto-lock is off by default, so without this the key would skip
- * Face ID for the rest of the five minutes even after the phone was put down or handed over.
+ * Being away from the app for long drops the key: auto-lock is off by default, so without this the
+ * key would skip Face ID for the rest of the five minutes even after the phone was put down or
+ * handed over.
  */
 function watchAppState() {
   if (appStateWatched) {
     return;
   }
   appStateWatched = true;
-  AppState.addEventListener('change', forgetWhenLeavingApp);
+  AppState.addEventListener('change', state => noteAppState(state));
 }
 
 /**
- * The app went to the background: the key is not kept. Not on 'inactive', which iOS also reports
- * while its own Face ID or passcode sheet is up, i.e. during the very read that fetches the key.
+ * Times the holder's trips out of the app; one longer than AWAY_ALLOWED_MS drops the key. Only
+ * 'background' counts as leaving: iOS also reports 'inactive' while its own Face ID or passcode
+ * sheet is up, i.e. during the very read that fetches the key.
  */
-export function forgetWhenLeavingApp(state: string) {
+export function noteAppState(state: string, now: number = Date.now()) {
   if (state === 'background') {
-    forgetPresentmentKey();
+    leftAt ??= now;
+  } else if (state === 'active' && leftAt !== undefined) {
+    if (now - leftAt > AWAY_ALLOWED_MS) {
+      forgetPresentmentKey();
+    }
+    leftAt = undefined;
   }
 }
 

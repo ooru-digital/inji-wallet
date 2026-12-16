@@ -2,10 +2,11 @@ jest.mock('../cryptoutil/cryptoUtil', () => ({fetchKeyPair: jest.fn()}));
 
 import {fetchKeyPair} from '../cryptoutil/cryptoUtil';
 import {
+  AWAY_ALLOWED_MS,
   forgetPresentmentKey,
-  forgetWhenLeavingApp,
   getPresentmentKeyPair,
   KEY_REUSE_MS,
+  noteAppState,
 } from './presentmentKeyCache';
 
 const KEY = {privateKey: 'priv', publicKey: 'pub'};
@@ -89,12 +90,38 @@ describe('presentment key cache', () => {
     expect(fetchKeyPair).toHaveBeenCalledTimes(1);
   });
 
-  // Review on #117: leaving the app must drop the key, as auto-lock is off by default.
-  it('drops the key when the app leaves the foreground', async () => {
-    await getPresentmentKeyPair();
-    forgetWhenLeavingApp('background');
-    await getPresentmentKeyPair();
+  // Review on #117: being away must drop the key, as auto-lock is off by default.
+  it('drops the key after more than a minute away from the app', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    await getPresentmentKeyPair(now);
+    noteAppState('background', t);
+    t += AWAY_ALLOWED_MS + 1;
+    noteAppState('active', t);
+    await getPresentmentKeyPair(now);
     expect(fetchKeyPair).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the key over a short trip out of the app', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    await getPresentmentKeyPair(now);
+    noteAppState('background', t);
+    t += AWAY_ALLOWED_MS - 1;
+    noteAppState('active', t);
+    await getPresentmentKeyPair(now);
+    expect(fetchKeyPair).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the key when asked from the background after a minute away', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    await getPresentmentKeyPair(now);
+    noteAppState('background', t);
+    t += AWAY_ALLOWED_MS + 1;
+    await getPresentmentKeyPair(now);
+    expect(fetchKeyPair).toHaveBeenCalledTimes(2);
+    noteAppState('active', t);
   });
 
   // Review on #117: iOS reports 'inactive' while its Face ID sheet is up.
@@ -104,7 +131,7 @@ describe('presentment key cache', () => {
       () => new Promise(r => (resolve = r)),
     );
     const first = getPresentmentKeyPair();
-    forgetWhenLeavingApp('inactive');
+    noteAppState('inactive');
     resolve(KEY);
     expect(await first).toBe(KEY);
     await getPresentmentKeyPair();
