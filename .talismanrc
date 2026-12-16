@@ -24,9 +24,9 @@ fileignoreconfig:
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
   - filename: shared/startupUnlock.ts
-    checksum: f3f668ba76114423f531cb406c494db7dd0d21e1825c8b27c430b4da473a67f0
+    checksum: 7c0eb8174ce9330d186d31798104aa6d957ec642d710fa5298ca8f8671bcb72b
   - filename: shared/startupUnlock.test.ts
-    checksum: da81437b345ef22dc2d1200cc499334ed1388634f6109a70c7d083cbdc67be4f
+    checksum: 047c7140ebcaa18fbda7bdc49271bcb4c07648fa0c978fa4426bc21abc566679
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
