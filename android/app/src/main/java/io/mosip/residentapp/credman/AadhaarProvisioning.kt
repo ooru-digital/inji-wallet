@@ -51,8 +51,14 @@ import java.util.UUID
 object AadhaarProvisioning {
     private const val TAG = "AadhaarProvisioning"
 
-    /** The Aadhaar app; requests from any other app are not UIDAI's exchange. */
-    private val AADHAAR_APP_PACKAGES = setOf("in.gov.uidai.pehchaan")
+    /**
+     * The Aadhaar apps, each with the UIDAI key set it uses (assets/credman/uidai_jwks_<set>.json).
+     * Requests from any other app are not UIDAI's exchange.
+     */
+    private val AADHAAR_APPS = mapOf(
+        "in.gov.uidai.pehchaan" to "prod",
+        "in.gov.uidai.pehchaan.nonprod" to "staging",
+    )
     private val PROTOCOLS = setOf("openid4vci-v1", "openid4vci1.0", "openid4vci")
 
     private const val REQUEST_LINK = "https://uidai.gov.in/app/credentialRequest"
@@ -62,19 +68,24 @@ object AadhaarProvisioning {
     private const val PREFS = "credman_aadhaar"
     private const val PREF_KEY_ALIAS = "pendingKeyAlias"
     private const val PREF_STARTED_AT = "pendingStartedAt"
+    private const val PREF_KEY_SET = "pendingKeySet"
     /** A response this long after the request is refused; the user starts again from the Aadhaar app. */
     private const val PENDING_TTL_MS = 30 * 60 * 1000L
 
     class ProvisioningException(message: String, cause: Throwable? = null) :
         Exception(message, cause)
 
-    /** The part of the Aadhaar app's request the exchange uses. */
-    data class Request(val issuerState: String)
+    /** The part of the Aadhaar app's request the exchange uses, and the UIDAI key set for its app. */
+    data class Request(val issuerState: String, val keySet: String)
 
-    fun isAadhaarApp(packageName: String): Boolean = packageName in AADHAAR_APP_PACKAGES
+    fun isAadhaarApp(packageName: String): Boolean = packageName in AADHAAR_APPS
 
-    /** The first OpenID4VCI-labelled request in Credential Manager's request JSON, or null. */
-    fun parseRequest(requestJson: String): Request? {
+    /**
+     * The first OpenID4VCI-labelled request in Credential Manager's request JSON, or null (also when
+     * the caller isn't an Aadhaar app).
+     */
+    fun parseRequest(requestJson: String, callerPackage: String): Request? {
+        val keySet = AADHAAR_APPS[callerPackage] ?: return null
         val requests = JSONObject(requestJson).optJSONArray("requests") ?: return null
         for (i in 0 until requests.length()) {
             val request = requests.optJSONObject(i) ?: continue
@@ -87,7 +98,7 @@ object AadhaarProvisioning {
             if (issuerState.isEmpty()) {
                 Log.w(TAG, "Aadhaar request has no issuer_state; the key attestation has no challenge")
             }
-            return Request(issuerState)
+            return Request(issuerState, keySet)
         }
         return null
     }
@@ -112,13 +123,14 @@ object AadhaarProvisioning {
             attestationChain = chain.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) },
             publicKey = publicKey,
         )
-        val encrypted = encryptToUidai(appContext, credentialRequest.toString())
+        val encrypted = encryptToUidai(appContext, request.keySet, credentialRequest.toString())
 
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(PREF_KEY_ALIAS, alias)
             .putLong(PREF_STARTED_AT, System.currentTimeMillis())
+            .putString(PREF_KEY_SET, request.keySet)
             .commit()
-        Log.i(TAG, "Aadhaar request ready (${environment()} keys, attestation chain of ${chain.size})")
+        Log.i(TAG, "Aadhaar request ready (${request.keySet} keys, attestation chain of ${chain.size})")
 
         return Uri.parse(REQUEST_LINK).buildUpon()
             .appendQueryParameter("clientPackage", appContext.packageName)
@@ -142,7 +154,9 @@ object AadhaarProvisioning {
 
         // A forged or garbled response is refused before the pending request is touched, so it
         // can't cancel the user's real one.
-        val verified = verifyUidaiSignature(appContext, responseJws)
+        // Checked against the key set of the Aadhaar app the request went to.
+        val keySet = prefs.getString(PREF_KEY_SET, null) ?: "prod"
+        val verified = verifyUidaiSignature(appContext, keySet, responseJws)
         val encryptedPayload = verified.optString("encrypted_credential_payload")
             .ifEmpty { throw ProvisioningException("The response has no encrypted_credential_payload") }
         if (BuildConfig.DEBUG) {
@@ -210,8 +224,8 @@ object AadhaarProvisioning {
     }
 
     /** JWE (RSA-OAEP-256, A256GCM) to UIDAI's encryption key, then standard base64 of the compact form. */
-    private fun encryptToUidai(context: Context, plaintext: String): String {
-        val key = uidaiKeys(context).keys.filterIsInstance<RSAKey>()
+    private fun encryptToUidai(context: Context, keySet: String, plaintext: String): String {
+        val key = uidaiKeys(context, keySet).keys.filterIsInstance<RSAKey>()
             .firstOrNull { it.keyUse == KeyUse.ENCRYPTION }
             ?: throw ProvisioningException("UIDAI's key set has no encryption key")
         val jwe = JWEObject(
@@ -223,7 +237,7 @@ object AadhaarProvisioning {
     }
 
     /** RS256 by UIDAI's signing key (picked by kid); returns the payload. */
-    private fun verifyUidaiSignature(context: Context, jws: String): JSONObject {
+    private fun verifyUidaiSignature(context: Context, keySet: String, jws: String): JSONObject {
         val jwsObject = try {
             JWSObject.parse(jws)
         } catch (e: Exception) {
@@ -234,9 +248,9 @@ object AadhaarProvisioning {
         }
         val kid = jwsObject.header.keyID
             ?: throw ProvisioningException("The response signature names no key")
-        val key = uidaiKeys(context).getKeyByKeyId(kid) as? RSAKey
+        val key = uidaiKeys(context, keySet).getKeyByKeyId(kid) as? RSAKey
         if (key == null || key.keyUse != KeyUse.SIGNATURE) {
-            throw ProvisioningException("The response is signed with a key UIDAI doesn't publish ($kid)")
+            throw ProvisioningException("The response is signed with a key not in UIDAI's $keySet set ($kid)")
         }
         val valid = try {
             jwsObject.verify(RSASSAVerifier(key))
@@ -249,12 +263,9 @@ object AadhaarProvisioning {
         return JSONObject(jwsObject.payload.toString())
     }
 
-    private fun environment(): String =
-        if (BuildConfig.UIDAI_ENVIRONMENT == "staging") "staging" else "prod"
-
-    /** UIDAI's public keys for the build's environment (gradle property uidaiEnvironment). */
-    private fun uidaiKeys(context: Context): JWKSet {
-        val path = "credman/uidai_jwks_${environment()}.json"
+    /** UIDAI's public keys: "prod" for the Play Store Aadhaar app, "staging" for the nonprod one. */
+    private fun uidaiKeys(context: Context, keySet: String): JWKSet {
+        val path = "credman/uidai_jwks_$keySet.json"
         val json = try {
             context.assets.open(path).bufferedReader().use { it.readText() }
         } catch (e: java.io.FileNotFoundException) {

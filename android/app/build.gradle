@@ -189,9 +189,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionName "1.0.0"
         versionCode 15
-        // UIDAI keys for Aadhaar "Add to wallet" (credman/AadhaarProvisioning.kt): prod, or staging
-        // with -PuidaiEnvironment=staging (or uidaiEnvironment=staging in gradle.properties).
-        buildConfigField "String", "UIDAI_ENVIRONMENT", "\"${project.findProperty('uidaiEnvironment') ?: 'prod'}\""
         manifestPlaceholders = [
                 APP_NAME             : APP_NAME,
                 appAuthRedirectScheme: 'io.mosip.residentapp.inji'
@@ -352,16 +349,18 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
 }
 
 // UIDAI's public keys aren't committed (see .gitignore). Without them the app builds, but Aadhaar
-// "Add to wallet" fails on the phone, so stop the build here instead.
-def uidaiKeysFile = file("src/main/assets/credman/uidai_jwks_${project.findProperty('uidaiEnvironment') == 'staging' ? 'staging' : 'prod'}.json")
+// "Add to wallet" fails on the phone, so stop the build here instead. prod is for the Play Store
+// Aadhaar app, staging for UIDAI's nonprod one (credman/AadhaarProvisioning.kt picks by caller).
+def uidaiKeysFiles = ['prod', 'staging'].collect { file("src/main/assets/credman/uidai_jwks_${it}.json") }
 def checkUidaiKeys = tasks.register('checkUidaiKeys') {
     doLast {
-        if (!uidaiKeysFile.isFile()) {
+        def missing = uidaiKeysFiles.findAll { !it.isFile() }
+        if (!missing.isEmpty()) {
             throw new GradleException(
-                "Missing UIDAI keys: ${uidaiKeysFile}\n" +
-                "Aadhaar \"Add to wallet\" needs UIDAI's public JWKS there. It isn't committed; " +
-                "ask the team for uidai_jwks_prod.json / uidai_jwks_staging.json and copy it in " +
-                "(CI: write it from a secret before building).")
+                "Missing UIDAI keys:\n  ${missing.join('\n  ')}\n" +
+                "Aadhaar \"Add to wallet\" needs UIDAI's public JWKS there. They aren't committed; " +
+                "ask the team for uidai_jwks_prod.json and uidai_jwks_staging.json and copy them in " +
+                "(CI: write them from a secret before building).")
         }
     }
 }

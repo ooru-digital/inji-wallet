@@ -56,7 +56,7 @@ class CreateCredentialActivity : Activity() {
         val caller = request.callingAppInfo.packageName
         val aadhaarRequest = if (AadhaarProvisioning.isAadhaarApp(caller)) {
             requestJsonOf(request.callingRequest)?.let {
-                runCatching { AadhaarProvisioning.parseRequest(it) }.getOrNull()
+                runCatching { AadhaarProvisioning.parseRequest(it, caller) }.getOrNull()
             }
         } else {
             null
