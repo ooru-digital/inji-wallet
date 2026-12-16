@@ -28,10 +28,15 @@ let generation = 0;
 // When the app went to the background, while it is there.
 let leftAt: number | undefined;
 
+/** Away too long, or the clock went back meanwhile (then how long can't be told). */
+function awayTooLong(awayMs: number): boolean {
+  return awayMs < 0 || awayMs > AWAY_ALLOWED_MS;
+}
+
 export async function getPresentmentKeyPair(
   now: () => number = Date.now,
 ): Promise<KeyPair> {
-  if (leftAt !== undefined && now() - leftAt > AWAY_ALLOWED_MS) {
+  if (leftAt !== undefined && awayTooLong(now() - leftAt)) {
     forgetPresentmentKey();
   }
   if (
@@ -87,7 +92,7 @@ export function noteAppState(state: string, now: number = Date.now()) {
   if (state === 'background') {
     leftAt ??= now;
   } else if (state === 'active' && leftAt !== undefined) {
-    if (now - leftAt > AWAY_ALLOWED_MS) {
+    if (awayTooLong(now - leftAt)) {
       forgetPresentmentKey();
     }
     leftAt = undefined;

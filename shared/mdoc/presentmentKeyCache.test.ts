@@ -137,4 +137,16 @@ describe('presentment key cache', () => {
     await getPresentmentKeyPair();
     expect(fetchKeyPair).toHaveBeenCalledTimes(1);
   });
+
+  // CodeRabbit on #117: a clock moved back while away made the trip look short.
+  it('drops the key when the clock went back while away', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    await getPresentmentKeyPair(now);
+    noteAppState('background', t);
+    t -= 5_000;
+    noteAppState('active', t);
+    await getPresentmentKeyPair(now);
+    expect(fetchKeyPair).toHaveBeenCalledTimes(2);
+  });
 });
