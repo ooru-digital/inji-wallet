@@ -3,6 +3,7 @@ jest.mock('../cryptoutil/cryptoUtil', () => ({fetchKeyPair: jest.fn()}));
 import {fetchKeyPair} from '../cryptoutil/cryptoUtil';
 import {
   forgetPresentmentKey,
+  forgetWhenLeavingApp,
   getPresentmentKeyPair,
   KEY_REUSE_MS,
 } from './presentmentKeyCache';
@@ -70,6 +71,28 @@ describe('presentment key cache', () => {
     forgetPresentmentKey();
     resolve(KEY);
     expect(await pending).toBe(KEY);
+    await getPresentmentKeyPair();
+    expect(fetchKeyPair).toHaveBeenCalledTimes(2);
+  });
+
+  // Review on #117: two presentments asking at once both read the key, so Face ID asked twice.
+  it('shares one read between callers that ask at the same time', async () => {
+    let resolve: (value: unknown) => void = () => {};
+    (fetchKeyPair as jest.Mock).mockImplementationOnce(
+      () => new Promise(r => (resolve = r)),
+    );
+    const first = getPresentmentKeyPair();
+    const second = getPresentmentKeyPair();
+    resolve(KEY);
+    expect(await first).toBe(KEY);
+    expect(await second).toBe(KEY);
+    expect(fetchKeyPair).toHaveBeenCalledTimes(1);
+  });
+
+  // Review on #117: leaving the app must drop the key, as auto-lock is off by default.
+  it('drops the key when the app leaves the foreground', async () => {
+    await getPresentmentKeyPair();
+    forgetWhenLeavingApp('background');
     await getPresentmentKeyPair();
     expect(fetchKeyPair).toHaveBeenCalledTimes(2);
   });
