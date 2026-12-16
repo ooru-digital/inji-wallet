@@ -23,11 +23,14 @@ import {
   getOfferedCredentialConfigurationIds,
   isCredentialOfferAlreadyUsed,
   withOfferInline,
+  readOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
 import {
   IssuanceError,
   IssuanceFailure,
   isCredentialRequestRejected,
+  isCredentialStepFailure,
+  credentialFailureSummary,
 } from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
 import {getItem, setItem} from '../store';
@@ -339,8 +342,9 @@ export const IssuersService = () => {
       // side, so from then on "already used" is true of every later failure and says nothing.
       let offerRead = false;
       try {
-        const offer = await withOfferInline(context.qrData);
-        offerRead = offer !== context.qrData;
+        const read = await readOfferInline(context.qrData);
+        const offer = read.offer;
+        offerRead = read.fetched;
         // A newer download started while this one fetched its offer. Entering the library now would
         // replace the newer download's callbacks with this one's.
         if (download !== latestOfferDownload) {
@@ -357,10 +361,16 @@ export const IssuersService = () => {
           signPresentation,
         );
       } catch (error) {
-        if (offerRead) {
-          // The issuer turned down the card itself; the real reason is in the error, logged here.
+        // A failure at the credential request means the offer was read, by this code or, when the
+        // prefetch failed, by the library itself.
+        if (offerRead || isCredentialStepFailure(error)) {
+          // The issuer turned down the card itself. Only its status and error code are logged:
+          // its message can name claims or carry their values.
           if (isCredentialRequestRejected(error)) {
-            console.error('The issuer could not issue the credential:', error);
+            console.error(
+              'The issuer could not issue the credential:',
+              credentialFailureSummary(error),
+            );
             throw new IssuanceError(
               (error as Error)?.message,
               IssuanceFailure.ISSUER_COULD_NOT_ISSUE,

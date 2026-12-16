@@ -315,6 +315,17 @@ describe('IssuersMachine transaction code retries', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    // Review on #107: a wrong transaction code after the offer was read must not end the download.
+    it('lets the holder retry when the issuer is down after the offer was read', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const state = await download(
+        new Error('Downloading credential failed with response code 503'),
+        offerThenUsed(),
+      );
+      expect(state.context.errorMessage).not.toBe('issuerCouldNotIssue');
+      expect(state.context.errorMessage).not.toBe('offerAlreadyUsed');
+    });
+
     it('never blames the offer for a later failure', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       const state = await download(

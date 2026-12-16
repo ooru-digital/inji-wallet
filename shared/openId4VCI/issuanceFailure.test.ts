@@ -3,6 +3,8 @@ import {
   IssuanceError,
   IssuanceFailure,
   TokenRequestError,
+  credentialFailureSummary,
+  isCredentialRequestRejected,
 } from './issuanceFailure';
 
 describe('classifyTokenRequestFailure', () => {
@@ -186,5 +188,55 @@ describe('TokenRequestError', () => {
 
     expect(error.failure).toBe(IssuanceFailure.OTHER);
     expect(error.attemptsRemaining).toBeNull();
+  });
+});
+
+// Review on #107: only a clear refusal from the issuer is final. A timeout, the issuer being down,
+// a rate limit, a token or nonce to renew or a wrong transaction code must still allow a retry.
+describe('isCredentialRequestRejected', () => {
+  const step = (detail: string) =>
+    new Error(`Failed to download Credential: ${detail}`);
+
+  it('counts a refusal the issuer explains', () => {
+    expect(
+      isCredentialRequestRejected(
+        step('{"error":"credential_binding_failed","message":"Missing claim"}'),
+      ),
+    ).toBe(true);
+    expect(
+      isCredentialRequestRejected(
+        'Downloading credential failed with response code 400 Bad Request',
+      ),
+    ).toBe(true);
+  });
+
+  it('leaves out what can be retried', () => {
+    for (const error of [
+      'Downloading credential failed with response code 503',
+      'Downloading credential failed with response code 429',
+      'Downloading credential failed with response code 401',
+      step('{"error":"invalid_grant"}'),
+      step('{"error":"invalid_proof","c_nonce":"x"}'),
+      step('{"error":"invalid_token"}'),
+      step('timeout'),
+      step('Unable to resolve host issuer.example'),
+      step(''),
+    ]) {
+      expect(isCredentialRequestRejected(error)).toBe(false);
+    }
+  });
+
+  it('is never true outside the credential request', () => {
+    expect(
+      isCredentialRequestRejected(new Error('Key user not authenticated')),
+    ).toBe(false);
+  });
+
+  it('summarises a failure without the issuer message', () => {
+    expect(
+      credentialFailureSummary(
+        'Downloading credential failed with response code 400 {"error":"credential_binding_failed","message":"Missing claim name"}',
+      ),
+    ).toEqual({status: 400, code: 'credential_binding_failed'});
   });
 });
