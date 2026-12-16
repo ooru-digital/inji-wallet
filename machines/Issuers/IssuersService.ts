@@ -23,10 +23,14 @@ import {
   getOfferedCredentialConfigurationIds,
   isCredentialOfferAlreadyUsed,
   withOfferInline,
+  readOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
 import {
   IssuanceError,
   IssuanceFailure,
+  isCredentialRequestRejected,
+  isCredentialStepFailure,
+  credentialFailureSummary,
 } from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
 import {getItem, setItem} from '../store';
@@ -334,8 +338,13 @@ export const IssuersService = () => {
         });
       };
 
+      // Set once the issuer has handed over the offer. Reading the offer claims it on the issuer's
+      // side, so from then on "already used" is true of every later failure and says nothing.
+      let offerRead = false;
       try {
-        const offer = await withOfferInline(context.qrData);
+        const read = await readOfferInline(context.qrData);
+        const offer = read.offer;
+        offerRead = read.fetched;
         // A newer download started while this one fetched its offer. Entering the library now would
         // replace the newer download's callbacks with this one's.
         if (download !== latestOfferDownload) {
@@ -352,7 +361,29 @@ export const IssuersService = () => {
           signPresentation,
         );
       } catch (error) {
-        // The library drops the issuer's answer when it can't fetch the offer, so ask directly.
+        // A failure at the credential request means the offer was read, by this code or, when the
+        // prefetch failed, by the library itself.
+        if (offerRead || isCredentialStepFailure(error)) {
+          // The issuer turned down the card itself. Only its status and error code are logged:
+          // its message can name claims or carry their values.
+          if (isCredentialRequestRejected(error)) {
+            const summary = credentialFailureSummary(error);
+            console.error(
+              'The issuer could not issue the credential:',
+              summary,
+            );
+            // The error goes on to be logged too, so it carries the summary, not the message.
+            throw new IssuanceError(
+              `The issuer could not issue the credential: ${JSON.stringify(
+                summary,
+              )}`,
+              IssuanceFailure.ISSUER_COULD_NOT_ISSUE,
+            );
+          }
+          throw error;
+        }
+        // The offer itself couldn't be read, and the library drops the issuer's answer then,
+        // so ask directly.
         if (await isCredentialOfferAlreadyUsed(context.qrData)) {
           throw new IssuanceError(
             (error as Error)?.message,

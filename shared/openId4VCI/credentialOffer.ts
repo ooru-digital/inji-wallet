@@ -44,9 +44,20 @@ function fetchOfferByReference(uri: string): Promise<unknown> {
  * when the fetch fails or doesn't return an offer, and the library then reports the failure.
  */
 export async function withOfferInline(offer: string): Promise<string> {
+  return (await readOfferInline(offer)).offer;
+}
+
+/**
+ * As withOfferInline, and says whether the offer was fetched from the issuer here. Fetching a
+ * by-reference offer claims it on the issuer's side.
+ */
+export async function readOfferInline(
+  offer: string,
+): Promise<{offer: string; fetched: boolean}> {
+  const unchanged = {offer, fetched: false};
   const uri = parseQueryParams(offer).credential_offer_uri;
   if (!uri?.startsWith('https://')) {
-    return offer;
+    return unchanged;
   }
   // A new download asks the issuer again, in case the offer was claimed since.
   fetchedOffer = undefined;
@@ -61,13 +72,16 @@ export async function withOfferInline(offer: string): Promise<string> {
       if (fetchedOffer?.request === request) {
         fetchedOffer = undefined;
       }
-      return offer;
+      return unchanged;
     }
-    return `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(
-      JSON.stringify(offerObject),
-    )}`;
+    return {
+      offer: `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(
+        JSON.stringify(offerObject),
+      )}`,
+      fetched: true,
+    };
   } catch {
-    return offer;
+    return unchanged;
   }
 }
 
