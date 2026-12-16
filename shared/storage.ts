@@ -11,6 +11,7 @@ import {BYTES_IN_MEGABYTE} from './commonUtil';
 import {
   androidVersion,
   API_CACHED_STORAGE_KEYS,
+  BIOMETRIC_CANCELLED,
   ENOENT,
   isAndroid,
   isIOS,
@@ -33,6 +34,7 @@ import {__AppId} from './GlobalVariables';
 import {TelemetryConstants} from './telemetry/TelemetryConstants';
 import {getErrorEventData, sendErrorEvent} from './telemetry/TelemetryUtils';
 import {VCMetadata} from './VCMetadata';
+import {STORAGE_KEY_RECORDS} from './storageKeyRecords';
 
 export const MMKV = new MMKVLoader().initialize();
 const {RNSecureKeystoreModule} = NativeModules;
@@ -184,12 +186,77 @@ class Storage {
       const settings = await MMKV.getItem(SETTINGS_STORE_KEY);
       const appId = JSON.parse(settings).appId;
       __AppId.setValue(appId);
+      // Which storage key is in use survives too: the key itself stays in the keystore.
+      const keyRecords = STORAGE_KEY_RECORDS.map(
+        record => [record, MMKV.getString(record)] as const,
+      );
       MMKV.clearStore();
       await MMKV.setItem(SETTINGS_STORE_KEY, JSON.stringify({appId: appId}));
+      keyRecords.forEach(([record, value]) => {
+        if (value != null) {
+          MMKV.setString(record, value);
+        }
+      });
     } catch (e) {
       console.error('Error Occurred while Clearing Storage.', e);
     }
   };
+
+  /**
+   * Moves a card to another storage key: its file is encrypted again with `to`, and its HMAC
+   * (computed over the encrypted file) is made again and stored encrypted with `to`. Written as a
+   * save is (pending file, HMAC, then the move into place), so an interruption leaves the card
+   * readable, and running it again finishes the job. A card already moved is left as it is; one
+   * whose data doesn't match its HMAC is left for the usual tamper handling.
+   */
+  static async moveVcToKey(key: string, from: string, to: string) {
+    return withVcKeyLock(key, async () => {
+      const storedHmac = (await MMKV.getItem(key)) as string | null;
+      if (!storedHmac) {
+        return;
+      }
+      const path = getFilePath(key);
+      const pendingPath = getPendingFilePath(key);
+      const movedHmac = await decryptIfThisKey(storedHmac, to);
+      if (movedHmac !== undefined) {
+        // Moved; only the last step may be missing.
+        if (await FileStorage.exists(pendingPath)) {
+          const pendingData = await FileStorage.readFile(pendingPath);
+          if ((await generateHmac('', pendingData)) === movedHmac) {
+            await this.replaceWithPendingFile(pendingPath, path);
+          }
+        }
+        return;
+      }
+      const hmacOfData = await decryptJson('', storedHmac, from);
+      let data: string | null = null;
+      if (await FileStorage.exists(pendingPath)) {
+        // An interrupted save, finished the way readVC does.
+        const pendingData = await FileStorage.readFile(pendingPath);
+        if ((await generateHmac('', pendingData)) === hmacOfData) {
+          data = pendingData;
+        }
+      }
+      if (data === null) {
+        const current = await this.readVCFromFile(key);
+        if ((await generateHmac('', current)) !== hmacOfData) {
+          return;
+        }
+        data = current;
+      }
+      const moved = await encryptJson(
+        '',
+        await decryptJson('', data, from),
+        to,
+      );
+      await FileStorage.writeFile(pendingPath, moved);
+      await MMKV.setItem(
+        key,
+        await encryptJson('', await generateHmac('', moved), to),
+      );
+      await this.replaceWithPendingFile(pendingPath, path);
+    });
+  }
 
   // A save writes the pending file, then the HMAC, then moves the pending file into place, so
   // after an interruption the HMAC matches either the pending file (finish the move) or the
@@ -340,6 +407,28 @@ class Storage {
 }
 
 export default Storage;
+
+/**
+ * The plain text of `encrypted` if it was encrypted with `alias`, otherwise undefined. A cancelled
+ * fingerprint or an invalidated key is not an answer, so it is thrown.
+ */
+export async function decryptIfThisKey(
+  encrypted: string,
+  alias: string,
+): Promise<string | undefined> {
+  try {
+    return await decryptJson('', encrypted, alias);
+  } catch (e) {
+    const message = String(e);
+    if (
+      message.includes(BIOMETRIC_CANCELLED) ||
+      message.includes('Key Invalidated')
+    ) {
+      throw e;
+    }
+    return undefined;
+  }
+}
 
 export async function isMinimumLimitForBackupReached() {
   try {

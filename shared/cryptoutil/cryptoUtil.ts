@@ -40,6 +40,25 @@ const {RNSecureKeystoreModule} = NativeModules;
 // 5min
 export const AUTH_TIMEOUT = 5 * 60;
 export const ENCRYPTION_ID = 'c7c22a6c-9759-4605-ac88-46f4041d863k';
+
+/**
+ * The storage key in use. Whether a key needs the fingerprint is fixed when it is made, so
+ * following the holder's unlock choice means a new key under the other alias, and moving the
+ * stored data to it (shared/storageKeyMove.ts).
+ */
+export const STORAGE_KEY_ALIASES = [ENCRYPTION_ID, `${ENCRYPTION_ID}-2`];
+let storageAlias = ENCRYPTION_ID;
+// While a move is unfinished, data can be under either key: reads that fail try this one.
+let storageFallbackAlias: string | undefined;
+
+export function storageKeyAlias(): string {
+  return storageAlias;
+}
+
+export function setStorageKeyAlias(alias: string, fallback?: string) {
+  storageAlias = alias;
+  storageFallbackAlias = fallback;
+}
 export const HMAC_ALIAS = '860cc320-4248-11ee-be56-0242ac120002';
 //This key is used to request biometric at app open to reset auth timeout which is used by encryption key
 export const DUMMY_KEY_FOR_BIOMETRIC_ALIAS =
@@ -311,6 +330,7 @@ function isCustomSecureKeystore() {
 export async function encryptJson(
   encryptionKey: string,
   data: string,
+  alias: string = storageAlias,
 ): Promise<string> {
   try {
     // Disable Encryption in debug mode
@@ -322,10 +342,7 @@ export async function encryptJson(
       return encryptWithForge(data, encryptionKey).toString();
     }
     const base64EncodedString = Buffer.from(data).toString('base64');
-    return await RNSecureKeystoreModule.encryptData(
-      ENCRYPTION_ID,
-      base64EncodedString,
-    );
+    return await RNSecureKeystoreModule.encryptData(alias, base64EncodedString);
   } catch (error) {
     console.error('error while encrypting:', error);
     if (error.toString().includes(BIOMETRIC_CANCELLED)) {
@@ -338,6 +355,7 @@ export async function encryptJson(
 export async function decryptJson(
   encryptionKey: string,
   encryptedData: string,
+  alias?: string,
 ): Promise<string> {
   try {
     if (encryptedData === null || encryptedData === undefined) {
@@ -352,10 +370,27 @@ export async function decryptJson(
     if (!isHardwareKeystoreExists) {
       return decryptWithForge(encryptedData, encryptionKey);
     }
-    const decryptedData = await RNSecureKeystoreModule.decryptData(
-      ENCRYPTION_ID,
-      encryptedData,
-    );
+    let decryptedData;
+    try {
+      decryptedData = await RNSecureKeystoreModule.decryptData(
+        alias ?? storageAlias,
+        encryptedData,
+      );
+    } catch (e) {
+      // Not yet moved, or already moved: the other key of an unfinished move. Only for reads
+      // that didn't name a key, and never after a cancelled fingerprint.
+      if (
+        alias !== undefined ||
+        !storageFallbackAlias ||
+        String(e).includes(BIOMETRIC_CANCELLED)
+      ) {
+        throw e;
+      }
+      decryptedData = await RNSecureKeystoreModule.decryptData(
+        storageFallbackAlias,
+        encryptedData,
+      );
+    }
     return isIOS() ? base64.decode(decryptedData) : decryptedData;
   } catch (e) {
     console.error('error decryptJson:', e);
