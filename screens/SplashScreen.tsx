@@ -24,6 +24,9 @@ const LOGO_WIDTH = Dimensions.get('screen').width * 0.6;
 
 const SPLASH_MS = 3000;
 const SKIPPED_LOCK_GIVE_UP_MS = 5000;
+// When the wallet turns out locked, the skips (a reload's pass, a start-up fingerprint) are decided
+// in effects that run just after; the lock screen waits this long so they always get their turn.
+const SKIP_DECISION_MS = 500;
 
 export const SplashScreen: React.FC<RootRouteProps> = props => {
   const controller = useAppLayout();
@@ -38,6 +41,9 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
     restartPass.current = takeLanguageRestartPass();
   }
   const skippedLock = useRef(false);
+  // When the lock was skipped: the give-up wait counts from then, as opening the storage can take
+  // a fingerprint and longer than the splash itself.
+  const skippedLockAt = useRef(0);
   // Where a skipped lock leads: back to Settings after a reload from there, Home otherwise.
   const skippedLockTo = useRef<'settings' | 'home'>('home');
 
@@ -53,6 +59,7 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
       if (valid && latest.current.isUnAuthorized && authService) {
         authService.send(AuthEvents.LOGIN());
         skippedLock.current = true;
+        skippedLockAt.current = Date.now();
         skippedLockTo.current = 'settings';
         // Only now that the lock is really skipped does the language list reopen by itself.
         markLanguageListToReopen();
@@ -93,6 +100,7 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
         authService.send(AuthEvents.LOGIN());
         // Only once the unlock was sent: otherwise the usual lock screen still comes.
         skippedLock.current = true;
+        skippedLockAt.current = Date.now();
         skippedLockTo.current = 'home';
       }
     });
@@ -119,13 +127,14 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
   // the splash can't stay up for good.
   useEffect(() => {
     const started = Date.now();
+    let lockedSince = 0;
     const timer = setInterval(() => {
-      const waited = Date.now() - started;
-      if (waited < SPLASH_MS) {
+      const now = Date.now();
+      if (now - started < SPLASH_MS) {
         return;
       }
       if (skippedLock.current) {
-        if (waited < SPLASH_MS + SKIPPED_LOCK_GIVE_UP_MS) {
+        if (now - skippedLockAt.current < SKIPPED_LOCK_GIVE_UP_MS) {
           return;
         }
         skippedLock.current = false;
@@ -134,6 +143,12 @@ export const SplashScreen: React.FC<RootRouteProps> = props => {
         clearInterval(timer);
         props.navigation.navigate('Language');
       } else if (latest.current.isUnAuthorized) {
+        if (!lockedSince) {
+          lockedSince = now;
+        }
+        if (now - lockedSince < SKIP_DECISION_MS) {
+          return;
+        }
         clearInterval(timer);
         props.navigation.navigate('Welcome');
       } else if (latest.current.isAuthorized) {
