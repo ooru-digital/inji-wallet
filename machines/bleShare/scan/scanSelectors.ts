@@ -4,6 +4,7 @@ import {VCMetadata} from '../../../shared/VCMetadata';
 import {
   getMosipLogo,
   getFaceAttribute,
+  photoOrUndefined,
 } from '../../../components/VC/common/VCUtils';
 
 type State = StateFrom<typeof scanMachine>;
@@ -41,7 +42,8 @@ export function selectVerifiableCredentialData(state: State) {
     getFaceAttribute(
       state.context.selectedVc,
       state.context.selectedVc?.format,
-    ) ?? state.context.selectedVc?.credential?.biometrics?.face;
+    ) ??
+    photoOrUndefined(state.context.selectedVc?.credential?.biometrics?.face);
   return [
     {
       vcMetadata: vcMetadata,
