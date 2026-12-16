@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
+  credentialIssuerOfInlineOffer,
   getCredentialConfigurationNames,
   getOfferedCredentialConfigurationIds,
   isCredentialOffer,
@@ -350,5 +351,17 @@ describe('isCredentialOffer', () => {
   it('rejects text that is not a link', () => {
     expect(isCredentialOffer('hello')).toBe(false);
     expect(isCredentialOffer('100%?credential_offer=%E0%A4%A')).toBe(false);
+  });
+
+  // Review on #118: the issuer comes from the offer when the download doesn't return it.
+  it('reads the issuer of an inline offer', () => {
+    const offer = `openid-credential-offer://?credential_offer=${encodeURIComponent(
+      JSON.stringify({credential_issuer: 'https://issuer.example'}),
+    )}`;
+    expect(credentialIssuerOfInlineOffer(offer)).toBe('https://issuer.example');
+    expect(
+      credentialIssuerOfInlineOffer('openid-credential-offer://?x=1'),
+    ).toBe('');
+    expect(credentialIssuerOfInlineOffer('not an offer')).toBe('');
   });
 });

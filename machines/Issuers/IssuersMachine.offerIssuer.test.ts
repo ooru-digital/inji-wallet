@@ -9,6 +9,7 @@ jest.mock('../openID4VP/openID4VPMachine', () => ({
 }));
 
 import {interpret} from 'xstate';
+import {waitFor} from 'xstate/lib/waitFor';
 import {IssuersMachine} from './IssuersMachine';
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -65,13 +66,17 @@ describe('IssuersMachine: the offer download knows its issuer', () => {
       return {credential: {credential: {}}, credentialConfigurationId: 'X'};
     });
     scanOffer(service);
-    await flush();
-    await flush();
+    // Each step is checked before the next, so the second scan can't be skipped silently.
+    await waitFor(service, state => state.matches('error'), {timeout: 2000});
     service.send('CANCEL');
     service.send('RESET_ERROR');
+    expect(service.state.matches('error')).toBe(false);
     scanOffer(service);
-    await flush();
-    await flush();
+    await waitFor(
+      service,
+      state => state.matches('cachingCredentialOfferIssuerWellknown'),
+      {timeout: 2000},
+    );
     // The second download's lookup ran once, with the cleared value, not issuer A's.
     expect(issuersAsked).toEqual(['']);
     service.stop();
