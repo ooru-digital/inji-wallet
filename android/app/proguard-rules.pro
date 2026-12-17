@@ -1,7 +1,8 @@
-# R8 removes code the app never reaches but keeps every name, so anything found by name at run
-# time (JNI, reflection, service loaders, JSON mapping) still resolves and stack traces stay
-# readable. React Native, Expo and most AndroidX libraries ship their own rules in their AARs.
--dontobfuscate
+# R8 removes code the app never reaches and renames (obfuscates) the rest, which Google Play
+# requires. The packages below are found by name at run time (JNI, reflection, service loaders,
+# JSON mapping), so they keep their names. React Native, Expo and most AndroidX libraries ship
+# their own rules in their AARs. Stack traces stay readable through mapping.txt, which AGP puts
+# in the app bundle for Play Console to use.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions,SourceFile,LineNumberTable
 
 # The app's own native modules, called from JavaScript by name.
