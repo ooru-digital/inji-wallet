@@ -61,21 +61,21 @@
 		<true/>
 	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Bluetooth is used to allow sharing VCs with another device</string>
+	<string>CredIssuer Wallet uses Bluetooth to share your credentials with a nearby verifier's device, for example when you show your ID card in person.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Bluetooth is used to allow sharing VCs with another device</string>
+	<string>CredIssuer Wallet uses Bluetooth to share your credentials with a nearby verifier's device, for example when you show your ID card in person.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Allow CredIssuer Wallet to access your camera</string>
+	<string>CredIssuer Wallet uses the camera to scan QR codes, for example to add a credential from an issuer or to share one with a verifier, and to take a photo of your face so it can be matched with the photo on your credential before you share it.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>CredIssuer Wallet can be unlocked using Face ID</string>
+	<string>CredIssuer Wallet uses Face ID to unlock the app and protect your credentials, so only you can open or share them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Allow CredIssuer Wallet to connect to devices on your local network</string>
+	<string>CredIssuer Wallet uses your local network to connect to a nearby verifier's device when you share a credential in person.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Allow CredIssuer Wallet to access your location</string>
+	<string>CredIssuer Wallet uses your location only to find a nearby verifier's device when you share a credential in person. Your location is not stored or sent anywhere.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Allow CredIssuer Wallet to access your location</string>
+	<string>CredIssuer Wallet uses your location only to find a nearby verifier's device when you share a credential in person. Your location is not stored or sent anywhere.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Allow CredIssuer Wallet to access your microphone</string>
+	<string>CredIssuer Wallet does not record audio. The camera scanner used for QR codes and face checks asks for this access, but no sound is captured or stored.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>MaterialIcons.ttf</string>
