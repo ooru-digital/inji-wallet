@@ -21,7 +21,6 @@ import {
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
 import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
-import {imageBytesToDataUri} from '../../../shared/snapKyc/imageData';
 import {
   imageBytesToDataUri,
   imageTextToDataUri,
