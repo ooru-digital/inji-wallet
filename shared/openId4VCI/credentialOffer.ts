@@ -1,5 +1,6 @@
 import type {displayType} from '../../machines/Issuers/IssuersMachine';
 import {getDisplayObjectForCurrentLanguage} from './Utils';
+import {withCredentialDisplay} from './credentialDisplay';
 
 const OFFER_FETCH_TIMEOUT_MS = 5000;
 export const CREDENTIAL_OFFER_SCHEME = 'openid-credential-offer://';
@@ -133,8 +134,10 @@ export function getCredentialConfigurationNames(
       if (!configuration) {
         return '';
       }
-      const display =
-        configuration.display ?? configuration.credential_metadata?.display;
+      // The same rule as the issuer's type list (an empty top-level display counts as absent).
+      const display = withCredentialDisplay(configuration).display as
+        | displayType[]
+        | undefined;
       // Display metadata is optional; without a name, the configuration's ID stands in.
       return (
         (display && getDisplayObjectForCurrentLanguage(display)?.name) || id

@@ -24,6 +24,7 @@ import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHe
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import {withCredentialDisplay} from '../../../shared/openId4VCI/credentialDisplay';
 
 export const CARD_VIEW_DEFAULT_FIELDS = ['fullName'];
 export const DETAIL_VIEW_DEFAULT_FIELDS = [
@@ -766,11 +767,13 @@ export const getCredentialType = (
   if (!supportedCredentialsWellknown) {
     return i18n.t('VcDetails:identityCard');
   }
-  if (supportedCredentialsWellknown['display']) {
-    const wellknownDisplayProperty = getDisplayObjectForCurrentLanguage(
-      supportedCredentialsWellknown.display,
-    );
-    return wellknownDisplayProperty.name;
+  const display = withCredentialDisplay(supportedCredentialsWellknown).display;
+  // A display without a name (a logo only, say) falls back to the type, as before.
+  const name = display
+    ? getDisplayObjectForCurrentLanguage(display)?.name
+    : undefined;
+  if (name) {
+    return name;
   }
   if (supportedCredentialsWellknown.format === VCFormat.ldp_vc) {
     const types = supportedCredentialsWellknown.credential_definition
@@ -812,8 +815,10 @@ export class Display {
   private defaultBackgroundColor = Theme.Colors.whiteBackgroundColor;
 
   constructor(wellknown: any) {
-    const wellknownDisplayProperty = wellknown?.display
-      ? getDisplayObjectForCurrentLanguage(wellknown.display)
+    // Colours and background from credential_metadata too (OpenID4VCI 1.0), like the name.
+    const configDisplay = withCredentialDisplay(wellknown)?.display;
+    const wellknownDisplayProperty = configDisplay
+      ? getDisplayObjectForCurrentLanguage(configDisplay)
       : {};
 
     if (!Object.keys(wellknownDisplayProperty).length) {
