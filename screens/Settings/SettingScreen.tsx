@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {Platform, Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NavigationProp, useNavigation} from '@react-navigation/native';
@@ -39,6 +39,7 @@ import {fonts} from '../../components/revamp/tokens';
 import {TAB_BAR_SPACE} from '../../components/revamp/RevampTabBar';
 import {useRevampTheme} from '../../components/revamp/useRevampTheme';
 import * as LocalAuthentication from 'expo-local-authentication';
+import {GlobalContext} from '../../shared/GlobalContext';
 import {
   restartToMoveStorageKey,
   storageKeyMoveNeeded,
@@ -79,6 +80,7 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   // fingerprint only for biometric unlock), and it moves at start, so the app reloads once the
   // choice is saved. If it can't reload now, the next start moves it.
   const [isUpdatingSecurity, setIsUpdatingSecurity] = useState(false);
+  const {appService} = useContext(GlobalContext);
   const shownBiometricUnlock = useRef(controller.isBiometricUnlockEnabled);
   useEffect(() => {
     const enabled = controller.isBiometricUnlockEnabled;
@@ -90,7 +92,10 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
       return;
     }
     setIsUpdatingSecurity(true);
-    restartToMoveStorageKey(enabled).then(restarting => {
+    restartToMoveStorageKey(enabled, {
+      passcode: appService.children.get('auth')?.getSnapshot()?.context
+        ?.passcode,
+    }).then(restarting => {
       if (!restarting) {
         setIsUpdatingSecurity(false);
       }

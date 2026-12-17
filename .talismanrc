@@ -1,12 +1,12 @@
 fileignoreconfig:
   - filename: shared/storageKeyRestart.test.ts
-    checksum: d2bfe024f1855a83d9d221c84f26436abae6cbb9ef228c8a8b57633c7f89e9c0
+    checksum: f9091e227071c4a49bb373b4da676d93a7fa705d7221be0bc5465c65f4d4f5fd
   - filename: shared/storageKeyRestart.ts
-    checksum: 51d4b34ea1222edc59a308bde2e8ec6ad0b428e7097514756179c60e2d2b8e2d
+    checksum: 64f721efaba6c9012295730715de02e977f82355a5546faae67a8b71f2e61151
   - filename: shared/storageKeyMove.test.ts
     checksum: 4c10025c06180d45bbae04f1c00f3d9dda8b62c36527132cb876b2d35231584b
   - filename: shared/storageKeyMove.ts
-    checksum: 3f4230039a533ba0224e3116163832146896416ed656ef8c22516b248b092426
+    checksum: 213c9926866b411a22ced165533005895881c4a61a768fdd58bd13f4e2ebe3c8
   - filename: shared/storageKeyRecords.ts
     checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
   - filename: shared/snapKyc/compressFaceImage.test.ts
@@ -18,7 +18,7 @@ fileignoreconfig:
   - filename: shared/languageRestartPass.ts
     checksum: 2d52cf40f41d58dc7bed0c7b6da3332fc36041bd72aac10e56d63729d4df983d
   - filename: shared/languageRestartPass.test.ts
-    checksum: 70eb3d4e9c8f7439f75c148f514514ceb3903e895feabdaa2f4ad327bb929e4b
+    checksum: 7b898366f29e8be48f15d6c2310eea30c03b93adc6a6426d58157c473750e736
   - filename: screens/SplashScreen.tsx
     checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
   - filename: ios/RNDeepLinkIntentModule.swift
@@ -117,7 +117,7 @@ fileignoreconfig:
   - filename: shared/openId4VCI/Utils.ts
     checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
   - filename: shared/cryptoutil/cryptoUtil.ts
-    checksum: 31563ae092ccfbb918cb2e88db217a3b3a2952fdd55b1aaa1bda9d7694939a89
+    checksum: cb4fe25a9857375413a312772a73b31e47aaef1e6e32e3980a59eff674996b44
   - filename: shared/telemetry/TelemetryConstants.js
     checksum: fd8dc3a69cdef68855dc5f0531d8e634bfa2621bb4dc22f85b8247512a349c4c
   - filename: ios/fastlane/Fastfile
@@ -509,7 +509,7 @@ fileignoreconfig:
   - filename: components/revamp/SettingsList.tsx
     checksum: 34aab779e1083a573f361fc20bdd8c4943e14949139cef35eb325688c263d702
   - filename: screens/Settings/SettingScreen.tsx
-    checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
+    checksum: 60c52fadecf9cdcd2814ccf368e1e8b8e34735357af247e6106747689162bef5
   - filename: screens/Settings/autoLock.ts
     checksum: f1148166059c9f35eb26b27d0e9e79e5950ab1f2be50515060348a8a3fc0562a
   - filename: screens/Settings/ChangePin.tsx
