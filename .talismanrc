@@ -33,6 +33,7 @@ fileignoreconfig:
     checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
+    checksum: 29c3e2ec7ff0c06d4de77a387e39f0902b1e38797d4028709dd15d637f51c332
   - filename: machines/store.encryptionKey.test.ts
     checksum: 8fb0e17c7605730ca5c9594dd99300203c53ddef3a57d832df2612431d905480
   - filename: components/revamp/walletText.ts
