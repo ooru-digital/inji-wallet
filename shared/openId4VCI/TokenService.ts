@@ -5,8 +5,16 @@ import {
   DPOP_NONCE_HEADER,
   USE_DPOP_NONCE_ERROR,
 } from '../constants';
+import {
+  ClientAuthentication,
+  createClientAssertion,
+  JWT_BEARER_CLIENT_ASSERTION_TYPE,
+} from './clientAssertion';
 
-function buildTokenFormBody(tokenRequestObject: any): URLSearchParams {
+function buildTokenFormBody(
+  tokenRequestObject: any,
+  clientAuthentication: ClientAuthentication | null,
+): URLSearchParams {
   const formBody = new URLSearchParams();
   formBody.append('grant_type', tokenRequestObject.grantType);
 
@@ -19,7 +27,14 @@ function buildTokenFormBody(tokenRequestObject: any): URLSearchParams {
   if (tokenRequestObject.txCode) {
     formBody.append('tx_code', tokenRequestObject.txCode);
   }
-  if (tokenRequestObject.clientId) {
+  if (clientAuthentication) {
+    formBody.append('client_id', clientAuthentication.clientId);
+    formBody.append('client_assertion_type', JWT_BEARER_CLIENT_ASSERTION_TYPE);
+    formBody.append(
+      'client_assertion',
+      createClientAssertion(clientAuthentication),
+    );
+  } else if (tokenRequestObject.clientId) {
     formBody.append('client_id', tokenRequestObject.clientId);
   }
   if (tokenRequestObject.redirectUri) {
@@ -63,11 +78,15 @@ function parseError(errorText: string): any {
  * `DPoP` header. On an authorization server `use_dpop_nonce` challenge the wallet asks the
  * library for a fresh proof bound to the supplied nonce and retries once (RFC 9449).
  *
+ * With `clientAuthentication` the request authenticates the wallet with private_key_jwt
+ * (RFC 7523), using a fresh client assertion on every attempt.
+ *
  * Failures throw TokenRequestError, which classifies tx_code / used-offer / rate-limit errors.
  */
 export async function sendTokenRequest(
   tokenRequestObject: any,
   proxyTokenEndpoint: any = null,
+  clientAuthentication: ClientAuthentication | null = null,
 ) {
   if (proxyTokenEndpoint) {
     tokenRequestObject.tokenEndpoint = proxyTokenEndpoint;
@@ -77,11 +96,9 @@ export async function sendTokenRequest(
     throw new Error('tokenEndpoint is required');
   }
 
-  const formBody = buildTokenFormBody(tokenRequestObject);
-
   let response = await postTokenRequest(
     tokenRequestObject.tokenEndpoint,
-    formBody,
+    buildTokenFormBody(tokenRequestObject, clientAuthentication),
     tokenRequestObject.dpopProof,
   );
 
@@ -98,7 +115,7 @@ export async function sendTokenRequest(
         await VciClient.getInstance().generateTokenDPoPProof(dpopNonce);
       response = await postTokenRequest(
         tokenRequestObject.tokenEndpoint,
-        formBody,
+        buildTokenFormBody(tokenRequestObject, clientAuthentication),
         refreshedProof,
       );
 

@@ -20,6 +20,7 @@ import {
   getMatchingCredentialIssuerMetadata,
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
+import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -299,7 +300,7 @@ export function getSharedFieldLabels(
   credential: any,
   format: string,
   wellknown: any,
-  selectedDisclosures: string[] = [],
+  selectedDisclosures: Array<string | Array<string | number | null>> = [],
 ): string[] {
   let labels: string[];
   if (format === VCFormat.mso_mdoc) {
@@ -332,7 +333,11 @@ export function getSharedFieldLabels(
         !SD_JWT_METADATA_CLAIMS.includes(key) && !disclosedKeys.includes(key),
     );
     labels = [...alwaysShared, ...selectedDisclosures].map(field =>
-      getFieldName(field, wellknown, format),
+      getFieldName(
+        Array.isArray(field) ? claimPathPointersToJsonPath(field) : field,
+        wellknown,
+        format,
+      ),
     );
   } else {
     labels = Object.keys(credential?.credentialSubject ?? {})

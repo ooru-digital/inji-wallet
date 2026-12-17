@@ -13,6 +13,7 @@ import {
   jsonLdCanonicalize,
 } from '../openID4VP/OpenID4VPHelper';
 import {WALLET_REDIRECT_URI} from '../constants';
+import {resolveWalletClientId} from '../openId4VCI/clientAssertion';
 
 const emitter = new NativeEventEmitter(NativeModules.InjiVciClient);
 
@@ -211,7 +212,7 @@ class VciClient {
     let response = '';
     try {
       const clientMetadata = {
-        clientId: 'wallet',
+        clientId: resolveWalletClientId(),
         redirectUri: WALLET_REDIRECT_URI,
       };
       const openId4VpWalletConfig = await getWalletConfig();

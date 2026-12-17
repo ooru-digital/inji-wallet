@@ -27,6 +27,10 @@ import {Buffer} from 'buffer';
  *  5. Some verifiers (CredIssuer) send `client_metadata.name` instead of the
  *     spec field `client_name`. The SDK only deserialises `client_name`, so
  *     the display name is otherwise dropped and the UI shows "Unknown verifier".
+ *  6. Under the `redirect_uri:` client id prefix with a `direct_post` response
+ *     mode, OpenID4VP 1.0 §5.9.3 lets the verifier omit `response_uri`, which
+ *     the wallet then takes from the client id. The SDK requires the
+ *     parameter, so it is restated from the client id.
  *
  * For 3 and 4 the correction is a restatement of what the older draft already
  * means, not an invention: `pre-registered` is that draft's documented default
@@ -52,6 +56,10 @@ const CLIENT_NAME_ALIAS = 'name';
 const PRESENTATION_DEFINITION = 'presentation_definition';
 const VP_FORMATS = 'vp_formats';
 const PRE_REGISTERED = 'pre-registered';
+const RESPONSE_URI = 'response_uri';
+const RESPONSE_MODE = 'response_mode';
+const REDIRECT_URI_PREFIX = 'redirect_uri:';
+const DIRECT_POST_MODES = ['direct_post', 'direct_post.jwt'];
 
 // A bare http(s) URL as client_id is the draft-21-and-earlier shape. Anything
 // else — `did:...`, `redirect_uri:...`, a plain identifier — already resolves to
@@ -118,6 +126,33 @@ function needsPreRegisteredScheme(pairs: Pairs): boolean {
 
   const clientId = findValue(pairs, CLIENT_ID);
   return clientId !== undefined && BARE_HTTP_CLIENT_ID.test(clientId);
+}
+
+/**
+ * The `response_uri` a `redirect_uri:` verifier left out under a `direct_post`
+ * response mode, taken from its client id. Undefined when the request already
+ * has one, or is passed by reference and so carries its parameters elsewhere.
+ */
+function derivedResponseUri(pairs: Pairs): string | undefined {
+  if (
+    findValue(pairs, RESPONSE_URI) !== undefined ||
+    findValue(pairs, 'request_uri') !== undefined ||
+    findValue(pairs, 'request') !== undefined
+  ) {
+    return undefined;
+  }
+  const responseMode = findValue(pairs, RESPONSE_MODE);
+  const clientId = findValue(pairs, CLIENT_ID);
+  if (
+    responseMode === undefined ||
+    !DIRECT_POST_MODES.includes(responseMode) ||
+    clientId === undefined ||
+    !clientId.startsWith(REDIRECT_URI_PREFIX)
+  ) {
+    return undefined;
+  }
+  const responseUri = clientId.slice(REDIRECT_URI_PREFIX.length);
+  return responseUri === '' ? undefined : responseUri;
 }
 
 /**
@@ -257,6 +292,9 @@ export function normalizeAuthorizationRequest(request: string): string {
   if (needsPreRegisteredScheme(decodedPairs)) {
     additions.push([CLIENT_ID_SCHEME, PRE_REGISTERED]);
   }
+
+  const responseUri = derivedResponseUri(decodedPairs);
+  if (responseUri !== undefined) additions.push([RESPONSE_URI, responseUri]);
 
   const metadata = normalizedClientMetadata(decodedPairs);
   if (metadata !== undefined) overrides.set(CLIENT_METADATA, metadata);
