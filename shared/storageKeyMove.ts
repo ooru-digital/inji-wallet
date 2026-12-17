@@ -10,6 +10,7 @@ import {
   ENCRYPTION_ID,
   encryptJson,
   setStorageKeyAlias,
+  storageKeyAlias,
 } from './cryptoutil/cryptoUtil';
 import {
   SETTINGS_STORE_KEY,
@@ -81,6 +82,7 @@ export async function makeStorageKeyFollowUnlockChoice({
   newAlias = newStorageKeyAlias,
 }: {newAlias?: () => string} = {}): Promise<void> {
   let move = readMove();
+  const resumed = !!move;
   if (!move) {
     const current = loadStorageKeyAlias();
     const wanted = await wantedBinding();
@@ -106,6 +108,11 @@ export async function makeStorageKeyFollowUnlockChoice({
   setStringVerified(STORAGE_KEY_BINDING_RECORD, move.binding);
   MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
   setStorageKeyAlias(move.to);
+  // A move carried on from an earlier start may be for a choice the holder has changed since
+  // (the wallet kept working while it was unfinished): check the saved choice once more.
+  if (resumed) {
+    await makeStorageKeyFollowUnlockChoice({newAlias});
+  }
 }
 
 /** Whether the storage key is known to match this unlock choice already. */
@@ -114,6 +121,20 @@ export function storageKeyMatches(biometricUnlock: boolean): boolean {
     MMKV.getString(STORAGE_KEY_BINDING_RECORD) ===
     (biometricUnlock ? 'biometric' : 'none')
   );
+}
+
+/** The passcode (as stored, hashed) in the saved auth record; undefined if none is saved. */
+export async function savedPasscode(): Promise<string | undefined> {
+  const stored = await MMKV.getItem('auth');
+  if (typeof stored !== 'string' || !stored) {
+    return undefined;
+  }
+  const auth = await decryptIfThisKey(stored, storageKeyAlias());
+  if (auth === undefined) {
+    return undefined;
+  }
+  const passcode = JSON.parse(auth)?.passcode;
+  return typeof passcode === 'string' && passcode ? passcode : undefined;
 }
 
 /** The unlock the holder chose, from the stored settings; undefined before any is stored. */

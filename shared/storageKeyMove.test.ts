@@ -304,4 +304,28 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
       cryptoUtil.decryptJson = decrypt;
     }
   });
+
+  // CodeRabbit on #120: a move resumed after a failure can be for a choice changed since.
+  it('moves again after a resumed move when the choice changed meanwhile', async () => {
+    oldWallet(false);
+    mockFail.moveFile = true;
+    await expect(makeStorageKeyFollowUnlockChoice()).rejects.toThrow();
+    // Meanwhile the holder turned biometric unlock on; the setting was saved with the old key.
+    mockValues.set(
+      'settings',
+      JSON.stringify({
+        appId: 'app-1',
+        encryptedData: 'A({"isBiometricUnlockEnabled":true})',
+      }),
+    );
+    mockFail.moveFile = false;
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).toHaveBeenNthCalledWith(1, 'B', false, 300);
+    expect(generateKey).toHaveBeenNthCalledWith(2, 'C', true, 300);
+    expect(mockValues.get('storage.keyAlias')).toBe('C');
+    expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+    expect(mockValues.get('myVCs')).toBe('C(["card-1"])');
+  });
 });

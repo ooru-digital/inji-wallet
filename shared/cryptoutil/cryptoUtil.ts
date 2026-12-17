@@ -369,12 +369,17 @@ export async function decryptJson(
     if (!isHardwareKeystoreExists) {
       return decryptWithForge(encryptedData, encryptionKey);
     }
-    let decryptedData;
-    try {
-      decryptedData = await RNSecureKeystoreModule.decryptData(
-        alias ?? storageAlias,
+    // Decoded inside each attempt: on iOS a read with the wrong key can come back as text that
+    // isn't base64 rather than as an error, and that must try the other key too.
+    const decryptWith = async (keyAlias: string) => {
+      const decrypted = await RNSecureKeystoreModule.decryptData(
+        keyAlias,
         encryptedData,
       );
+      return isIOS() ? base64.decode(decrypted) : decrypted;
+    };
+    try {
+      return await decryptWith(alias ?? storageAlias);
     } catch (e) {
       // Not yet moved, or already moved: the other key of an unfinished move. Only for reads
       // that didn't name a key, and never after a cancelled fingerprint.
@@ -385,12 +390,8 @@ export async function decryptJson(
       ) {
         throw e;
       }
-      decryptedData = await RNSecureKeystoreModule.decryptData(
-        storageFallbackAlias,
-        encryptedData,
-      );
+      return await decryptWith(storageFallbackAlias);
     }
-    return isIOS() ? base64.decode(decryptedData) : decryptedData;
   } catch (e) {
     console.error('error decryptJson:', e);
 

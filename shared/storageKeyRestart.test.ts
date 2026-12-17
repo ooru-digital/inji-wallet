@@ -1,9 +1,11 @@
 const mockWanted = {value: undefined as string | undefined};
+const mockPasscode = {value: undefined as string | undefined};
 const mockLocked = {value: false};
 jest.mock('./storageKeyMove', () => ({
   storageKeyMatches: (biometric: boolean) =>
     mockWanted.value === (biometric ? 'biometric' : 'none'),
   wantedBinding: async () => mockWanted.value,
+  savedPasscode: async () => mockPasscode.value,
 }));
 jest.mock('./cryptoutil/cryptoUtil', () => ({isHardwareKeystoreExists: true}));
 jest.mock('../screens/Settings/autoLock', () => ({
@@ -29,6 +31,7 @@ describe('restartToMoveStorageKey', () => {
 
   beforeEach(() => {
     mockWanted.value = undefined;
+    mockPasscode.value = undefined;
     mockLocked.value = false;
     mockGrant.mockClear();
     mockDiscard.mockClear();
@@ -78,5 +81,37 @@ describe('restartToMoveStorageKey', () => {
     });
     await expect(restartToMoveStorageKey(false, {sleep})).resolves.toBe(false);
     expect(mockDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  // CodeRabbit on #120: a passcode set while switching biometric unlock off is saved after the
+  // settings; reloading before it lands would lose it.
+  it('waits for a new passcode to be saved before reloading', async () => {
+    mockWanted.value = 'none';
+    mockPasscode.value = 'old-hash';
+    let polls = 0;
+    const saving = restartToMoveStorageKey(false, {
+      passcode: 'new-hash',
+      sleep: async () => {
+        if (++polls === 2) {
+          mockPasscode.value = 'new-hash';
+        }
+      },
+    });
+    await expect(saving).resolves.toBe(true);
+    expect(polls).toBe(2);
+    expect(mockRestart).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't reload when the new passcode isn't saved in time", async () => {
+    mockWanted.value = 'none';
+    mockPasscode.value = 'old-hash';
+    await expect(
+      restartToMoveStorageKey(false, {
+        passcode: 'new-hash',
+        waitMs: 300,
+        sleep,
+      }),
+    ).resolves.toBe(false);
+    expect(mockRestart).not.toHaveBeenCalled();
   });
 });

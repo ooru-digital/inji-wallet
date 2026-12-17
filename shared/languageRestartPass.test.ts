@@ -1,3 +1,6 @@
+// Storage outlives the reload, as it does on a phone.
+const mockRecords: Record<string, string> = {};
+
 describe('languageRestartPass', () => {
   const load = (takeResult: unknown) => {
     jest.resetModules();
@@ -7,6 +10,17 @@ describe('languageRestartPass', () => {
     };
     jest.doMock('react-native', () => ({
       NativeModules: {DeepLinkIntent: native},
+    }));
+    jest.doMock('./storage', () => ({
+      MMKV: {
+        getString: (key: string) => mockRecords[key],
+        setString: (key: string, value: string) => {
+          mockRecords[key] = value;
+        },
+        removeItem: (key: string) => {
+          delete mockRecords[key];
+        },
+      },
     }));
     return {native, pass: require('./languageRestartPass')};
   };
@@ -83,5 +97,14 @@ describe('languageRestartPass', () => {
     pass.grantLanguageRestartPass();
     pass.markLanguageListToReopen();
     expect(pass.consumeReopenLanguageList()).toBe(true);
+  });
+
+  // CodeRabbit on #120: on iOS the reload starts a new JavaScript instance, so a choice kept only in
+  // JavaScript was lost and the language list opened after the storage key move.
+  it('remembers not to reopen the language list across a fresh JavaScript start', () => {
+    load(true).pass.grantLanguageRestartPass({reopenLanguageList: false});
+    const afterReload = load(true).pass;
+    afterReload.markLanguageListToReopen();
+    expect(afterReload.consumeReopenLanguageList()).toBe(false);
   });
 });
