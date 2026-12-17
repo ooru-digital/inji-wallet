@@ -19,6 +19,10 @@ fileignoreconfig:
     checksum: c8520e7516e114ae129b4999dc3a12d6bd3045a4760afc23e050963f1e909d62
   - filename: machines/store.setupFailed.test.ts
     checksum: c8ac0fdcb6dcda1457ee24f8f995ef20e33260719bf1668aefe2c215170b09e9
+  - filename: shared/passcodeLockout.ts
+    checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
+  - filename: shared/passcodeLockout.test.ts
+    checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -48,9 +52,9 @@ fileignoreconfig:
   - filename: lib/jsonld-signatures/suites/ed255192018/ed25519.ts
     checksum: 493b6e31144116cb612c24d98b97d8adcad5609c0a52c865a6847ced0a0ddc3a
   - filename: components/PasscodeVerify.tsx
-    checksum: b84a53a0eebc3051d580b5bb80f45bdd4a2691d08e9cb369e91a142fc6907571
+    checksum: 0d48689db4a554d7930f63ea3cca4564a206316a8bf32c621cac41815d65bf06
   - filename: components/PasscodeVerify.tsx
-    checksum: 14654c0f038979fcd0d260170a45894a072f81e0767ca9a0e66935d33b5cc703
+    checksum: 0d48689db4a554d7930f63ea3cca4564a206316a8bf32c621cac41815d65bf06
   - filename: i18n.ts
     checksum: e80d40f33692c195d034774d024cafdf63d010ac6d4a35f94b2a5d81b78c234b
   - filename: components/Passcode.tsx
@@ -193,6 +197,20 @@ fileignoreconfig:
   - filename: locales/fil.json
     checksum: c1472d7a48e9bda46fb2d7a41ea1d17238796e1f8d601fe94c7e07a5b05caa95
     checksum: 0736b9696298a37163ca83382784a168fc2c82200fdf5ff1e6f59c6fee767cfa
+    checksum: 71799a8c205c1bcf0b88369cfa9da9b31cb4f2747181505fc7fe441d7d0a89ae
+    checksum: 27c0c5cdb58b71ebc512e4579103d8e17d0a8019193310770e6c013295a6b0d2
+  - filename: locales/hin.json
+    checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
+  - filename: locales/kan.json
+    checksum: cc646984dae05c141ce4582f350d8ab1367f5fbecdcfd6ed54a0b2420f1595d5
+  - filename: locales/ara.json
+    checksum: afb792d1537828992d06c2cc0cb0ca76ddc8477abdb96a665ff920e0cdfe15ff
+  - filename: locales/tam.json
+    checksum: 73b4811b54749ab780743c8a45ad84af78df3cbba7b129cdba912e963fd8ee84
+  - filename: locales/spa.json
+    checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
+  - filename: locales/fil.json
+    checksum: 03d009ba8911eb260937518a47d792e9cb07d88f5589e4f1492f1394197b4aef
   - filename: components/HelpScreen.tsx
     checksum: bbc69143bd37d065bba3800396301db5a0318e8b7ba51ecd49142dda68783a01
   - filename: injitest/README.md
@@ -479,6 +497,7 @@ fileignoreconfig:
     checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
   - filename: screens/Settings/ChangePin.tsx
     checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
+    checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
   - filename: screens/AppLayout.tsx
     checksum: 76d6651dbde74dd425c9482ae8d5dd0e2fc5ab6f7fd77f87d527c48bc17cabcd
   - filename: screens/AppLock.tsx

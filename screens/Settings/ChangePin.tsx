@@ -2,7 +2,7 @@ import React, {useContext, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useSelector} from '@xstate/react';
-import {MAX_PIN} from '../../components/PasscodeVerify';
+import {MAX_PIN, PasscodeVerify} from '../../components/PasscodeVerify';
 import {isWeakPasscode} from '../../shared/passcodeStrength';
 import {PinInput} from '../../components/PinInput';
 import {
@@ -95,11 +95,7 @@ export const ChangePin: React.FC<{
       goTo(step, t('pinChangeFailed'));
       return;
     }
-    if (step === 'current') {
-      hashed === storedPasscode
-        ? goTo('new')
-        : goTo('current', t('wrongCurrentPin'));
-    } else if (step === 'new') {
+    if (step === 'new') {
       if (hashed === storedPasscode) {
         goTo('new', t('samePin'));
       } else {
@@ -143,15 +139,25 @@ export const ChangePin: React.FC<{
           <StepDots current={steps.indexOf(step)} count={steps.length} />
           <PageHeading testID="changePinTitle" size="medium" title={title} />
           <View style={styles.pins}>
-            {shown && (
+            {/* The current PIN goes through the same wrong-passcode limit as unlocking (one count
+                shared with it), so it can't be found here by guessing. */}
+            {shown && step === 'current' && (
+              <PasscodeVerify
+                testID="currentPin"
+                passcode={storedPasscode}
+                salt={salt}
+                clearKey={clearKey}
+                onSuccess={() => goTo('new')}
+                onError={message => {
+                  setError(message);
+                  setClearKey(k => k + 1);
+                }}
+                onCheckFailed={() => goTo('current', t('pinChangeFailed'))}
+              />
+            )}
+            {shown && step !== 'current' && (
               <PinInput
-                testID={
-                  step === 'current'
-                    ? 'currentPin'
-                    : step === 'new'
-                    ? 'newPin'
-                    : 'confirmNewPin'
-                }
+                testID={step === 'new' ? 'newPin' : 'confirmNewPin'}
                 length={MAX_PIN}
                 autosubmit={true}
                 clearKey={clearKey}

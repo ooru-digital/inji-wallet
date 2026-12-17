@@ -79,7 +79,10 @@
     "verify": "تحقق"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "رمز المرور غير متطابق."
+    "passcodeMismatchError": "رمز المرور غير متطابق.",
+    "attemptsLeft": "رمز المرور غير مطابق. المحاولات المتبقية قبل أن يتعين عليك الانتظار: {{count}}.",
+    "nextWrongWaits": "رمز المرور غير مطابق. رمز مرور خاطئ آخر وسيتعين عليك الانتظار.",
+    "tooManyAttempts": "عدد كبير جدًا من رموز المرور الخاطئة. حاول مرة أخرى بعد {{time}}."
   },
   "QrScanner": {
     "cameraAccessDisabled": "تم تعطيل الوصول إلى الكاميرا!",
