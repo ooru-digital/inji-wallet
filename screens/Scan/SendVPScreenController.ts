@@ -55,7 +55,6 @@ import {selectShareableVcs} from '../../machines/VerifiableCredential/VCMetaMach
 import {RootRouteProps} from '../../routes';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
-import {formatTextWithGivenLimit} from '../../shared/Utils';
 import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
 import {
   DisclosuresByRequest,
@@ -345,7 +344,7 @@ export function useSendVPScreen(props) {
       title: t('consentDialog.title'),
       titleTestID: 'consentTitle',
       message: t('consentDialog.message', {
-        verifierName: formatTextWithGivenLimit(vpVerifierName),
+        verifierName: vpVerifierName ?? t('ScanScreen:unknownVerifier'),
         interpolation: {escapeValue: false},
       }),
       messageTestID: 'consentMsg',
@@ -353,15 +352,19 @@ export function useSendVPScreen(props) {
     };
   } else if (showConfirmationPopup) {
     overlayDetails = {
+      isDecline: true,
       primaryButtonTestID: 'yesProceed',
-      primaryButtonText: t('confirmationDialog.confirmButton'),
+      primaryButtonText: t('declineDialog.confirmButton'),
       primaryButtonEvent: CONFIRM,
       secondaryButtonTestID: 'goBack',
-      secondaryButtonText: t('confirmationDialog.cancelButton'),
+      secondaryButtonText: t('declineDialog.cancelButton'),
       secondaryButtonEvent: GO_BACK,
-      title: t('confirmationDialog.title'),
+      title: t('declineDialog.title'),
       titleTestID: 'confirmationTitle',
-      message: t('confirmationDialog.message'),
+      message: t('declineDialog.message', {
+        verifierName: vpVerifierName ?? t('ScanScreen:unknownVerifier'),
+        interpolation: {escapeValue: false},
+      }),
       messageTestID: 'confirmationMsg',
       onCancel: DISMISS_POPUP,
     };
