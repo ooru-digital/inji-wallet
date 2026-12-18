@@ -387,6 +387,21 @@ export const IssuersActions = (model: any) => {
         return event.cNonce;
       },
     }),
+    // The issuer the offer download got the card from. It used to be set only by a trust prompt or
+    // a proof request during the download; when neither came (an issuer already trusted, a card
+    // without proof), it stayed as it was, so the next step asked for the metadata of {} or of an
+    // earlier download's issuer (credflow-api#5637). The download's own result is used first.
+    setCredentialOfferIssuerFromDownload: model.assign({
+      credentialOfferCredentialIssuer: (context: any, event: any) => {
+        const fromDownload = event.data?.credentialIssuer;
+        if (typeof fromDownload === 'string' && fromDownload) {
+          return fromDownload;
+        }
+        return typeof context.credentialOfferCredentialIssuer === 'string'
+          ? context.credentialOfferCredentialIssuer
+          : '';
+      },
+    }),
     setCredentialConfigurationId: model.assign({
       credentialConfigurationId: (_: any, event: any) => {
         return event.data.credentialConfigurationId;

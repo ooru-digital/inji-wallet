@@ -125,6 +125,8 @@ export const IssuersMachine = model.createMachine(
           // The CredIssuer credential_id is read from this flow's token response, so one left
           // over from an earlier download must never be attached to this credential.
           model.assign({tokenResponse: {}}),
+          // Nor the issuer of an earlier download (credflow-api#5637).
+          model.assign({credentialOfferCredentialIssuer: ''}),
           'resetTxCodeEntry',
         ],
         invoke: {
@@ -133,6 +135,7 @@ export const IssuersMachine = model.createMachine(
             actions: [
               'setCredential',
               'setCredentialConfigurationId',
+              'setCredentialOfferIssuerFromDownload',
               model.assign({
                 authEndpointToOpen: false,
               }),
