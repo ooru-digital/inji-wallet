@@ -65,17 +65,17 @@
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>CredIssuer Wallet uses Bluetooth to share your credentials with a nearby verifier's device, for example when you show your ID card in person.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>CredIssuer Wallet uses the camera to scan QR codes, for example to add a credential from an issuer or to share one with a verifier, and to take a photo of your face so it can be matched with the photo on your credential before you share it.</string>
+	<string>CredIssuer Wallet uses the camera to scan QR codes and capture your face for credential verification before sharing</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CredIssuer Wallet uses Face ID to unlock the app and protect your credentials, so only you can open or share them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>CredIssuer Wallet uses your local network to connect to a nearby verifier's device when you share a credential in person.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>CredIssuer Wallet uses your location only to find a nearby verifier's device when you share a credential in person. Your location is not stored or sent anywhere.</string>
+	<string>CredIssuer Wallet uses your location to find nearby verifiers for in-person credential sharing. Your location is never stored or shared</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>CredIssuer Wallet uses your location only to find a nearby verifier's device when you share a credential in person. Your location is not stored or sent anywhere.</string>
+	<string>CredIssuer Wallet uses your location to find nearby verifiers for in-person credential sharing. Your location is never stored or shared</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CredIssuer Wallet does not record audio. The camera scanner used for QR codes and face checks asks for this access, but no sound is captured or stored.</string>
+	<string>CredIssuer Wallet does not record audio. Microphone access is requested by the QR scanner and face verification, but no audio is captured or stored</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>MaterialIcons.ttf</string>
