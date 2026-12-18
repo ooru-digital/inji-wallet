@@ -23,6 +23,10 @@ fileignoreconfig:
     checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
+  - filename: shared/mdoc/presentmentKeyCache.ts
+    checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
+  - filename: shared/mdoc/presentmentKeyCache.test.ts
+    checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -322,7 +326,7 @@ fileignoreconfig:
   - filename: machines/Issuers/IssuersGuards.ts
     checksum: 21783a057207ad04facdb4c71884f49b0230490def04158419d730e0cc60eb83
   - filename: machines/Issuers/IssuersActions.ts
-    checksum: db3c2adc7d2ae1283adefd8e45cffd932ad26b1e7001d7b21866ff941db34a45
+    checksum: 645518a29153ff7377e092fa47a1803ec632d1e1e567958bd99efa5e97dc17ac
   - filename: injitest/automation_trigger.sh
     checksum: f2f34839c99cb1b871dde17aed8508a071345d22738796e005ff709d2dab8644
   - filename: machines/Issuers/IssuersService.ts
