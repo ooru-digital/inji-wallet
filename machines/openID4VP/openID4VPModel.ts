@@ -42,7 +42,7 @@ const openID4VPEvents = {
     isDoNotAskAgainChecked,
   }),
   FACE_VALID: () => ({}),
-  FACE_INVALID: () => ({}),
+  FACE_INVALID: (reason?: string) => ({reason}),
   DISMISS: () => ({}),
   DISMISS_POPUP: () => ({}),
   RETRY_VERIFICATION: () => ({}),
