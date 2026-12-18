@@ -154,6 +154,34 @@ describe('scanSelectors', () => {
       expect(result[0].face).toBeDefined();
     });
 
+    // The mdoc's processedCredential is under verifiableCredential; passing the whole selectedVc
+    // found no photo, so sharing an mdoc over Bluetooth asked for no selfie.
+    it('finds the photo of an mdoc card', () => {
+      const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
+      const state = {
+        ...mockState,
+        context: {
+          ...mockState.context,
+          selectedVc: {
+            verifiableCredential: {
+              processedCredential: {
+                issuerSigned: {
+                  nameSpaces: {
+                    'org.iso.18013.5.1': [
+                      {elementIdentifier: 'portrait', elementValue: PHOTO},
+                    ],
+                  },
+                },
+              },
+            },
+            vcMetadata: {},
+            format: 'mso_mdoc',
+          },
+        },
+      };
+      expect(selectVerifiableCredentialData(state)[0].face).toBe(PHOTO);
+    });
+
     it('should use biometrics face when credentialSubject face is not available', () => {
       const mockCredential = {
         credentialSubject: {

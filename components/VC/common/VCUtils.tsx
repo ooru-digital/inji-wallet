@@ -21,6 +21,10 @@ import {
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
 import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
+import {
+  imageBytesToDataUri,
+  imageTextToDataUri,
+} from '../../../shared/snapKyc/imageData';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -394,8 +398,16 @@ export function getFaceField(obj: any): string | null {
 
   for (const [key, value] of Object.entries(obj)) {
     const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && isImageValue(value)) {
-      return value;
+    if (IMAGE_KEYS.includes(normalizedKey)) {
+      if (isImageValue(value)) {
+        return value;
+      }
+      // mdoc portraits are a CBOR byte string, which reaches here as bytes, not text. Passed over,
+      // the card read as having no photo and sharing it asked for no selfie.
+      const fromBytes = imageBytesToDataUri(value);
+      if (fromBytes) {
+        return fromBytes;
+      }
     }
 
     if (typeof value === 'object') {
@@ -886,7 +898,8 @@ export function getFaceAttribute(verifiableCredential, format) {
   if (format === VCFormat.ldp_vc) {
     credentialSubject =
       verifiableCredential?.credential?.credentialSubject ??
-      verifiableCredential?.verifiableCredential.credential.credentialSubject ??
+      verifiableCredential?.verifiableCredential?.credential
+        ?.credentialSubject ??
       {};
   } else if (format === VCFormat.mso_mdoc) {
     const nameSpaces =
@@ -907,5 +920,8 @@ export function getFaceAttribute(verifiableCredential, format) {
   }
   const faceField = getFaceField(credentialSubject);
 
-  return faceField;
+  // An mdoc portrait decoded as base64 text showed as a blank image: give it its data URI.
+  return format === VCFormat.mso_mdoc && faceField
+    ? imageTextToDataUri(faceField)
+    : faceField;
 }

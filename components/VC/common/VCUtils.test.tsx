@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import {
+  getFaceAttribute,
   getFaceField,
   getFieldValue,
   getSharedFieldLabels,
@@ -773,5 +774,89 @@ describe('isImageValue, photos it must not drop', () => {
   it('accepts a photo link with a space in it', () => {
     expect(isImageValue('https://host/photos/Jane Doe.jpg')).toBe(true);
     expect(isImageValue('https://')).toBe(false);
+  });
+});
+
+describe('getFaceAttribute: mdoc portrait stored as bytes', () => {
+  // A JPEG's first bytes, then enough data to count as a photo (see isImageValue).
+  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, ...new Array(120).fill(1)];
+  const JPEG_DATA_URI = `data:image/jpeg;base64,${Buffer.from(
+    JPEG_BYTES,
+  ).toString('base64')}`;
+  const mdoc = (portrait: unknown) => ({
+    processedCredential: {
+      issuerSigned: {
+        nameSpaces: {
+          'org.iso.18013.5.1': [
+            {elementIdentifier: 'family_name', elementValue: 'Doe'},
+            {elementIdentifier: 'portrait', elementValue: portrait},
+          ],
+        },
+      },
+    },
+  });
+
+  it('finds a portrait given as a number array', () => {
+    expect(getFaceAttribute(mdoc(JPEG_BYTES), VCFormat.mso_mdoc)).toBe(
+      JPEG_DATA_URI,
+    );
+  });
+
+  it('finds a portrait given as a Buffer-shaped object', () => {
+    expect(
+      getFaceAttribute(
+        mdoc({type: 'Buffer', data: JPEG_BYTES}),
+        VCFormat.mso_mdoc,
+      ),
+    ).toBe(JPEG_DATA_URI);
+  });
+
+  it('finds a WebP portrait (RIFF, size, then WEBP)', () => {
+    const webp = [
+      0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1,
+    ];
+    expect(getFaceAttribute(mdoc(webp), VCFormat.mso_mdoc)).toBe(
+      `data:image/webp;base64,${Buffer.from(webp).toString('base64')}`,
+    );
+  });
+
+  it('finds no photo in RIFF data that is not WebP (e.g. WAV audio)', () => {
+    const wav = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45];
+    expect(getFaceAttribute(mdoc(wav), VCFormat.mso_mdoc)).toBeNull();
+  });
+
+  // ISO 18013-5 allows JPEG 2000 portraits; they used to count as no photo, so no selfie was asked.
+  it('finds a JPEG 2000 portrait (JP2 box or raw codestream)', () => {
+    const jp2 = [0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 1, 2];
+    const j2k = [0xff, 0x4f, 0xff, 0x51, 1, 2];
+    expect(getFaceAttribute(mdoc(jp2), VCFormat.mso_mdoc)).toMatch(
+      /^data:image\/jp2;base64,/,
+    );
+    expect(getFaceAttribute(mdoc(j2k), VCFormat.mso_mdoc)).toMatch(
+      /^data:image\/jp2;base64,/,
+    );
+  });
+
+  // A portrait decoded as base64 text showed as a blank image.
+  it('gives a portrait decoded as base64 text its data URI', () => {
+    const text = Buffer.from(JPEG_BYTES).toString('base64');
+    expect(getFaceAttribute(mdoc(text), VCFormat.mso_mdoc)).toBe(JPEG_DATA_URI);
+    const urlSafe = text.replace(/\+/g, '-').replace(/\//g, '_');
+    expect(getFaceAttribute(mdoc(urlSafe), VCFormat.mso_mdoc)).toBe(
+      JPEG_DATA_URI,
+    );
+  });
+
+  it('leaves a data URI or a link as it is', () => {
+    expect(getFaceAttribute(mdoc(JPEG_DATA_URI), VCFormat.mso_mdoc)).toBe(
+      JPEG_DATA_URI,
+    );
+    expect(getFaceAttribute(mdoc('https://x/p.jpg'), VCFormat.mso_mdoc)).toBe(
+      'https://x/p.jpg',
+    );
+  });
+
+  it('finds no photo when the bytes are not an image', () => {
+    expect(getFaceAttribute(mdoc([1, 2, 3, 4]), VCFormat.mso_mdoc)).toBeNull();
   });
 });
