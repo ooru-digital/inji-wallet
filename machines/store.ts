@@ -26,7 +26,13 @@ import {
   encryptJson,
   HMAC_ALIAS,
   isHardwareKeystoreExists,
+  storageKeyAlias,
 } from '../shared/cryptoutil/cryptoUtil';
+import {
+  loadStorageKeyAlias,
+  makeStorageKeyFollowUnlockChoice,
+  recordFirstStorageKey,
+} from '../shared/storageKeyMove';
 import {VCMetadata} from '../shared/VCMetadata';
 import {BiometricCancellationError} from '../shared/error/BiometricCancellationError';
 import {TelemetryConstants} from '../shared/telemetry/TelemetryConstants';
@@ -435,6 +441,9 @@ export const storeMachine =
         },
         checkFreshInstall: () => async callback => {
           try {
+            if (isHardwareKeystoreExists) {
+              loadStorageKeyAlias();
+            }
             return await getItem('auth', null, '');
           } catch (e) {
             if (e instanceof BiometricCancellationError) {
@@ -458,7 +467,7 @@ export const storeMachine =
           let hasSetCredentials;
           try {
             hasSetCredentials = await RNSecureKeystoreModule.hasAlias(
-              ENCRYPTION_ID,
+              storageKeyAlias(),
             );
           } catch (e) {
             hasSetCredentials = false;
@@ -468,9 +477,27 @@ export const storeMachine =
               const base64EncodedString =
                 Buffer.from('Dummy').toString('base64');
               await RNSecureKeystoreModule.encryptData(
-                ENCRYPTION_ID,
+                storageKeyAlias(),
                 base64EncodedString,
               );
+              // The key is open now (after a fingerprint if it needed one): the moment to move to
+              // a key that follows the holder's unlock choice, before anything else is read.
+              try {
+                await makeStorageKeyFollowUnlockChoice();
+              } catch (moveError) {
+                // Carried on at the next start; meanwhile reads try both keys.
+                console.warn(
+                  '[store] Storage key move not finished',
+                  moveError,
+                );
+                sendErrorEvent(
+                  getErrorEventData(
+                    'ENCRYPTION',
+                    '',
+                    'Storage key move failed',
+                  ),
+                );
+              }
             } catch (e) {
               // The keystore's own error isn't wrapped as a BiometricCancellationError, so match its
               // message too. A cancel waits for a retry rather than reporting the store ready.
@@ -646,13 +673,17 @@ export const storeMachine =
         generateEncryptionKey: () => async callback => {
           // A failure here used to escape the service unseen, leaving start-up on a blank page.
           try {
-            const isBiometricsEnabled =
-              await RNSecureKeystoreModule.hasBiometricsEnabled();
+            // Not tied to the phone's fingerprint yet: it was whenever the phone had one enrolled,
+            // before the holder even chose how to unlock, so a holder who picked a passcode still
+            // had to give a fingerprint at every start, and cancelling it left no way in. Once
+            // the holder chooses, the next start moves the data to a key that follows the choice
+            // (tied to the fingerprint for biometric unlock); see shared/storageKeyMove.ts.
             await RNSecureKeystoreModule.generateKey(
               ENCRYPTION_ID,
-              isBiometricsEnabled,
+              false,
               AUTH_TIMEOUT,
             );
+            recordFirstStorageKey();
             await RNSecureKeystoreModule.generateHmacshaKey(HMAC_ALIAS);
             callback(model.events.KEY_RECEIVED(''));
           } catch (e) {

@@ -360,6 +360,8 @@
     "openAllNotifications": "Buksan ang lahat ng notification"
   },
   "SettingScreen": {
+    "updatingSecurity": "Ina-update ang seguridad ng iyong wallet…",
+    "updatingSecurityMessage": "Susundin na ng iyong mga card ang napili mong paraan ng pag-unlock. Magre-restart ang app sa ilang sandali.",
     "header": "Mga setting",
     "injiAsVerifierApp": "CredIssuer bilang Verifier App",
     "basicSettings": "Mga Pangunahing Setting",

@@ -1,4 +1,5 @@
 import {NativeModules} from 'react-native';
+import {MMKV} from './storage';
 
 /**
  * Switching to or from Arabic reloads the app's JavaScript to flip the layout, and the reload
@@ -13,14 +14,32 @@ const DeepLinkIntent = NativeModules.DeepLinkIntent;
 
 // Set when start-up takes a valid pass; the language list reads it once to open itself.
 let reopenLanguageList = false;
+// A pass for another reload from Settings (the storage key move) doesn't reopen the language
+// list. Kept in storage: on iOS the reload starts a new JavaScript instance, which would forget it.
+const NO_LANGUAGE_LIST_RECORD = 'restartPass.noLanguageList';
+
+function setNoLanguageList(noLanguageList: boolean) {
+  try {
+    if (noLanguageList) {
+      MMKV.setString(NO_LANGUAGE_LIST_RECORD, '1');
+    } else {
+      MMKV.removeItem(NO_LANGUAGE_LIST_RECORD);
+    }
+  } catch (e) {
+    console.warn('Could not keep the restart pass kind', e);
+  }
+}
 
 let passAtStart: Promise<boolean> | undefined;
 
-export function grantLanguageRestartPass() {
+export function grantLanguageRestartPass({
+  reopenLanguageList: reopen = true,
+}: {reopenLanguageList?: boolean} = {}) {
   // The reload re-runs the app in this same JavaScript runtime, so module state survives it: forget
   // the answer read at the first start, or the reloaded app reuses that (no pass) and shows the lock.
   passAtStart = undefined;
   reopenLanguageList = false;
+  setNoLanguageList(!reopen);
   try {
     DeepLinkIntent?.setLanguageRestartPass?.();
   } catch (e) {
@@ -47,9 +66,16 @@ export function takeLanguageRestartPass(): Promise<boolean> {
   return passAtStart;
 }
 
-/** The lock was skipped with the pass: the language list opens by itself, once. */
+/** The lock was skipped with the pass: the language list opens by itself, once, if it asked to. */
 export function markLanguageListToReopen() {
-  reopenLanguageList = true;
+  let noLanguageList = false;
+  try {
+    noLanguageList = MMKV.getString(NO_LANGUAGE_LIST_RECORD) === '1';
+  } catch {
+    // Unreadable: a language switch's reopening is the default.
+  }
+  setNoLanguageList(false);
+  reopenLanguageList = !noLanguageList;
 }
 
 /** The reload didn't happen: the pass must not be left for a later start to find. */
