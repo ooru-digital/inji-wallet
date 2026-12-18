@@ -10,7 +10,7 @@ fileignoreconfig:
   - filename: shared/languageRestartPass.test.ts
     checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
   - filename: screens/SplashScreen.tsx
-    checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
+    checksum: a9391ff30a4abb95c4008c4eb488618c6202dbbdbb954c0e9bdf23d3ab5c34b8
   - filename: ios/RNDeepLinkIntentModule.swift
     checksum: 555f7e528518cdf03c6276de2fb7f3dd4c19dc94110c359198b5bd3f0c2f6e9e
   - filename: ios/RNDeepLinkIntentModule.m
@@ -23,6 +23,10 @@ fileignoreconfig:
     checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
+  - filename: shared/startupUnlock.ts
+    checksum: 7c0eb8174ce9330d186d31798104aa6d957ec642d710fa5298ca8f8671bcb72b
+  - filename: shared/startupUnlock.test.ts
+    checksum: 047c7140ebcaa18fbda7bdc49271bcb4c07648fa0c978fa4426bc21abc566679
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -363,6 +367,7 @@ fileignoreconfig:
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
     checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
+    checksum: df6f4bddb105ea83f985c449cd48eb6a0dbe01f0987d083aacb58672cb17a527
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -400,7 +405,7 @@ fileignoreconfig:
   - filename: App.tsx
     checksum: 710054379336d9b8efd178c0a7d30428035d11dffa16296df37e878ab8cfdf64
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
-    checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
+    checksum: 28ae750e8559c18dd12f511c1c16cea67e7b695362b6162621902ea70996f400
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java
     checksum: cef9be4bfafb54e2c885b2459f2819554cad6448b5dc372976706894df704e5d
   - filename: android/app/src/main/AndroidManifest.xml

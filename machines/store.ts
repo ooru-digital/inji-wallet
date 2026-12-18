@@ -8,6 +8,10 @@ import {
   StateFrom,
 } from 'xstate';
 import {createModel} from 'xstate/lib/model';
+import {
+  noteStorageLockStateAtStart,
+  noteStorageOpened,
+} from '../shared/startupUnlock';
 import {choose, log, pure} from 'xstate/lib/actions';
 import {
   isIOS,
@@ -434,6 +438,8 @@ export const storeMachine =
           return;
         },
         checkFreshInstall: () => async callback => {
+          // Before anything reads the storage: whether opening it will take a fingerprint.
+          noteStorageLockStateAtStart();
           try {
             return await getItem('auth', null, '');
           } catch (e) {
@@ -490,7 +496,13 @@ export const storeMachine =
               } else {
                 callback(model.events.STORE_ERROR(e));
               }
+              // Start-up carries on as before, to the lock screen; the storage just isn't counted
+              // as opened, so the fingerprint is asked again there.
+              callback(model.events.READY());
+              return;
             }
+            // The key worked, after a fingerprint if it needed one.
+            noteStorageOpened();
             callback(model.events.READY());
           } else {
             sendErrorEvent(
