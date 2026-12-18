@@ -454,7 +454,7 @@ fileignoreconfig:
   - filename: components/ui/SetupPicker.tsx
     checksum: 669e85d1c8ff526b97fa4ed4b8ed33a100eaba9f2f41bceccd75dc7a85a12103
   - filename: screens/Home/MyVcsTab.tsx
-    checksum: 9b689c38514a99fe25a1de9088f07f4939c3f4c125afe46cd7ce433ff24ae0c9
+    checksum: b7413d5d2e07ffcb39fd497105c40df6d2f7cac9fa17a38f7cad5ebdf6678ebe
   - filename: package-lock.json
     checksum: d1d94174a1018d765aae7c7ff43ef290bb68d51dc15aadddb427826342146d78
   - filename: screens/IntroSliders/secureShareIntro.tsx
@@ -484,7 +484,7 @@ fileignoreconfig:
   - filename: components/revamp/WalletHeader.tsx
     checksum: 4dd697ec883c1684958a79c3d6040604415a5b6176264be55b882830c61e31e3
   - filename: components/revamp/WalletHome.tsx
-    checksum: 9bd9d555b4a88f1a0a182242cc1b48fc7e07b525d0f79bcc4925c81a1cd85b45
+    checksum: 0113a335df5faf89027cb254fff122fdb6e53dca428bab6cfe6f0bb38f455d3f
   - filename: components/revamp/useCredentialCard.ts
     checksum: 40e892bdea792a554b3c08ad9b46bec761d14997cf6284afc03ae46b988514c8
   - filename: components/revamp/cardFields.ts
@@ -494,7 +494,7 @@ fileignoreconfig:
   - filename: screens/Settings/SettingScreen.tsx
     checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
   - filename: screens/Settings/autoLock.ts
-    checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
+    checksum: f1148166059c9f35eb26b27d0e9e79e5950ab1f2be50515060348a8a3fc0562a
   - filename: screens/Settings/ChangePin.tsx
     checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
     checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
