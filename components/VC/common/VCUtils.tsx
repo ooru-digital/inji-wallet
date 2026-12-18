@@ -389,16 +389,28 @@ export function photoOrUndefined(value: unknown): string | undefined {
   return isImageValue(value) ? value : undefined;
 }
 
-export function getFaceField(obj: any): string | null {
+/**
+ * The holder's photo in a credential subject. The object's own fields come before nested ones, so a
+ * nested person's photo isn't taken for the holder's, and the photo keys are tried in IMAGE_KEYS
+ * order, so `image` (often a logo or badge) comes last. A value that isn't an actual image (empty, a
+ * placeholder; see isImageValue) doesn't count: the search goes on, so
+ * `{face: '', photo: '<image>'}` finds the photo.
+ */
+export function getFaceField(obj: any, nested = true): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 
-  for (const [key, value] of Object.entries(obj)) {
-    const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && isImageValue(value)) {
-      return value;
+  const entries = Object.entries(obj);
+  for (const imageKey of IMAGE_KEYS) {
+    for (const [key, value] of entries) {
+      if (key.toLowerCase() === imageKey && isImageValue(value)) {
+        return value;
+      }
     }
+  }
 
-    if (typeof value === 'object') {
+  if (!nested) return null;
+  for (const [, value] of entries) {
+    if (typeof value === 'object' && value !== null) {
       const found = getFaceField(value);
       if (found) return found;
     }
@@ -881,31 +893,43 @@ const PROOF_TYPE_ALGORITHM_MAP = {
   [-7]: 'ES256',
 };
 
-export function getFaceAttribute(verifiableCredential, format) {
+/**
+ * `nested: false` reads only the subject's own photo fields, for a face check, where a nested
+ * person's photo (a guardian's, say) must not be taken for the holder's.
+ */
+export function getFaceAttribute(verifiableCredential, format, nested = true) {
   let credentialSubject = {};
   if (format === VCFormat.ldp_vc) {
     credentialSubject =
       verifiableCredential?.credential?.credentialSubject ??
-      verifiableCredential?.verifiableCredential.credential.credentialSubject ??
+      verifiableCredential?.verifiableCredential?.credential
+        ?.credentialSubject ??
       {};
   } else if (format === VCFormat.mso_mdoc) {
     const nameSpaces =
       verifiableCredential?.processedCredential?.issuerSigned?.nameSpaces ??
       verifiableCredential?.processedCredential?.nameSpaces ??
       {};
-    credentialSubject = Object.values(nameSpaces)
-      .flat()
-      .reduce((acc, item) => {
-        const key = item.elementIdentifier;
-        const value = item.elementValue;
-        acc[key] = value;
+    // A namespace is either a list of {elementIdentifier, elementValue} items or a map from
+    // element id to value; both are read (the map form used to give no photo).
+    credentialSubject = Object.values(nameSpaces).reduce(
+      (acc: Record<string, any>, entries: any) => {
+        if (Array.isArray(entries)) {
+          entries.forEach(item => {
+            acc[item?.elementIdentifier] = item?.elementValue;
+          });
+        } else if (entries && typeof entries === 'object') {
+          Object.assign(acc, entries);
+        }
         return acc;
-      }, {} as Record<string, any>);
+      },
+      {} as Record<string, any>,
+    );
   } else if (format === VCFormat.vc_sd_jwt || format === VCFormat.dc_sd_jwt) {
     credentialSubject =
       verifiableCredential?.processedCredential?.fullResolvedPayload ?? {};
   }
-  const faceField = getFaceField(credentialSubject);
+  const faceField = getFaceField(credentialSubject, nested);
 
   return faceField;
 }

@@ -315,6 +315,166 @@ describe('QrLoginSelectors', () => {
       expect(result[0]).toHaveProperty('issuer');
       expect(result[0]).toHaveProperty('issuerLogo');
     });
+
+    // QR login read only `face`, so most cards had no photo for the face check (credflow-api#5805).
+    const withSelectedVc = (selectedVc: any): any => ({
+      ...mockState,
+      context: {...mockState.context, selectedVc},
+    });
+    const PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+
+    it('finds the photo under any photo field name, as the other sharing flows do', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {fullName: 'Jane', photo: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('finds the photo in an mdoc card', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'mso_mdoc'},
+          verifiableCredential: {
+            processedCredential: {
+              issuerSigned: {
+                nameSpaces: {
+                  'org.iso.18013.5.1': [
+                    {elementIdentifier: 'portrait', elementValue: PHOTO},
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    // Akshay's review on #115: the generic lookup must not pick a logo or someone else's photo.
+    const LOGO = 'data:image/png;base64,iVBORw0KGgo=';
+    const OTHER = 'data:image/jpeg;base64,/9j/OTHER';
+
+    // CodeRabbit on #115: only a nested person's photo used to win over biometrics.face.
+    it("never takes a nested person's photo for the holder's", () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {guardian: {photo: OTHER}}},
+          },
+          credential: {biometrics: {face: PHOTO}},
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    // CodeRabbit on #115: a namespace stored as a map gave no photo, so the match was skipped.
+    it('finds the photo in an mdoc namespace stored as a map', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'mso_mdoc'},
+          verifiableCredential: {
+            processedCredential: {
+              nameSpaces: {'org.iso.18013.5.1': {portrait: PHOTO}},
+            },
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it("prefers the card's own face over a logo listed before it", () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {image: LOGO, face: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('prefers a photo key over image, and own fields over a nested person', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {
+              credentialSubject: {
+                guardian: {photo: OTHER},
+                image: LOGO,
+                photo: PHOTO,
+              },
+            },
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('skips an empty photo field and finds the real one', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {
+            credential: {credentialSubject: {portrait: '', photo: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it("uses the card's own format when the metadata has none", () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1'},
+          format: 'ldp_vc',
+          verifiableCredential: {
+            credential: {credentialSubject: {photo: PHOTO}},
+          },
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it("doesn't throw for a card without a credentialSubject", () => {
+      expect(() =>
+        selectVerifiableCredentialData(
+          withSelectedVc({
+            vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+            verifiableCredential: {},
+          }),
+        ),
+      ).not.toThrow();
+    });
+
+    it('uses biometrics.face when the face field is empty', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {credential: {credentialSubject: {face: ''}}},
+          credential: {biometrics: {face: PHOTO}},
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
+
+    it('still uses biometrics.face when the card has no photo field', () => {
+      const result = selectVerifiableCredentialData(
+        withSelectedVc({
+          vcMetadata: {id: 'vc1', format: 'ldp_vc'},
+          verifiableCredential: {credential: {credentialSubject: {}}},
+          credential: {biometrics: {face: PHOTO}},
+        }),
+      );
+      expect(result[0].face).toBe(PHOTO);
+    });
   });
 
   describe('selectLinkTransactionResponse', () => {
