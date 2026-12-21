@@ -188,8 +188,7 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 8ad54e92555507016e70ab10e712eb0df35e83d12ad6970dfc5399399f6e3452
-    checksum: 876e0bb16d6961e878c9724e9df7dc9aff48a70c09d24bc97883cb74980ac59e
+    checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -201,10 +200,7 @@ fileignoreconfig:
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: c1472d7a48e9bda46fb2d7a41ea1d17238796e1f8d601fe94c7e07a5b05caa95
-    checksum: 0736b9696298a37163ca83382784a168fc2c82200fdf5ff1e6f59c6fee767cfa
-    checksum: 71799a8c205c1bcf0b88369cfa9da9b31cb4f2747181505fc7fe441d7d0a89ae
-    checksum: 27c0c5cdb58b71ebc512e4579103d8e17d0a8019193310770e6c013295a6b0d2
+    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -502,8 +498,7 @@ fileignoreconfig:
   - filename: screens/Settings/autoLock.ts
     checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
   - filename: screens/Settings/ChangePin.tsx
-    checksum: ea123766b24f535ee88fdfaf2cdb033af1d497f80e4b1baf768e042b23018af2
-    checksum: 9f1bbde3a783180bd4518d7706f9b7302c47f99eddc59047d1fd4d9e4795686d
+    checksum: 38c32c87877818fd36eb73b164ce2d8332c9ea28bc573c84667abacef65c1682
   - filename: screens/AppLayout.tsx
     checksum: 76d6651dbde74dd425c9482ae8d5dd0e2fc5ab6f7fd77f87d527c48bc17cabcd
   - filename: screens/AppLock.tsx
