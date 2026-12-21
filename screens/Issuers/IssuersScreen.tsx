@@ -527,6 +527,25 @@ export const IssuersScreen: React.FC<
       title: t('backToWallet'),
       onPress: props.navigation.goBack,
     };
+    // The issuer has no card types to offer (credflow-api#5902, #5906): not a failed download,
+    // so it says so, and leads back to the issuers rather than out of the wallet's add flow.
+    if (errorType === ErrorMessage.CREDENTIAL_TYPE_DOWNLOAD_FAILURE) {
+      return (
+        <DownloadFailed
+          testID={`${errorType}Error`}
+          kind="unavailable"
+          title={t(`errors.${errorType}.title`)}
+          message={t(`errors.${errorType}.message`)}
+          onClose={goBack}
+          primary={{
+            testID: 'backToIssuers',
+            title: t('backToIssuers'),
+            onPress: goBack,
+          }}
+          secondary={retryAction}
+        />
+      );
+    }
     return (
       <DownloadFailed
         testID={`${errorType}Error`}
