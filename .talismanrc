@@ -193,6 +193,7 @@ fileignoreconfig:
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
     checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
+    checksum: 0e626221e95b373b0f54ea1e2910a3ef85fd530f21976dd61b12633d9ce8e0ed
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -205,6 +206,7 @@ fileignoreconfig:
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
     checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+    checksum: 1824874fd8164b2696a0526583e7dc62609a635f53d49194ca10acae8f6a0568
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
