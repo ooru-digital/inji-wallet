@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {AppState} from 'react-native';
 import {MMKV} from '../../shared/storage';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 const AUTO_LOCK_KEY = 'settings.autoLockMinutes';
 
@@ -21,11 +22,18 @@ export function shouldLock(awayMs: number, minutes: number): boolean {
   return minutes > 0 && (awayMs < 0 || awayMs >= minutes * 60_000);
 }
 
-export function useAutoLockSetting(): [number, (minutes: number) => void] {
+/** The setter answers whether the choice was saved; a failed write leaves the setting as it was. */
+export function useAutoLockSetting(): [number, (minutes: number) => boolean] {
   const [minutes, setMinutes] = useState(readAutoLockMinutes);
   const update = (next: number) => {
+    // Read back: the storage doesn't throw when it can't write, and its answer isn't the real
+    // write result either.
     MMKV.setInt(AUTO_LOCK_KEY, next);
+    if (MMKV.getInt(AUTO_LOCK_KEY) !== next) {
+      return false;
+    }
     setMinutes(next);
+    return true;
   };
   return [minutes, update];
 }
@@ -58,6 +66,10 @@ export function useIsAppLocked(): boolean {
 export function useAutoLock(): [boolean, () => void] {
   const [locked, setLockedState] = useState(false);
   const setLocked = (next: boolean) => {
+    if (next) {
+      // Locking means the next mdoc presentment asks for Face ID again (credflow-api#5496).
+      forgetPresentmentKey();
+    }
     lockedNow = next;
     lockListeners.forEach(l => l(next));
     setLockedState(next);

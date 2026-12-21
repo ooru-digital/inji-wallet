@@ -71,6 +71,12 @@ fileignoreconfig:
     checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
   - filename: shared/passcodeLockout.test.ts
     checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
+  - filename: machines/bleShare/scan/scanSelectors.ts
+    checksum: efae6cb18144acd9a861184e9aceab5a025ec74514f0fbe9451191aac9d92e17
+  - filename: shared/mdoc/presentmentKeyCache.ts
+    checksum: 7eb8e30d74b2eb616f5d676934c8d38f96fcb3299e4198d2f8862be2ae4fb5ff
+  - filename: shared/mdoc/presentmentKeyCache.test.ts
+    checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -230,7 +236,7 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 2897fd78625977863cbec227e060af5b1968775fdcd6afa73815b02ed7ca5745
+    checksum: 62862776e1386b4f9c4601164f7bac0ef734b13015f00a1321d16db919c2071f
   - filename: locales/hin.json
     checksum: 5d1a9be9a4bb48949579c823c01ad34ee606c12e513cc03d8053715d5574a1a3
   - filename: locales/kan.json
@@ -366,7 +372,7 @@ fileignoreconfig:
   - filename: machines/Issuers/IssuersGuards.ts
     checksum: 21783a057207ad04facdb4c71884f49b0230490def04158419d730e0cc60eb83
   - filename: machines/Issuers/IssuersActions.ts
-    checksum: 86ff8b0eb94d343c7ad78828f3dc0320eb1ee963916961f87342abc7f7a01658
+    checksum: a06d38a6bf268077009feb89bdfd35434bf41e484970fb7f237f09b5adad57e6
   - filename: injitest/automation_trigger.sh
     checksum: f2f34839c99cb1b871dde17aed8508a071345d22738796e005ff709d2dab8644
   - filename: machines/Issuers/IssuersService.ts
@@ -498,7 +504,7 @@ fileignoreconfig:
   - filename: components/ui/SetupPicker.tsx
     checksum: 669e85d1c8ff526b97fa4ed4b8ed33a100eaba9f2f41bceccd75dc7a85a12103
   - filename: screens/Home/MyVcsTab.tsx
-    checksum: 9b689c38514a99fe25a1de9088f07f4939c3f4c125afe46cd7ce433ff24ae0c9
+    checksum: b7413d5d2e07ffcb39fd497105c40df6d2f7cac9fa17a38f7cad5ebdf6678ebe
   - filename: package-lock.json
     checksum: d1d94174a1018d765aae7c7ff43ef290bb68d51dc15aadddb427826342146d78
   - filename: screens/IntroSliders/secureShareIntro.tsx
@@ -528,7 +534,7 @@ fileignoreconfig:
   - filename: components/revamp/WalletHeader.tsx
     checksum: 4dd697ec883c1684958a79c3d6040604415a5b6176264be55b882830c61e31e3
   - filename: components/revamp/WalletHome.tsx
-    checksum: 9bd9d555b4a88f1a0a182242cc1b48fc7e07b525d0f79bcc4925c81a1cd85b45
+    checksum: 0113a335df5faf89027cb254fff122fdb6e53dca428bab6cfe6f0bb38f455d3f
   - filename: components/revamp/useCredentialCard.ts
     checksum: 40e892bdea792a554b3c08ad9b46bec761d14997cf6284afc03ae46b988514c8
   - filename: components/revamp/cardFields.ts
@@ -538,7 +544,7 @@ fileignoreconfig:
   - filename: screens/Settings/SettingScreen.tsx
     checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
   - filename: screens/Settings/autoLock.ts
-    checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
+    checksum: 006976102c07adfc0d630106563158160f26bda317d60287097383c9357dda58
   - filename: screens/Settings/ChangePin.tsx
     checksum: 38c32c87877818fd36eb73b164ce2d8332c9ea28bc573c84667abacef65c1682
   - filename: screens/AppLayout.tsx

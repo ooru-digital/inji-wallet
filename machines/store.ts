@@ -38,6 +38,7 @@ import {Buffer} from 'buffer';
 import {VC} from './VerifiableCredential/VCMetaMachine/vc';
 import {isVCStorageInitialised} from '../shared/fileStorage';
 import {clearApiMemoryCache} from '../shared/apiMemoryCache';
+import {forgetPresentmentKey} from '../shared/mdoc/presentmentKeyCache';
 
 export const keyinvalidatedString =
   'Key Invalidated due to biometric enrollment';
@@ -436,6 +437,8 @@ export const storeMachine =
       services: {
         clear: () => clear(),
         clearKeys: () => async _ => {
+          // The kept presentment key must not outlive the keys it was read from.
+          forgetPresentmentKey();
           if (isIOS()) {
             const {RNSecureKeystoreModule} = NativeModules;
             await RNSecureKeystoreModule.clearKeys();
@@ -1007,6 +1010,7 @@ export async function removeTamperedVcMetaData(
 export async function clear() {
   try {
     console.warn('clearing entire storage');
+    forgetPresentmentKey();
     if (isHardwareKeystoreExists) {
       RNSecureKeystoreModule.clearKeys();
     }

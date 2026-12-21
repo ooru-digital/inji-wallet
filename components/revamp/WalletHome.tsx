@@ -22,6 +22,7 @@ import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {VCFormat} from '../../shared/VCFormat';
 import {wt} from './walletText';
+import {watchCardRemoval} from '../../shared/cardRemovedNotice';
 import {Copilot} from '../ui/Copilot';
 import {useCopilot} from 'react-native-copilot';
 import {COPILOT_FINAL_STEP} from '../../shared/constants';
@@ -418,6 +419,11 @@ export const WalletHome: React.FC<{
         card?.service.send(VCItemEvents.SHOW_ACTIVITY());
       },
       remove: () => {
+        // Removing used to end with the card just disappearing (credflow-api#5469). The Home tab
+        // says so once the removal has finished; a cancel says nothing.
+        if (card) {
+          watchCardRemoval(card.service as any, card.data.title);
+        }
         card?.service.send(VCItemEvents.KEBAB_POPUP());
         card?.service.send(VCItemEvents.REMOVE(vcMetadata));
       },

@@ -28,6 +28,7 @@ import {
   getOfferedCredentialConfigurationIds,
   isCredentialOfferAlreadyUsed,
   withOfferInline,
+  credentialIssuerOfInlineOffer,
   readOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
 import {
@@ -51,6 +52,7 @@ import {
   resolveCredissuerCredentialId,
 } from '../../shared/credissuer/credentialsApi';
 import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 /**
  * The issuer's metadata for the download in progress, requested as soon as the download says who
@@ -435,7 +437,7 @@ export const IssuersService = () => {
         if (download !== latestOfferDownload) {
           return;
         }
-        return await VciClient.getInstance().requestCredentialByOffer(
+        const result = await VciClient.getInstance().requestCredentialByOffer(
           offer,
           getTxCode,
           getSignedProofJwt,
@@ -445,6 +447,12 @@ export const IssuersService = () => {
           handlePresentationRequest,
           signPresentation,
         );
+        // A native version that doesn't echo the issuer would leave it unknown and lose the
+        // credential at the next step; the offer itself names it.
+        if (result && !result.credentialIssuer) {
+          result.credentialIssuer = credentialIssuerOfInlineOffer(offer);
+        }
+        return result;
       } catch (error) {
         // A failure at the credential request means the offer was read, by this code or, when the
         // prefetch failed, by the library itself.
@@ -534,6 +542,10 @@ export const IssuersService = () => {
     },
     cacheIssuerWellknown: async (context: any) => {
       const credentialIssuer = context.credentialOfferCredentialIssuer;
+      // Said plainly, rather than as the native module's type error.
+      if (typeof credentialIssuer !== 'string' || !credentialIssuer) {
+        throw new Error('The issuer of this credential offer is not known');
+      }
       let request = requestIssuerMetadata(credentialIssuer);
       try {
         // The shared request may have started long before (at consent, before the holder
@@ -614,6 +626,8 @@ export const IssuersService = () => {
 
     generateKeyPair: async (context: any) => {
       const keypair = await generateKeyPair(context.keyType);
+      // A new key replaces the one a presentment may still hold.
+      forgetPresentmentKey();
       return keypair;
     },
 
