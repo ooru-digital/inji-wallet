@@ -9,6 +9,9 @@ import {
   CREDISSUER_API_HOST,
   CREDISSUER_API_TOKEN,
   FEATURE_DTC,
+  CLIENT_ASSERTION_CLIENT_ID,
+  CLIENT_ASSERTION_PRIVATE_JWK,
+  SKIP_SHARE_FACE_CHECK,
 } from 'react-native-dotenv';
 import {Argon2iConfig} from './commonUtil';
 import {VcIdType} from '../machines/VerifiableCredential/VCMetaMachine/vc';
@@ -40,6 +43,26 @@ export const CREDISSUER_API_BASE_URL = (
   CREDISSUER_API_HOST || 'https://api.credissuer.com'
 ).replace(/\/+$/, '');
 export const CREDISSUER_API_TOKEN_VALUE = (CREDISSUER_API_TOKEN || '').trim();
+
+/**
+ * Debug builds only: private_key_jwt client authentication for conformance testing. A key bundled
+ * with the app is not a secret (OID4VCI 1.0 section 13.2), and when set it applies to every issuer.
+ * The `__DEV__ ?` form lets release bundles fold the inlined values away, so they never ship.
+ */
+export const CLIENT_ASSERTION_CLIENT_ID_VALUE = (
+  __DEV__ ? CLIENT_ASSERTION_CLIENT_ID || '' : ''
+).trim();
+export const CLIENT_ASSERTION_PRIVATE_JWK_VALUE = (
+  __DEV__ ? CLIENT_ASSERTION_PRIVATE_JWK || '' : ''
+).trim();
+
+/**
+ * Debug builds only: share an OpenID4VP presentation without the face check, even when a selected
+ * card has a photo. Conformance test credentials (the OIDF suite's PID) carry a placeholder photo
+ * no selfie can match. Release builds ignore the flag.
+ */
+export const SKIP_SHARE_FACE_CHECK_ENABLED =
+  __DEV__ && SKIP_SHARE_FACE_CHECK === 'true';
 
 export const changeCrendetialRegistry = (host: string) =>
   (MIMOTO_BASE_URL = host);
@@ -274,3 +297,9 @@ export enum AuthorizationType {
   OPENID4VP_PRESENTATION,
   IMPLICIT,
 }
+
+export const DPOP_HEADER = 'DPoP';
+export const DPOP_NONCE_HEADER = 'DPoP-Nonce';
+export const USE_DPOP_NONCE_ERROR = 'use_dpop_nonce';
+
+export const WALLET_REDIRECT_URI = 'io.mosip.residentapp.inji://oauthredirect';

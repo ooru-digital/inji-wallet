@@ -14,7 +14,16 @@ export interface VC {
   vcMetadata: VCMetadata;
 }
 
-export type SelectedCredentialsForVPSharing = Record<string, Record<string, Array<any>>>;
+export type SelectedCredentialsForVPSharing = Record<
+  string,
+  Record<string, Array<SelectedCredentialForVPSharing>>
+>;
+
+export interface SelectedCredentialForVPSharing {
+  format: string;
+  credential: Credential;
+  credentialId: string;
+}
 
 export type VcIdType = 'UIN' | 'VID';
 

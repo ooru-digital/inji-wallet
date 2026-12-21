@@ -1,4 +1,7 @@
-import {compareProbeWithVcFace} from './compareProbeWithVcFace';
+import {
+  compareProbeWithVcFace,
+  FACE_MATCH_TIMEOUT_MS,
+} from './compareProbeWithVcFace';
 import {hasSdkFaceMatch, matchFaceWithSdk} from './SnapKycLiveness';
 
 jest.mock('./SnapKycLiveness', () => ({
@@ -47,9 +50,19 @@ describe('compareProbeWithVcFace', () => {
       );
     });
 
-    it('treats an SDK error as a mismatch, never as no photo', async () => {
+    it('reports a portrait without a face, never as no photo', async () => {
       (matchFaceWithSdk as jest.Mock).mockRejectedValue(
         Object.assign(new Error('No face'), {code: 'NO_FACE_IN_GALLERY'}),
+      );
+
+      await expect(compareProbeWithVcFace(JPEG, [PNG])).resolves.toBe(
+        'noFaceInPortrait',
+      );
+    });
+
+    it('treats another SDK error as a mismatch, never as no photo', async () => {
+      (matchFaceWithSdk as jest.Mock).mockRejectedValue(
+        Object.assign(new Error('Model failed'), {code: 'MATCH_FAILED'}),
       );
 
       await expect(compareProbeWithVcFace(JPEG, [PNG])).resolves.toBe(
@@ -57,9 +70,45 @@ describe('compareProbeWithVcFace', () => {
       );
     });
 
-    it('tries the next portrait when one does not match', async () => {
+    it('stops waiting when the SDK does not answer', async () => {
+      jest.useFakeTimers();
+      (matchFaceWithSdk as jest.Mock).mockReturnValue(new Promise(() => {}));
+
+      const outcome = compareProbeWithVcFace(JPEG, [PNG]);
+      await jest.advanceTimersByTimeAsync(FACE_MATCH_TIMEOUT_MS);
+
+      await expect(outcome).resolves.toBe('timedOut');
+      jest.useRealTimers();
+    });
+
+    // Every portrait must match, so a photo without a face fails the check even when another
+    // card's photo matches.
+    it('says a portrait has no face even when another one matches', async () => {
       (matchFaceWithSdk as jest.Mock)
-        .mockResolvedValueOnce(sdkResult(false))
+        .mockResolvedValueOnce(sdkResult(true))
+        .mockRejectedValueOnce(
+          Object.assign(new Error('No face'), {code: 'NO_FACE_IN_GALLERY'}),
+        );
+
+      await expect(compareProbeWithVcFace(JPEG, [PNG, JPEG])).resolves.toBe(
+        'noFaceInPortrait',
+      );
+    });
+
+    // With several cards selected, one matching photo used to approve them all.
+    it('is a mismatch when any portrait does not match', async () => {
+      (matchFaceWithSdk as jest.Mock)
+        .mockResolvedValueOnce(sdkResult(true))
+        .mockResolvedValueOnce(sdkResult(false));
+
+      await expect(compareProbeWithVcFace(JPEG, [PNG, JPEG])).resolves.toBe(
+        'mismatch',
+      );
+    });
+
+    it('matches only when every portrait matches', async () => {
+      (matchFaceWithSdk as jest.Mock)
+        .mockResolvedValueOnce(sdkResult(true))
         .mockResolvedValueOnce(sdkResult(true));
 
       await expect(compareProbeWithVcFace(JPEG, [PNG, JPEG])).resolves.toBe(

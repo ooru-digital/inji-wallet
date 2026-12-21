@@ -7,22 +7,35 @@ import {
   generateKeyPair,
 } from '../../shared/cryptoutil/cryptoUtil';
 import {
+  assertJwtProofTypeSupported,
   constructProofJWT,
+  selectBindingMethod,
+  selectCredentialRequestKey,
   hasKeyPair,
   updateCredentialInformation,
   verifyCredentialData,
 } from '../../shared/openId4VCI/Utils';
 import VciClient from '../../shared/vciClient/VciClient';
+import {sendTokenRequest} from '../../shared/openId4VCI/TokenService';
+import {
+  ClientAuthentication,
+  getClientAssertionConfig,
+  resolveWalletClientId,
+} from '../../shared/openId4VCI/clientAssertion';
+import {DEFAULT_BINDING_METHOD} from '../../shared/openId4VCI/BindingMethods';
 import {
   getCredentialConfigurationNames,
   getOfferedCredentialConfigurationIds,
   isCredentialOfferAlreadyUsed,
   withOfferInline,
+  readOfferInline,
 } from '../../shared/openId4VCI/credentialOffer';
 import {
   IssuanceError,
   IssuanceFailure,
-  TokenRequestError,
+  isCredentialRequestRejected,
+  isCredentialStepFailure,
+  credentialFailureSummary,
 } from '../../shared/openId4VCI/issuanceFailure';
 import {displayType, issuerType} from './IssuersMachine';
 import {getItem, setItem} from '../store';
@@ -37,6 +50,7 @@ import {
   attachIssuerQrCode,
   resolveCredissuerCredentialId,
 } from '../../shared/credissuer/credentialsApi';
+import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
 
 /**
  * The issuer's metadata for the download in progress, requested as soon as the download says who
@@ -100,6 +114,83 @@ function forgetIssuerMetadataRequest(
   }
 }
 
+/**
+ * The authorization-server issuer identifier that owns this token request.
+ * Prefers the SDK-selected identifier when the bridge carries it, otherwise the
+ * `authorization_servers` entry that matches the token endpoint, then the first
+ * advertised server, then the Credential Issuer (OID4VCI 1.0 section 12.2.4).
+ */
+function resolveAssertionAudience(
+  issuerMetadata: any,
+  credentialIssuer: string | undefined,
+  tokenRequestObject: any,
+): string | undefined {
+  const selected = tokenRequestObject?.authorizationServer;
+  if (typeof selected === 'string' && selected) {
+    return selected;
+  }
+
+  const authServers = Array.isArray(issuerMetadata?.authorization_servers)
+    ? issuerMetadata.authorization_servers.filter(
+        (server: unknown): server is string =>
+          typeof server === 'string' && server.length > 0,
+      )
+    : [];
+  const tokenEndpoint =
+    typeof tokenRequestObject?.tokenEndpoint === 'string'
+      ? tokenRequestObject.tokenEndpoint
+      : undefined;
+
+  if (tokenEndpoint && authServers.length > 0) {
+    const matches = authServers.filter(server => {
+      const prefix = server.endsWith('/') ? server : `${server}/`;
+      return tokenEndpoint === server || tokenEndpoint.startsWith(prefix);
+    });
+    if (matches.length > 0) {
+      return matches.reduce((longest, server) =>
+        server.length > longest.length ? server : longest,
+      );
+    }
+  }
+
+  return authServers[0] ?? credentialIssuer;
+}
+
+/**
+ * The private_key_jwt client authentication for this download's token request, or null when none
+ * is configured. The assertion's audience is the authorization server that owns the token
+ * endpoint for this request.
+ */
+async function resolveClientAuthentication(
+  context: any,
+): Promise<ClientAuthentication | null> {
+  const config = getClientAssertionConfig();
+  if (!config) {
+    return null;
+  }
+  // Catalogue flow: the fetched well-known response carries credential_issuer and
+  // authorization_servers; selectedIssuer only has the catalogue fields plus a copy of the latter.
+  const issuerMetadata = context.isCredentialOfferFlow
+    ? await requestIssuerMetadata(context.credentialOfferCredentialIssuer)
+    : {...context.selectedIssuer, ...context.selectedIssuerWellknownResponse};
+  const credentialIssuer =
+    issuerMetadata?.credential_issuer ??
+    (context.isCredentialOfferFlow
+      ? context.credentialOfferCredentialIssuer
+      : context.selectedIssuer?.credential_issuer_host);
+  const audience = resolveAssertionAudience(
+    issuerMetadata,
+    credentialIssuer,
+    context.tokenRequestObject,
+  );
+  if (typeof audience !== 'string' || !audience) {
+    throw new Error(
+      'Cannot authenticate the token request: the authorization server is unknown',
+    );
+  }
+  return {...config, audience};
+}
+
 /** Counts offer downloads, so one that was replaced while fetching its offer stops there. */
 let latestOfferDownload = 0;
 
@@ -143,7 +234,9 @@ export const IssuersService = () => {
         if (selectedIssuer.credential_configurations_supported[key]) {
           credentialTypes.push({
             id: key,
-            ...selectedIssuer.credential_configurations_supported[key],
+            ...withCredentialDisplay(
+              selectedIssuer.credential_configurations_supported[key],
+            ),
           });
         }
       }
@@ -167,12 +260,17 @@ export const IssuersService = () => {
         credentialIssuer: string,
         cNonce: string | null,
         proofSigningAlgosSupported: string[] | null,
+        cryptographicBindingMethodsSupported: string[] | null,
+        proofTypesSupported: string[] | null,
       ) => {
         sendBack({
           type: 'PROOF_REQUEST',
           credentialIssuer: credentialIssuer,
           cNonce: cNonce,
           proofSigningAlgosSupported: proofSigningAlgosSupported,
+          cryptographicBindingMethodsSupported:
+            cryptographicBindingMethodsSupported,
+          proofTypesSupported: proofTypesSupported,
         });
       };
       const getTokenResponse = (tokenRequest: object) => {
@@ -200,7 +298,7 @@ export const IssuersService = () => {
           context.selectedIssuer.credential_issuer_host,
           context.selectedCredentialType.id,
           {
-            clientId: context.selectedIssuer.client_id,
+            clientId: resolveWalletClientId(context.selectedIssuer.client_id),
             redirectUri: context.selectedIssuer.redirect_uri,
           },
           getProofJwt,
@@ -263,6 +361,8 @@ export const IssuersService = () => {
         credentialIssuer: string,
         cNonce: string | null,
         proofSigningAlgosSupported: string[] | null,
+        cryptographicBindingMethodsSupported: string[] | null,
+        proofTypesSupported: string[] | null,
       ) => {
         requestIssuerMetadata(credentialIssuer);
         sendBack({
@@ -270,6 +370,9 @@ export const IssuersService = () => {
           cNonce: cNonce,
           issuer: credentialIssuer,
           proofSigningAlgosSupported: proofSigningAlgosSupported,
+          cryptographicBindingMethodsSupported:
+            cryptographicBindingMethodsSupported,
+          proofTypesSupported: proofTypesSupported,
         });
       };
 
@@ -320,8 +423,13 @@ export const IssuersService = () => {
         });
       };
 
+      // Set once the issuer has handed over the offer. Reading the offer claims it on the issuer's
+      // side, so from then on "already used" is true of every later failure and says nothing.
+      let offerRead = false;
       try {
-        const offer = await withOfferInline(context.qrData);
+        const read = await readOfferInline(context.qrData);
+        const offer = read.offer;
+        offerRead = read.fetched;
         // A newer download started while this one fetched its offer. Entering the library now would
         // replace the newer download's callbacks with this one's.
         if (download !== latestOfferDownload) {
@@ -338,7 +446,29 @@ export const IssuersService = () => {
           signPresentation,
         );
       } catch (error) {
-        // The library drops the issuer's answer when it can't fetch the offer, so ask directly.
+        // A failure at the credential request means the offer was read, by this code or, when the
+        // prefetch failed, by the library itself.
+        if (offerRead || isCredentialStepFailure(error)) {
+          // The issuer turned down the card itself. Only its status and error code are logged:
+          // its message can name claims or carry their values.
+          if (isCredentialRequestRejected(error)) {
+            const summary = credentialFailureSummary(error);
+            console.error(
+              'The issuer could not issue the credential:',
+              summary,
+            );
+            // The error goes on to be logged too, so it carries the summary, not the message.
+            throw new IssuanceError(
+              `The issuer could not issue the credential: ${JSON.stringify(
+                summary,
+              )}`,
+              IssuanceFailure.ISSUER_COULD_NOT_ISSUE,
+            );
+          }
+          throw error;
+        }
+        // The offer itself couldn't be read, and the library drops the issuer's answer then,
+        // so ask directly.
         if (await isCredentialOfferAlreadyUsed(context.qrData)) {
           throw new IssuanceError(
             (error as Error)?.message,
@@ -355,6 +485,7 @@ export const IssuersService = () => {
         context.authorizationType === AuthorizationType.IMPLICIT
           ? context.selectedIssuer?.token_endpoint
           : null,
+        await resolveClientAuthentication(context),
       );
     },
     sendTokenResponse: async (context: any) => {
@@ -436,8 +567,8 @@ export const IssuersService = () => {
         null,
         context.keyType,
         context.wellknownKeyTypes,
-        true,
         context.cNonce,
+        context.bindingMethod,
       );
       await VciClient.getInstance().sendProof(proofJWT);
       return proofJWT;
@@ -448,22 +579,37 @@ export const IssuersService = () => {
         context.publicKey,
         context.privateKey,
         context.selectedIssuer.credential_issuer_host,
-        context.selectedIssuer.client_id,
+        resolveWalletClientId(context.selectedIssuer.client_id),
         context.keyType,
         context.wellknownKeyTypes,
-        false,
         context.cNonce,
+        // Chosen here, not taken from context.bindingMethod: when the issuer advertises nothing
+        // usable, this flow keeps the raw `jwk` header it has always sent.
+        selectBindingMethod(
+          context.cryptographicBindingMethods,
+          DEFAULT_BINDING_METHOD.trustedIssuer,
+        ),
       );
       await VciClient.getInstance().sendProof(proofJWT);
       return proofJWT;
     },
 
-    getKeyOrderList: async () => {
+    getKeyOrderList: async (context: any) => {
       const {RNSecureKeystoreModule} = NativeModules;
       const keyOrder = JSON.parse(
         (await RNSecureKeystoreModule.getData('keyPreference'))[1],
       );
-      return keyOrder;
+
+      assertJwtProofTypeSupported(context.proofTypesSupported);
+
+      return {
+        keyOrder,
+        keyType: selectCredentialRequestKey(
+          context.wellknownKeyTypes,
+          keyOrder,
+        ),
+        bindingMethod: selectBindingMethod(context.cryptographicBindingMethods),
+      };
     },
 
     generateKeyPair: async (context: any) => {
@@ -512,57 +658,3 @@ export const IssuersService = () => {
     },
   };
 };
-async function sendTokenRequest(
-  tokenRequestObject: any,
-  proxyTokenEndpoint: any = null,
-) {
-  if (proxyTokenEndpoint) {
-    tokenRequestObject.tokenEndpoint = proxyTokenEndpoint;
-  }
-  if (!tokenRequestObject?.tokenEndpoint) {
-    console.error('tokenEndpoint is not provided in tokenRequestObject');
-    throw new Error('tokenEndpoint is required');
-  }
-
-  const formBody = new URLSearchParams();
-
-  formBody.append('grant_type', tokenRequestObject.grantType);
-
-  if (tokenRequestObject.authCode) {
-    formBody.append('code', tokenRequestObject.authCode);
-  }
-  if (tokenRequestObject.preAuthCode) {
-    formBody.append('pre-authorized_code', tokenRequestObject.preAuthCode);
-  }
-  if (tokenRequestObject.txCode) {
-    formBody.append('tx_code', tokenRequestObject.txCode);
-  }
-  if (tokenRequestObject.clientId) {
-    formBody.append('client_id', tokenRequestObject.clientId);
-  }
-  if (tokenRequestObject.redirectUri) {
-    formBody.append('redirect_uri', tokenRequestObject.redirectUri);
-  }
-  if (tokenRequestObject.codeVerifier) {
-    formBody.append('code_verifier', tokenRequestObject.codeVerifier);
-  }
-  const response = await fetch(tokenRequestObject.tokenEndpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: formBody.toString(),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(
-      'Token request failed with status:',
-      response.status,
-      errorText,
-    );
-    throw new TokenRequestError(response.status, errorText);
-  }
-  const tokenResponse = await response.json();
-  return tokenResponse;
-}

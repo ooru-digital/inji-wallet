@@ -31,7 +31,9 @@ import {
 } from '../../shared/snapKyc/SnapKycLiveness';
 import {compareProbeWithVcFace} from '../../shared/snapKyc/compareProbeWithVcFace';
 import {
+  allPortraitsUsable,
   extractReferenceFaceBase64,
+  hasInsecurePortraitLink,
   resolvePortraitImages,
 } from '../../shared/snapKyc/compressFaceImage';
 
@@ -68,11 +70,22 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     setIsLaunching(true);
 
     try {
+      // A card whose photo is a plain http link can't be checked safely (credflow-api#5803). The
+      // share stops, even if another selected card has a good photo the selfie could match.
+      if (hasInsecurePortraitLink(props.vcImages)) {
+        console.warn('[SnapKYC] Credential portrait is a plain http link');
+        settle(() => props.onInvalid('portraitInsecure'));
+        return;
+      }
+
       // Photos given as a link are downloaded first, so they can be compared at all.
       const vcImages = await resolvePortraitImages(props.vcImages);
-      // The credential has a photo but it could not be fetched (offline, expired link): the face
-      // cannot be verified, and accepting liveness alone would let any face through.
-      if (props.vcImages.length > 0 && vcImages.length === 0) {
+      // A card has a photo that can't be used (it couldn't be fetched, or it isn't an image): the
+      // face can't be verified against it. This used to stop only when *no* photo was usable, so
+      // with several cards the selfie could match another card's photo and the card with the
+      // unusable one went out too; and a value like a relative path or an SVG passed on liveness
+      // alone.
+      if (!allPortraitsUsable(props.vcImages, vcImages)) {
         console.warn('[SnapKYC] Credential portrait could not be loaded');
         settle(() => props.onInvalid('portraitUnavailable'));
         return;
@@ -117,6 +130,20 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
         return;
       }
 
+      if (outcome === 'noFaceInPortrait') {
+        console.warn(
+          '[SnapKYC] The credential photo has no face to compare with',
+        );
+        settle(() => props.onInvalid('portraitHasNoFace'));
+        return;
+      }
+
+      if (outcome === 'timedOut') {
+        console.warn('[SnapKYC] The face match did not answer in time');
+        settle(() => props.onInvalid('notVerified'));
+        return;
+      }
+
       /**
        * `unusable` — no decodable portrait to compare against. mDOCs are not required to carry
        * one, so a genuine liveness verdict is the strongest assertion available and blocking here
@@ -156,6 +183,12 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     hasStartedRef.current = true;
 
     (async () => {
+      // Camera access can't fix an http photo link: say so before asking for it.
+      if (hasInsecurePortraitLink(props.vcImages)) {
+        console.warn('[SnapKYC] Credential portrait is a plain http link');
+        settle(() => props.onInvalid('portraitInsecure'));
+        return;
+      }
       const permission = await Camera.getCameraPermissionsAsync();
       if (!permission.granted) {
         const requested = await Camera.requestCameraPermissionsAsync();
@@ -200,12 +233,16 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 /**
  * Why the face check failed, so the failure page can say what to do: `mismatch` (the face is not
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
- * errored) or `portraitUnavailable` (the credential's photo could not be loaded, e.g. offline).
+ * errored or did not answer in time), `portraitUnavailable` (the credential's photo could not be
+ * loaded, e.g. offline), `portraitInsecure` (the photo link is not https) or `portraitHasNoFace`
+ * (the credential's photo has no face in it).
  */
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
-  | 'portraitUnavailable';
+  | 'portraitUnavailable'
+  | 'portraitInsecure'
+  | 'portraitHasNoFace';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -258,16 +295,27 @@ export const FaceVerificationFailedView: React.FC<{
   const {t} = useTranslation('FaceScanner');
   const {c} = useRevampTheme();
   const insets = useSafeAreaInsets();
-  // The tips are about the selfie; they don't help when the card's photo could not be loaded.
-  const tips =
-    reason === 'portraitUnavailable'
-      ? []
-      : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // The tips are about the selfie; they don't help when the card's photo is the problem.
+  const photoProblem =
+    reason === 'portraitUnavailable' ||
+    reason === 'portraitInsecure' ||
+    reason === 'portraitHasNoFace';
+  const tips = photoProblem
+    ? []
+    : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // Another selfie can't help with an http photo link (an issuer set-up problem) or a card
+  // photo with no face in it.
+  const canRetry =
+    reason !== 'portraitInsecure' && reason !== 'portraitHasNoFace';
   const message =
     reason === 'mismatch'
       ? t('notMatchedMessage')
       : reason === 'portraitUnavailable'
       ? t('portraitUnavailableMessage')
+      : reason === 'portraitInsecure'
+      ? t('portraitInsecureMessage')
+      : reason === 'portraitHasNoFace'
+      ? t('portraitHasNoFaceMessage')
       : t('notVerifiedMessage');
 
   return (
@@ -286,18 +334,21 @@ export const FaceVerificationFailedView: React.FC<{
           onBack={onCancel}
           actions={
             <>
-              <Pressable
-                {...testIDProps('faceVerificationRetry')}
-                onPress={onRetry}
-                accessibilityRole="button"
-                style={({pressed}) => [
-                  styles.primary,
-                  {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
-                ]}>
-                <ScaledText style={[styles.primaryLabel, {color: c.onPrimary}]}>
-                  {t('tryAgain')}
-                </ScaledText>
-              </Pressable>
+              {canRetry && (
+                <Pressable
+                  {...testIDProps('faceVerificationRetry')}
+                  onPress={onRetry}
+                  accessibilityRole="button"
+                  style={({pressed}) => [
+                    styles.primary,
+                    {backgroundColor: c.primary, opacity: pressed ? 0.85 : 1},
+                  ]}>
+                  <ScaledText
+                    style={[styles.primaryLabel, {color: c.onPrimary}]}>
+                    {t('tryAgain')}
+                  </ScaledText>
+                </Pressable>
+              )}
               <TextAction
                 testID="faceVerificationCancel"
                 label={t('cancel')}

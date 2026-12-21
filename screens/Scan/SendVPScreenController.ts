@@ -27,19 +27,21 @@ import {
   selectIsOVPViaDeeplink,
   selectIsSelectingVcs,
   selectIsShareWithSelfie,
+  selectMiniViewSelectedVC,
   selectIsSharingVP,
+  selectIsShowError,
   selectIsShowLoadingScreen,
   selectIsVerifyingIdentity,
   selectOpenID4VPRetryCount,
   selectPresentationDefinition,
   selectPurpose,
   selectRequestedClaimsByVerifier,
-  selectSelectedDisclosuresByVc,
+  selectSelectedDisclosuresByRequest,
   selectSelectedVCs,
   selectShowConfirmationPopup,
   selectIsVerifierRegistered,
   selectshowTrustConsentModal,
-  selectVCsMatchingAuthRequest,
+  selectMatchingVcsResult,
   selectVerifiableCredentialsData,
   selectVerifierLogoInTrustModal,
   selectVerifierNameInTrustModal,
@@ -54,13 +56,30 @@ import {RootRouteProps} from '../../routes';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
 import {formatTextWithGivenLimit} from '../../shared/Utils';
-import {VCMetadata} from '../../shared/VCMetadata';
+import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
+import {
+  DisclosuresByRequest,
+  MatchingVcsResult,
+  MatchResult,
+  VCInfo,
+} from '../../shared/openID4VP/openid4vp.types';
+import {
+  selectedDisclosuresByRequest,
+  toDcqlDisclosuresByRequest,
+} from '../../shared/openID4VP/vpDisclosures';
+import {VC} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {VPShareOverlayProps} from './VPShareOverlay';
 import {ActivityLogEvents} from '../../machines/activityLog';
 import {VPShareActivityLog} from '../../components/VPShareActivityLogEvent';
-import {isIOS} from '../../shared/constants';
+import {isIOS, SKIP_SHARE_FACE_CHECK_ENABLED} from '../../shared/constants';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {getRequestedCredentialGroups} from '../../shared/openID4VP/requestedCredentialGroups';
+
+if (SKIP_SHARE_FACE_CHECK_ENABLED) {
+  console.warn(
+    'OpenID4VP shares skip the face check: SKIP_SHARE_FACE_CHECK is set (debug build only)',
+  );
+}
 
 type MyVcsTabNavigation = NavigationProp<RootRouteProps>;
 
@@ -100,9 +119,25 @@ export function useSendVPScreen(props) {
     openID4VPService.send('DOWNLOADED_VCS', {vcs: shareableVcs});
   }
 
-  const vcsMatchingAuthRequest = useSelector(
+  // The rc.1 OpenID4VP library returns its matches as VC keys, per DCQL credential query id or
+  // presentation-definition input descriptor id. The screen works with the cards themselves, so
+  // map the keys back onto the wallet cards the match was run against.
+  const matchingVcsResult = useSelector(
     openID4VPService,
-    selectVCsMatchingAuthRequest,
+    selectMatchingVcsResult,
+  );
+  const availableWalletCredentials = useSelector(
+    openID4VPService,
+    (state: any) => state.context.availableWalletCredentials as VC[],
+  );
+  const vcsMatchingAuthRequest = useMemo(
+    () =>
+      toVcsMatchingAuthRequest(matchingVcsResult, availableWalletCredentials),
+    [matchingVcsResult, availableWalletCredentials],
+  );
+  const dcqlDisclosuresByRequest = useMemo(
+    () => toDcqlDisclosuresByRequest(matchingVcsResult),
+    [matchingVcsResult],
   );
 
   const presentationDefinition = useSelector(
@@ -114,21 +149,56 @@ export function useSendVPScreen(props) {
     [presentationDefinition],
   );
 
-  // A request item that only one card can satisfy starts with that card picked.
+  // The card whose Share button on Home opened the scanner, if the share started there.
+  const cardChosenOnHome = useSelector(
+    openID4VPService,
+    selectMiniViewSelectedVC,
+  );
+  const cardChosenOnHomeRequestId = cardChosenOnHome?.vcMetadata?.requestId;
+
+  // The card chosen on Home fits none of the request's items: nothing is picked for the
+  // holder, and the screen says so, rather than quietly sharing a different card.
+  const homeCardOutsideRequest =
+    !!cardChosenOnHomeRequestId &&
+    Object.keys(vcsMatchingAuthRequest ?? {}).length > 0 &&
+    !Object.values(vcsMatchingAuthRequest ?? {}).some(
+      vcs =>
+        Array.isArray(vcs) &&
+        vcs.some(
+          vc =>
+            VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+            cardChosenOnHomeRequestId,
+        ),
+    );
+
+  // A request item starts with a card picked when the choice is clear: the card the holder
+  // chose on Home, if it fits that item, or else the only card that does (unless the Home
+  // card fits nothing, see above).
   useEffect(() => {
     setInputDescriptorIdToSelectedVcKeys(previous => {
       let next = previous;
       Object.entries(vcsMatchingAuthRequest ?? {}).forEach(
         ([inputDescriptorId, vcs]) => {
-          if (
-            Array.isArray(vcs) &&
-            vcs.length === 1 &&
-            !previous[inputDescriptorId]
-          ) {
+          if (!Array.isArray(vcs) || previous[inputDescriptorId]) {
+            return;
+          }
+          const chosenOnHome = cardChosenOnHomeRequestId
+            ? vcs.find(
+                vc =>
+                  VCMetadata.fromVcMetadataString(vc.vcMetadata).requestId ===
+                  cardChosenOnHomeRequestId,
+              )
+            : undefined;
+          const preselected =
+            chosenOnHome ??
+            (vcs.length === 1 && !homeCardOutsideRequest ? vcs[0] : undefined);
+          if (preselected) {
             next = {
               ...next,
               [inputDescriptorId]: [
-                VCMetadata.fromVcMetadataString(vcs[0].vcMetadata).getVcKey(),
+                VCMetadata.fromVcMetadataString(
+                  preselected.vcMetadata,
+                ).getVcKey(),
               ],
             };
           }
@@ -136,7 +206,11 @@ export function useSendVPScreen(props) {
       );
       return next;
     });
-  }, [vcsMatchingAuthRequest]);
+  }, [
+    vcsMatchingAuthRequest,
+    cardChosenOnHomeRequestId,
+    homeCardOutsideRequest,
+  ]);
 
   // Every request item the wallet has a card for needs one picked before sharing.
   const isSelectionComplete =
@@ -149,6 +223,9 @@ export function useSendVPScreen(props) {
     );
 
   const checkIfAnyVCHasImage = vcs => {
+    if (SKIP_SHARE_FACE_CHECK_ENABLED) {
+      return false;
+    }
     return Object.values(vcs)
       .flatMap(vc => vc)
       .some(vc => {
@@ -179,6 +256,15 @@ export function useSendVPScreen(props) {
     return selectedVcsData;
   };
 
+  const getSelectedDisclosures = (
+    holderPickedDisclosuresByVc: Record<string, string[]>,
+  ) =>
+    selectedDisclosuresByRequest(
+      inputDescriptorIdToSelectedVcKeys,
+      dcqlDisclosuresByRequest,
+      holderPickedDisclosuresByVc,
+    );
+
   const showConfirmationPopup = useSelector(
     openID4VPService,
     selectShowConfirmationPopup,
@@ -203,12 +289,11 @@ export function useSendVPScreen(props) {
     openID4VPService,
     selectOpenID4VPRetryCount,
   );
+  const isShowError = useSelector(openID4VPService, selectIsShowError);
+  // The machine goes to showError, without an error text, when no card matches. A match result
+  // left over from an earlier request must not hide another error, hence the check on `error`.
   const noCredentialsMatchingVPRequest =
-    isSelectingVCs &&
-    (Object.keys(vcsMatchingAuthRequest).length === 0 ||
-      Object.values(vcsMatchingAuthRequest).every(
-        value => Array.isArray(value) && value.length === 0,
-      ));
+    isShowError && !error && matchingVcsResult?.success === false;
 
   const isOVPViaDeepLink = useSelector(
     openID4VPService,
@@ -325,14 +410,19 @@ export function useSendVPScreen(props) {
     generateAndStoreLogMessage,
     scanScreenError: useSelector(scanService, selectIsSendingVPError),
     vcsMatchingAuthRequest,
-    userSelectedVCs: useSelector(openID4VPService, selectSelectedVCs),
-    userSelectedDisclosuresByVc: useSelector(
+    dcqlDisclosuresByRequest,
+    userSelectedVCs: useSelector(openID4VPService, selectSelectedVCs) as Record<
+      string,
+      VC[]
+    >,
+    userSelectedDisclosuresByRequest: useSelector(
       openID4VPService,
-      selectSelectedDisclosuresByVc,
-    ),
+      selectSelectedDisclosuresByRequest,
+    ) as DisclosuresByRequest,
     inputDescriptorIdToSelectedVcKeys,
     requestedCredentialGroups,
     isSelectionComplete,
+    homeCardOutsideRequest,
     isVerifyingIdentity: useSelector(
       openID4VPService,
       selectIsVerifyingIdentity,
@@ -385,11 +475,11 @@ export function useSendVPScreen(props) {
       });
     },
 
-    ACCEPT_REQUEST: selectedDisclosuresByVc => {
+    ACCEPT_REQUEST: (holderPickedDisclosuresByVc: Record<string, string[]>) => {
       openID4VPService.send(
         OpenID4VPEvents.ACCEPT_REQUEST(
           getSelectedVCs(),
-          selectedDisclosuresByVc,
+          getSelectedDisclosures(holderPickedDisclosuresByVc),
         ),
       );
     },
@@ -398,11 +488,13 @@ export function useSendVPScreen(props) {
       openID4VPService.send(OpenID4VPEvents.VERIFIER_TRUST_CONSENT_GIVEN());
     },
 
-    VERIFY_AND_ACCEPT_REQUEST: selectedDisclosuresByVc => {
+    VERIFY_AND_ACCEPT_REQUEST: (
+      holderPickedDisclosuresByVc: Record<string, string[]>,
+    ) => {
       openID4VPService.send(
         OpenID4VPEvents.VERIFY_AND_ACCEPT_REQUEST(
           getSelectedVCs(),
-          selectedDisclosuresByVc,
+          getSelectedDisclosures(holderPickedDisclosuresByVc),
         ),
       );
     },
@@ -411,4 +503,27 @@ export function useSendVPScreen(props) {
     RESET_RETRY_COUNT: () =>
       openID4VPService.send(OpenID4VPEvents.RESET_RETRY_COUNT()),
   };
+}
+
+function toVcsMatchingAuthRequest(
+  matchingVcsResult: MatchingVcsResult | undefined,
+  availableWalletCredentials: VC[] | undefined,
+): Record<string, VC[]> {
+  const vcByKey: Record<string, VC> = {};
+  (availableWalletCredentials ?? []).forEach(vc => {
+    vcByKey[getVcKey(vc)] = vc;
+  });
+  const vcsMatchingAuthRequest: Record<string, VC[]> = {};
+  Object.entries(matchingVcsResult?.matchingVCs ?? {}).forEach(
+    ([requestId, match]: [string, VCInfo[] | MatchResult]) => {
+      const vcInfos = Array.isArray(match)
+        ? match
+        : (match?.matchingVcs ?? []).map(m => m.matchingVcInfo);
+      const vcs = vcInfos.map(info => vcByKey[info.vcKey]).filter(Boolean);
+      if (vcs.length > 0) {
+        vcsMatchingAuthRequest[requestId] = vcs;
+      }
+    },
+  );
+  return vcsMatchingAuthRequest;
 }

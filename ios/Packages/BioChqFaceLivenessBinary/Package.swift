@@ -14,11 +14,11 @@ let package = Package(
         .library(name: "BioChqFaceLiveness", targets: ["BioChqFaceLiveness"]),
     ],
     targets: [
-        // io.ooru.biometrics:faceliveness-ios:1.0.0-rc.1
+        // io.ooru.biometrics:faceliveness-ios:1.1.0
         .binaryTarget(
             name: "BioChqFaceLiveness",
-            url: "https://nexus-biochq.credissuer.com/repository/buildpiper-release/io/ooru/biometrics/faceliveness-ios/1.0.0-rc.1/faceliveness-ios-1.0.0-rc.1.zip",
-            checksum: "d2ae2cec439dd04d578bff71c0432b7487ed70a37daa2ac7b26a9c1d6beade98"
+            url: "https://nexus-biochq.credissuer.com/repository/buildpiper-release/io/ooru/biometrics/faceliveness-ios/1.1.0/faceliveness-ios-1.1.0.zip",
+            checksum: "829349fbbc23afe45d21df5d4fe12e57a6fe62c20c1f6e01420b52d72a9ec27f"
         ),
     ]
 )

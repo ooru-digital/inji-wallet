@@ -1,4 +1,76 @@
 fileignoreconfig:
+  - filename: android/app/src/main/java/io/mosip/residentapp/utils/OpenId4VPUtils.java
+    checksum: 2f70d8fd61bfe0427d4e6a90a688670f2e23ad5d0f2d82a6fb51a4bb219f3239
+  - filename: shared/openID4VP/OpenID4VP.ts
+    checksum: b10c4448b09b5b40e832cac88c120bc7e301cdb4660df7f8a78b70472d74e2ef
+  - filename: shared/openId4VCI/Utils.test.ts
+    checksum: 3aef8d7554b639a38a1c66d14eb0dfa1c3ca54a1e695319ece5904ac81ecea25
+  - filename: shared/openID4VP/OpenID4VPHelper.test.ts
+    checksum: 1960e238d2cd874df4fc7c946c01b84bcaa96f1d1e295b09865f9ee3b00eb889
+  - filename: machines/Issuers/IssuersService.issuerMetadata.test.ts
+    checksum: 717d296eae72d86eeb8dbaae62560950c096bcacdcbd3e4fd8d814f7456bf9a1
+  - filename: shared/cryptoutil/didKey.ts
+    checksum: 690478a26532218190fc8b5dacfd3cbcf1bd9e00e58ea23e008dc98386d67f78
+  - filename: shared/openId4VCI/clientAssertion.ts
+    checksum: 1e9a0e76626156a1eb3e9abe707c11be5353a113db09fc8ded84f763b17b8e82
+  - filename: shared/openID4VP/vpDisclosures.ts
+    checksum: 8542839ff2893450580cebbddc7f0dc2f17cf7b7b386053d730c6917db0abe79
+  - filename: components/VC/common/VCUtils.test.tsx
+    checksum: a8fd22cbbe9cb5272a613356fa9322847ef489f32ed5bad7ba08c88e7aae9d7a
+  - filename: shared/openId4VCI/clientAssertion.test.ts
+    checksum: dccb9ad9e14928beee433adf4b08f2dbc8b94ed58655c78a76518d890b35cba1
+  - filename: shared/openID4VP/OpenID4VP.test.ts
+    checksum: 5488b93265d61ed50a56f21ceae6719305aeee85a23332f304f1d3d1fd4f6579
+  - filename: shared/snapKyc/compressFaceImage.ts
+    checksum: ae747c1f17dfe7eab3f3c13992f294ce1d787b7297a26690d3146f91e37eda38
+  - filename: screens/Issuers/transactionCodeKeyboard.ts
+    checksum: da459ab7f1ddfba115c8bdbab96eb5dc52a503b8b2352b01d23587bc004d7d7d
+  - filename: shared/openID4VP/openid4vp.types.ts
+    checksum: 70f2b754cf9e374aafc80bcf54acba6c7e104503060d885afb0b3843e91efa7b
+  - filename: ios/Utils/OpenId4VPUtils.swift
+    checksum: 59fb22c0f0326fe2f5a8990d5883d5c21513305c35325bade30614e9bd3b319d
+  - filename: shared/openID4VP/expandUnsignedRequestUri.ts
+    checksum: ea052e3865881a51501a78eccbce8e8049d936e3ab4996ca6e100d069feb8dab
+  - filename: shared/openID4VP/vpDisclosures.test.ts
+    checksum: ba1a5196ac7a4e1c82f7f04e3079aca3752305937b5495a8ef9cd064bc724b1c
+  - filename: shared/openID4VP/normalizeAuthorizationRequest.test.ts
+    checksum: 6e10e08f14a112b9378f2afd0cbe6db9fcc0060b0c166c7932837046a10764c2
+  - filename: shared/vcjs/verifyCredential.ts
+    checksum: 6a33c5157f82d812adfce080460053afb893f83c6041cc0625c5f1f9fdb0a799
+  - filename: android/app/src/main/java/io/mosip/residentapp/BinarySigner.kt
+    checksum: dbd20da3d996268354a2efb4950cb1179c631518595ecf75d34a24e9268ea0ab
+  - filename: shared/openId4VCI/TokenService.test.ts
+    checksum: 0ff29fa40066746b80fb292e4242d63ad3d969e11ccd44ad624a6fadf08c842c
+  - filename: screens/Issuers/transactionCodeKeyboard.test.ts
+    checksum: f3a0a88bacc91645eba241167b1c6a4b8b5d558b328661c1269b928fdb27d740
+  - filename: shared/openId4VCI/BindingMethods.ts
+    checksum: 87abcb33022f49f56c8466a55f537f53afad4dcc7d426a7c470ee39de0cfe25e
+  - filename: ios/Packages/BioChqFaceLivenessBinary/Package.swift
+    checksum: ca4059dc17a7455755fe6f99adecf9098af0be728de19ba32bfc0381b2a6934d
+  - filename: shared/snapKyc/compressFaceImage.test.ts
+    checksum: 33c6e5156fc77bafc5c7c54d4ecd910df5db7a0c5cc63a22a5779e0771376334
+  - filename: shared/passcodeStrength.test.ts
+    checksum: c9d80733bb2837cb7061fc6604fe8332e37709348111b614668a86fda94343ca
+  - filename: shared/passcodeStrength.ts
+    checksum: 5858dbdffc56d024badc44d1a7b54c135212d93dda4cb22fe0a300819f078e03
+  - filename: shared/languageRestartPass.ts
+    checksum: b4b8f2c02a9ad1ad7e5011c11c2f945f7ff1bcd53280348fb581c32548d60bde
+  - filename: shared/languageRestartPass.test.ts
+    checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
+  - filename: screens/SplashScreen.tsx
+    checksum: b3244ce0cd724b1a3e4d4cf6c82f8397dccdf913dd14d004eb71eba575524fab
+  - filename: ios/RNDeepLinkIntentModule.swift
+    checksum: 555f7e528518cdf03c6276de2fb7f3dd4c19dc94110c359198b5bd3f0c2f6e9e
+  - filename: ios/RNDeepLinkIntentModule.m
+    checksum: 3b4df25c94a45edd269e1a7572314cb86020e5c70558af9f7ee3f2802a81eb34
+  - filename: android/app/src/main/java/io/mosip/residentapp/RNDeepLinkIntentModule.java
+    checksum: 161ebbbd4c724cacaa4666063947b7abab1bbd363a8271798e9f0309d02eefc9
+  - filename: machines/store.setupFailed.test.ts
+    checksum: c8ac0fdcb6dcda1457ee24f8f995ef20e33260719bf1668aefe2c215170b09e9
+  - filename: shared/passcodeLockout.ts
+    checksum: 28d94978ac45bec91054abff4a6fea084b82bebba408ec6f6e3a03eede9d6495
+  - filename: shared/passcodeLockout.test.ts
+    checksum: b7f187ffff85010771f035ae07a11131a8a5e78ff0a1da21e2c4360db5e2c01c
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -28,9 +100,9 @@ fileignoreconfig:
   - filename: lib/jsonld-signatures/suites/ed255192018/ed25519.ts
     checksum: 493b6e31144116cb612c24d98b97d8adcad5609c0a52c865a6847ced0a0ddc3a
   - filename: components/PasscodeVerify.tsx
-    checksum: b84a53a0eebc3051d580b5bb80f45bdd4a2691d08e9cb369e91a142fc6907571
+    checksum: cd8cfa767e63b5c41dea441e2a4b5e59288bb7a50beb7c58a3bb7e9866c048e6
   - filename: components/PasscodeVerify.tsx
-    checksum: 14654c0f038979fcd0d260170a45894a072f81e0767ca9a0e66935d33b5cc703
+    checksum: cd8cfa767e63b5c41dea441e2a4b5e59288bb7a50beb7c58a3bb7e9866c048e6
   - filename: i18n.ts
     checksum: e80d40f33692c195d034774d024cafdf63d010ac6d4a35f94b2a5d81b78c234b
   - filename: components/Passcode.tsx
@@ -72,7 +144,7 @@ fileignoreconfig:
   - filename: screens/Issuers/IssuersScreen.tsx
     checksum: b3bad2a4298f28663ab2411c91735e2d950bc279259ca81506bb3e7bf41076d9
   - filename: shared/openId4VCI/Utils.ts
-    checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
+    checksum: 1f322d730520b0b9633e91bad8f88f09de22d54de700bb67029d7596bb9ddcf2
   - filename: shared/cryptoutil/cryptoUtil.ts
     checksum: 281f061ae6eb722c75c2caf2bdfb5b1bf72f292b471318d972c898c5a972c65f
   - filename: shared/telemetry/TelemetryConstants.js
@@ -84,9 +156,9 @@ fileignoreconfig:
   - filename: machines/bleShare/scan/scanMachine.ts
     checksum: 5f4a183db610fe0ffe36e3e1129d67221535335e4a866341a5b8759228ddee15
   - filename: screens/PasscodeScreen.tsx
-    checksum: 95e97305ed4a3374231155a6dd87598b70db869698ec316f9a7af983ae49e6bd
+    checksum: 8cce4e9b211ab09a175473d12c56193e3f6a8b949d8c868f6c632f5c98460dd6
   - filename: screens/PasscodeScreen.tsx
-    checksum: 11c38ff526212c746390efa9bc17d9434bae42820c2e2e5a859b011a3345742d
+    checksum: 8cce4e9b211ab09a175473d12c56193e3f6a8b949d8c868f6c632f5c98460dd6
   - filename: screens/Home/MyVcs/OtpVerificationModal.tsx
     checksum: a99fe136d9d1348c541d413324d266e179ecad6a1fe6b6bd1e0b2856a5a6d6b5
   - filename: screens/Home/MyVcs/OtpVerificationModal.tsx
@@ -158,25 +230,37 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 58b9d2e9ec752c693f57c3ccb4276027166c659feb2d512f8a2eb6074a01f0a4
+    checksum: 2897fd78625977863cbec227e060af5b1968775fdcd6afa73815b02ed7ca5745
   - filename: locales/hin.json
-    checksum: 6d07c6172b26360648123b7273fa1b4e59a7d4da02734942cacffce517738cd0
+    checksum: 5d1a9be9a4bb48949579c823c01ad34ee606c12e513cc03d8053715d5574a1a3
   - filename: locales/kan.json
-    checksum: cae6b7c459eb7a40b1a0d51bbe1ef1282b6b764e5d0edfd2f1b3bf9a8888339c
+    checksum: 38f59b765e5ede69f132d415079780715b0e1accbb66c70d34df0dc9a58c5c78
   - filename: locales/ara.json
-    checksum: 95737220c032361c12495ed1a6931b32dca7f9c6b82de1343027fe19a5018abd
+    checksum: b8c1aecf53ea3b816594ec567a06f6448b7a84806dfc95b2f014e3f9b132834c
   - filename: locales/tam.json
-    checksum: 4f94fce35165003a35f43f8edc382fd31fb2f488257b9d74f383d290f65c8d8b
+    checksum: 6c2f98a98197560c1f103f1120f95bb2e876eedbd4c55e354c8fce0af2b89b7a
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: ec53371fa6c50931d3ce1a4ede4322c28ef75a40878b6db9e86ca3764c3f5b76
+    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+  - filename: locales/hin.json
+    checksum: 5d1a9be9a4bb48949579c823c01ad34ee606c12e513cc03d8053715d5574a1a3
+  - filename: locales/kan.json
+    checksum: 38f59b765e5ede69f132d415079780715b0e1accbb66c70d34df0dc9a58c5c78
+  - filename: locales/ara.json
+    checksum: b8c1aecf53ea3b816594ec567a06f6448b7a84806dfc95b2f014e3f9b132834c
+  - filename: locales/tam.json
+    checksum: 6c2f98a98197560c1f103f1120f95bb2e876eedbd4c55e354c8fce0af2b89b7a
+  - filename: locales/spa.json
+    checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
+  - filename: locales/fil.json
+    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
   - filename: components/HelpScreen.tsx
     checksum: bbc69143bd37d065bba3800396301db5a0318e8b7ba51ecd49142dda68783a01
   - filename: injitest/README.md
     checksum: 82974a6b9363512472272245e9b433f92e63377e58ba306980876b745181a09c
   - filename: shared/VCMetadata.ts
-    checksum: c76bd3c825931ac241d8e4f76b8a7444789f49e3b4e45a599b4dcd574f7971c8
+    checksum: f0c32841244fb7223c5333b51e81625277015681fe35acbf63f742a271f45676
   - filename: ios/Podfile.lock
     checksum: e61dcd04044d6b7b7a1eccdb0242ba4b1797c477fd09dd344ec0cdc2c3dd86a8
   - filename: ios/Podfile.lock
@@ -188,7 +272,7 @@ fileignoreconfig:
   - filename: shared/storage.ts
     checksum: 181bbdfe1f4a7daa82c7e8ea1050028c4c50f72200ab2a5eff5bfe1915c7de68
   - filename: shared/constants.ts
-    checksum: f0117b01aee4420cf23fbdc72bb95ce74b1028dc22cf559fe61373fed8b88890
+    checksum: 8e8674442e167dfd5a4ec2e16fca69e38f642756a877672a871c7f19e2ce9b0c
   - filename: machines/backupAndRestore/backup.ts
     checksum: 9810de8d626df3a2cf8266e4be0c1b50aa3bce3c6e3b082afaa3e3ecab66af17
   - filename: machines/backupAndRestore/backup.typegen.ts
@@ -266,7 +350,7 @@ fileignoreconfig:
   - filename: machines/IssuersMachine.typegen.ts
     checksum: 959fef1e51f0f3d5b12933f7b362e96401fb776ab12f0d13c6e542918b2ff255
   - filename: machines/store.typegen.ts
-    checksum: 12027027312ed95ff9641c356500df26b8e08e6e0936fd2286f3e88d428b1860
+    checksum: 5025b6bfbe205d09a37894745eb62f07454c989034468b3eecfe590f09d5266f
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaMachine.ts
     checksum: 36244323200d1e965adb48205d359fba807a5a153f2fc3ce75fe34e8b1bdb01a
   - filename: machines/Issuers/IssuersMachine.ts
@@ -282,11 +366,11 @@ fileignoreconfig:
   - filename: machines/Issuers/IssuersGuards.ts
     checksum: 21783a057207ad04facdb4c71884f49b0230490def04158419d730e0cc60eb83
   - filename: machines/Issuers/IssuersActions.ts
-    checksum: db3c2adc7d2ae1283adefd8e45cffd932ad26b1e7001d7b21866ff941db34a45
+    checksum: 86ff8b0eb94d343c7ad78828f3dc0320eb1ee963916961f87342abc7f7a01658
   - filename: injitest/automation_trigger.sh
     checksum: f2f34839c99cb1b871dde17aed8508a071345d22738796e005ff709d2dab8644
   - filename: machines/Issuers/IssuersService.ts
-    checksum: a359bcac02562d1b7e37abb698afcc8232d25a6d984a91ac9dd0f1ea906f2958
+    checksum: 88fe77a04ae4aaf351cff849f635781394a33825eae294615186f815689b7969
   - filename: screens/Home/ViewVcModal.tsx
     checksum: 847d45d566b7fc86dd3ebbba74bf587399dd7754466e42ebdecd462a157705e9
   - filename: injitest/src/main/resources/TestData.json
@@ -322,7 +406,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 9f28cd62d5352a25689774ea95917ebb10f8bf7b30fdc364622ae85acd7beca6
+    checksum: 109cbb4c11ab46b0c55692d380bbf74321f04eb42cd5a37ac22c114def728d9b
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -354,11 +438,11 @@ fileignoreconfig:
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiVciClientModule.java
     checksum: 17f55840bab193bc353034445ba4fce53e1ce466e95f616c15a1351f8d2f23bc
   - filename: ios/Inji.xcworkspace/xcshareddata/swiftpm/Package.resolved
-    checksum: bcc72f829e293bfe7f1e3c688b3aeef8649f8bbfd8956ae78ab02cdcfc15bf66
+    checksum: e0c01a491ef2d025a00c6f7cbcb166ecf9d7c0be7ab9fd37523b9019ecd4d51b
   - filename: ios/Inji.xcworkspace/xcshareddata/swiftpm/Package.resolved
-    checksum: 456a51355219fbc50d7e679a10b5eabdcbe12f7d1d4e66e46f74133dc3c6d0ef
+    checksum: e0c01a491ef2d025a00c6f7cbcb166ecf9d7c0be7ab9fd37523b9019ecd4d51b
   - filename: App.tsx
-    checksum: d16d4a40b246abe25a5d2da7ec65163b5756fe8ba9390608a7fc7f8e721b2ed1
+    checksum: 2601baaef912e5016f44459bea138b1a62ebd925d47acc40a3d53b098066f9d7
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
     checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java
@@ -366,9 +450,9 @@ fileignoreconfig:
   - filename: android/app/src/main/AndroidManifest.xml
     checksum: 8f4bd61770b8bb0a28859ca0f3b4b095aed4e3fb5adef435cb74b9389ff13e09
   - filename: ios/Inji.xcodeproj/project.pbxproj
-    checksum: 016b0f514a536b46ebad68ebec67fd68d9836f36bfe200aad1a07c4362e5a022
+    checksum: b6f30d9ec4c2f1ee0f1ac8ae5cf743831fcfbf1dcda599ec4c09ad92e0610e20
   - filename: ios/Inji.xcodeproj/project.pbxproj
-    checksum: 1ac24bcacc9028401beaa902cd097292d227270c360dab24ffd9b1cf399d412b
+    checksum: b6f30d9ec4c2f1ee0f1ac8ae5cf743831fcfbf1dcda599ec4c09ad92e0610e20
   - filename: screens/Settings/ReceivedCardsModal.tsx
     checksum: 6dee9153a61009b0252d294154c88d5e1b241a517c76e930b391a39d7bc52392
   - filename: machines/VerifiableCredential/VCItemMachine/VCItemActions.ts
@@ -376,7 +460,7 @@ fileignoreconfig:
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaEvents.ts
     checksum: 99f95487c31edda7473896d34ab073f9931d8590fa24efeb7df26209a36c9402
   - filename: machines/app.ts
-    checksum: 5da59bb384d04e29c7745d773108903fa144275c57edc1aca1898fcae7baea84
+    checksum: 961ca77dab5d9355dac4aff09a7cf651b4322dbf75e765ea3fc49be31d660f9f
   - filename: shared/cryptoutil/signFormatConverter.ts
     checksum: 3a0a03f4e719194858a61810d12180cdc407c53f04ce1455360d5d535556b7ac
   - filename: shared/CloudBackupAndRestoreUtils.ts
@@ -388,13 +472,13 @@ fileignoreconfig:
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiOpenId4VPModule.java
     checksum: 6b315164dca5de95c11e0dc8cbb480207b19c312b1c9135adc39ef74a1ff7e35
   - filename: screens/Scan/SendVPScreenController.ts
-    checksum: aa228c43a01e653b9da6ee354a39c942bec25848aa9631650611d1b5f85623d7
+    checksum: 1d647f9d4ff15afd13b17bab10809b7aeb1eeecf810e32858fb08762e6a4bbf6
   - filename: screens/Scan/SendVPScreen.tsx
-    checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
+    checksum: 5e23d8840513cd5f2a265c9d94d153f859850591dbc35e3e16fe4f423822d62d
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
-    checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
+    checksum: 6df85e918f5644a0e5930dda9be28646ccd593b227b53f85081a444047cd2721
   - filename: ios/RNOpenID4VPModule.swift
-    checksum: c62c80577be28a06e1aa27bf6a56c3787cd05c59b92f914e6e50b34e04a2b06f
+    checksum: 1699c67955b7e5eb9b9ba42292f667a66650875f8371585b186ae82fbb999b6d
   - filename: assets/InjiHomeLogoSmall.svg
     checksum: 9f29c9b0b91eba7fd7f5f4d1f78f9b6f96ef2c850c1346d712058a438d01036a
   - filename: assets/InjiHomeLogo.svg
@@ -404,7 +488,7 @@ fileignoreconfig:
   - filename: shared/hooks/useOvpErrorModal.ts
     checksum: dc83cf9d688fda587cfb10e738b966694794181f233dd1b6f5cf3f818dae412d
   - filename: shared/openID4VP/OpenID4VPHelper.ts
-    checksum: 2ab5f935ea3d1ec4d109d8614c2246f40e284594288566338f185611470e6928
+    checksum: 7838a8199d0ef4dc9ee34ae37345dee518334410315aa04954c6c05bf6899459
   - filename: shared/vcRenderer/VcRenderer.ts
     checksum: 02f7d58fb149ecd3f10dd0bdfb6e85c4b3ae41d29a40d192056ffec0367b53c6
   - filename: components/VC/Views/VCDetailView.tsx
@@ -432,7 +516,7 @@ fileignoreconfig:
   - filename: components/revamp/Guilloche.tsx
     checksum: efa7c5daea63c098719ac924b4d5c263baba01de0a5e4bfd6c24480dac07fcec
   - filename: components/revamp/useCardQr.ts
-    checksum: 3971e08f62919bcf11435f43dd73efab2eb658efec2ffafafb6fe8b19af9256f
+    checksum: a054bd85e9e09d8c8909a775cbe3d59cbfb1ff2ff175a8317ef2ce04702411dd
   - filename: components/revamp/CardCarousel.tsx
     checksum: fcb25fd37e61c55467eaedd4be90896daf63d6796e62832d9e0dd8b3a4f09c33
   - filename: components/revamp/CredentialParts.tsx
@@ -456,11 +540,11 @@ fileignoreconfig:
   - filename: screens/Settings/autoLock.ts
     checksum: aafffaeb1bf5417893319cc235b25fbcb67eed6d271fed8340cfdc8e91420092
   - filename: screens/Settings/ChangePin.tsx
-    checksum: 7651398d1d8b9e501d638588732a04ba9082fdd1bff07c98f64945e11a171e8e
+    checksum: 38c32c87877818fd36eb73b164ce2d8332c9ea28bc573c84667abacef65c1682
   - filename: screens/AppLayout.tsx
     checksum: 76d6651dbde74dd425c9482ae8d5dd0e2fc5ab6f7fd77f87d527c48bc17cabcd
   - filename: screens/AppLock.tsx
-    checksum: 69655c6f125f6713b0c6d3daa670d4e285a8e8671eeed62a8a56b3e52a4f7d3e
+    checksum: e0f087121e2e69f86eae626776568d49577b5a83a917493d6e6a48d500b617c0
   - filename: screens/Settings/autoLock.test.ts
     checksum: f95ca299f705fbfad765205a9fe42f09358a730da38fb59debb98e2e62a14c58
   - filename: machines/store.biometricCancel.test.ts
@@ -506,13 +590,13 @@ fileignoreconfig:
   - filename: components/revamp/Page.tsx
     checksum: 3fab616950dcb2d46fa2c33565421a938b0519b7dcb88ec7af1dc9084b052e01
   - filename: screens/Issuers/TransactionCodeScreen.tsx
-    checksum: a1b1fee446e712ae4ef73c3696000066958a4a3ac9903a80fddd2a675a55a828
+    checksum: 9ea00786b9a61e442d18ae8f0ca37a5fe2d607251f76ef0664ea1839cfcf2487
   - filename: screens/VerifyIdentityOverlay.tsx
     checksum: 7b849aba8798be144ae86529c2ef068b728397a69a9f32c884e0365a24f6a036
   - filename: screens/Issuers/ReplaceCredentialSelectionScreen.tsx
     checksum: e37f6104a0c352489553f847dcb11877d580138de73f5c0286558ddcc6d22c57
   - filename: machines/pinInput.ts
-    checksum: 075709d836cf28cf6c13efdf6d4d14822d3d4cc2dff964a4eabd01439bce924f
+    checksum: ea2b94872cfaa29ccf609ca9b9d70f1d62d6b52544c1ca49b5281220baeb2ef6
   - filename: components/PinInput.tsx
     checksum: d3b140d060c2de8d4e155b87739c0ffbaca34bfda75b3f6e13522b8117952ff5
   - filename: ios/Inji/SplashScreen.storyboard
@@ -762,11 +846,11 @@ fileignoreconfig:
   - filename: components/revamp/dtc/PassportInformation.tsx
     checksum: 46fd06475293d3836b57df0f18123f70307d1a86f1467c014a8a141251eaac5a
   - filename: components/revamp/useCardQr.ts
-    checksum: d0a6342156ee12133224a430b28338cff1e51ca2eff11d55666ac8eb175596dc
+    checksum: a054bd85e9e09d8c8909a775cbe3d59cbfb1ff2ff175a8317ef2ce04702411dd
   - filename: components/revamp/useCredentialCard.ts
     checksum: b0f7ae983a85a2490da059f61521be36a7d6f032086e747af2d09c9f93d3bf18
   - filename: locales/en.json
-    checksum: 11b5bcaacbdd0ef6c714056d2aced3b41df9a390beeda4c61d6aee2403a2e8f4
+    checksum: 2897fd78625977863cbec227e060af5b1968775fdcd6afa73815b02ed7ca5745
   - filename: machines/VerifiableCredential/VCItemMachine/VCItemGaurds.ts
     checksum: ac749c911176a4e1588a4ccf08a65a434feb54cce05264e6eb1e3215a2140218
   - filename: machines/VerifiableCredential/VCItemMachine/VCItemMachine.typegen.ts

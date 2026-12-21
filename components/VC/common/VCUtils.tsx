@@ -20,9 +20,11 @@ import {
   getMatchingCredentialIssuerMetadata,
 } from '../../../shared/openId4VCI/Utils';
 import {VCFormat} from '../../../shared/VCFormat';
+import {claimPathPointersToJsonPath} from '../../../shared/openID4VP/OpenID4VPHelper';
 import {displayType} from '../../../machines/Issuers/IssuersMachine';
 import {Image} from 'react-native-elements/dist/image/Image';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import {withCredentialDisplay} from '../../../shared/openId4VCI/credentialDisplay';
 
 export const CARD_VIEW_DEFAULT_FIELDS = ['fullName'];
 export const DETAIL_VIEW_DEFAULT_FIELDS = [
@@ -299,7 +301,7 @@ export function getSharedFieldLabels(
   credential: any,
   format: string,
   wellknown: any,
-  selectedDisclosures: string[] = [],
+  selectedDisclosures: Array<string | Array<string | number | null>> = [],
 ): string[] {
   let labels: string[];
   if (format === VCFormat.mso_mdoc) {
@@ -332,7 +334,11 @@ export function getSharedFieldLabels(
         !SD_JWT_METADATA_CLAIMS.includes(key) && !disclosedKeys.includes(key),
     );
     labels = [...alwaysShared, ...selectedDisclosures].map(field =>
-      getFieldName(field, wellknown, format),
+      getFieldName(
+        Array.isArray(field) ? claimPathPointersToJsonPath(field) : field,
+        wellknown,
+        format,
+      ),
     );
   } else {
     labels = Object.keys(credential?.credentialSubject ?? {})
@@ -342,12 +348,53 @@ export function getSharedFieldLabels(
   return Array.from(new Set(labels.filter(Boolean)));
 }
 
+// Shortest base64 we accept as a photo. Real face images run to kilobytes; this only keeps out
+// empty strings and placeholders such as "N/A" or "none".
+const MIN_BASE64_IMAGE_LENGTH = 100;
+
+function isLongBase64(text: string): boolean {
+  return (
+    text.length >= MIN_BASE64_IMAGE_LENGTH &&
+    /^[A-Za-z0-9+/_-]+={0,2}$/.test(text)
+  );
+}
+
+/**
+ * Whether a photo field's value is an actual image: a data: URI with image data, a web address,
+ * or long enough base64. An empty string or a placeholder is not, so a card without a real photo
+ * doesn't send the holder to the selfie step. This only rules out values that can't be a photo;
+ * anything that might be one still counts, so a real photo never skips the selfie.
+ */
+export function isImageValue(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  const dataUri = /^data:([^,]*),([\s\S]*)$/i.exec(trimmed);
+  if (dataUri) {
+    const payload = dataUri[2].replace(/\s+/g, '');
+    // An image type needs some data after the comma. A generic or missing type (for example
+    // application/octet-stream, which toDecodableImageBase64 reads by its bytes) needs what bare
+    // base64 does.
+    return /^image\//i.test(dataUri[1].trim())
+      ? payload.length > 0
+      : isLongBase64(payload);
+  }
+  // Any web address, spaces included (https://host/photos/Jane Doe.jpg).
+  if (/^https?:\/\/./i.test(trimmed)) return true;
+  // Base64 may come wrapped over several lines.
+  return isLongBase64(trimmed.replace(/\s+/g, ''));
+}
+
+/** The value if it is an actual photo (see isImageValue), otherwise undefined. */
+export function photoOrUndefined(value: unknown): string | undefined {
+  return isImageValue(value) ? value : undefined;
+}
+
 export function getFaceField(obj: any): string | null {
   if (typeof obj !== 'object' || obj === null) return null;
 
   for (const [key, value] of Object.entries(obj)) {
     const normalizedKey = key.toLowerCase();
-    if (IMAGE_KEYS.includes(normalizedKey) && typeof value === 'string') {
+    if (IMAGE_KEYS.includes(normalizedKey) && isImageValue(value)) {
       return value;
     }
 
@@ -720,11 +767,13 @@ export const getCredentialType = (
   if (!supportedCredentialsWellknown) {
     return i18n.t('VcDetails:identityCard');
   }
-  if (supportedCredentialsWellknown['display']) {
-    const wellknownDisplayProperty = getDisplayObjectForCurrentLanguage(
-      supportedCredentialsWellknown.display,
-    );
-    return wellknownDisplayProperty.name;
+  const display = withCredentialDisplay(supportedCredentialsWellknown).display;
+  // A display without a name (a logo only, say) falls back to the type, as before.
+  const name = display
+    ? getDisplayObjectForCurrentLanguage(display)?.name
+    : undefined;
+  if (name) {
+    return name;
   }
   if (supportedCredentialsWellknown.format === VCFormat.ldp_vc) {
     const types = supportedCredentialsWellknown.credential_definition
@@ -766,8 +815,10 @@ export class Display {
   private defaultBackgroundColor = Theme.Colors.whiteBackgroundColor;
 
   constructor(wellknown: any) {
-    const wellknownDisplayProperty = wellknown?.display
-      ? getDisplayObjectForCurrentLanguage(wellknown.display)
+    // Colours and background from credential_metadata too (OpenID4VCI 1.0), like the name.
+    const configDisplay = withCredentialDisplay(wellknown)?.display;
+    const wellknownDisplayProperty = configDisplay
+      ? getDisplayObjectForCurrentLanguage(configDisplay)
       : {};
 
     if (!Object.keys(wellknownDisplayProperty).length) {

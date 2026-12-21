@@ -65,6 +65,8 @@
     "notMatchedMessage": "Your face didn’t match. Try again with these tips.",
     "notVerifiedMessage": "We couldn’t confirm it’s you. Try again with these tips.",
     "portraitUnavailableMessage": "We couldn’t load the photo on your card. Check your internet connection and try again.",
+    "portraitInsecureMessage": "The photo on this card can’t be checked safely, so it can’t be shared with a selfie. Please contact the issuer of this card.",
+    "portraitHasNoFaceMessage": "This card's photo can't be used for a selfie check. Ask the issuer for a card with a clear photo of your face.",
     "tipLighting": "Face a light source, not a window behind you",
     "tipCoverings": "Remove glasses, a mask or a cap",
     "tipSteady": "Keep your face in the centre and hold steady",
@@ -79,7 +81,10 @@
     "verify": "Verify"
   },
   "PasscodeVerify": {
-    "passcodeMismatchError": "Passcode did not match."
+    "passcodeMismatchError": "Passcode did not match.",
+    "attemptsLeft": "Passcode did not match. Tries left before you have to wait: {{count}}.",
+    "nextWrongWaits": "Passcode did not match. One more wrong passcode and you’ll have to wait.",
+    "tooManyAttempts": "Too many wrong passcodes. Try again in {{time}}."
   },
   "QrScanner": {
     "cameraAccessDisabled": "Camera access disabled!",
@@ -138,7 +143,8 @@
     "issuerQr": {
       "info": "{{issuer}} issued this QR code with your credential. A verifier scans it to read and check your details, so show it only to verifiers you trust.",
       "infoGeneric": "This QR code was issued with your credential. A verifier scans it to read and check your details, so show it only to verifiers you trust.",
-      "walletInfo": "A verifier scans this QR code to read and check your credential, so show it only to verifiers you trust."
+      "walletInfo": "A verifier scans this QR code to read and check your credential, so show it only to verifiers you trust.",
+      "unavailable": "This card has no QR code. Use Share to send it to a verifier."
     },
     "nationalCard": "National ID",
     "identityCard": "Identity Card",
@@ -498,6 +504,7 @@
     "done": "Done",
     "pinsDontMatch": "The PINs don't match. Enter the new PIN again.",
     "samePin": "Choose a PIN different from your current one.",
+    "weakPin": "This PIN is too easy to guess. Avoid repeated digits, sequences like 123456 and patterns like 121212.",
     "pinChangeFailed": "Couldn't change the PIN. Please try again.",
     "closeApp": "Close app",
     "languageHint": "The app changes language straight away.",
@@ -602,6 +609,10 @@
       "offerAlreadyUsed": {
         "title": "Offer already used",
         "message": "This QR code has already been used to add a card. Check your wallet for it. If it isn't there, ask the issuer to send you a new offer."
+      },
+      "issuerCouldNotIssue": {
+        "title": "The issuer couldn't create your card",
+        "message": "Something went wrong on the issuer's side, so this card wasn't added. This QR code can't be used again; ask the issuer to send you a new offer."
       },
       "biometricsCancelled": {
         "title": "Stop adding this card?",
@@ -962,6 +973,7 @@
     "confirmTitle": "Enter it once more",
     "confirmHint": "Just to make sure it’s the one you meant.",
     "confirmMismatch": "The passcodes don’t match. Try again.",
+    "weakPasscode": "This passcode is too easy to guess. Avoid repeated digits, sequences like 123456 and patterns like 121212.",
     "reEnableBiometrics": "Enter your passcode to turn biometric unlock back on.",
     "step": "Step {{current}} of {{total}}",
     "backupTitle": "Set a backup passcode",
@@ -1385,6 +1397,7 @@
     "required": "Required",
     "requiredPickOne": "Required · pick one",
     "pickOneHint": "These cards match their request. Choose the one you want to use.",
+    "homeCardOutsideRequest": "The card you chose isn't one this request asks for. Choose a card below to continue.",
     "requestedCard": "Requested card",
     "shares": "Shares:",
     "sharesPickedDetails": "The details you pick below",
@@ -1563,6 +1576,10 @@
     "help": "?"
   },
   "WelcomeScreen": {
+    "unsupportedDeviceTitle": "This phone isn't supported",
+    "unsupportedDeviceMessage": "CredIssuer Wallet can't run on this phone. Please use it on another phone.",
+    "storageSetupFailedTitle": "Couldn't set up secure storage",
+    "storageSetupFailedMessage": "CredIssuer Wallet couldn't set up the secure storage for your cards on this phone. Make sure the phone has a screen lock (PIN, pattern or password), then try again.",
     "title": "Open Source Identity Solution",
     "unlockApplication": "Unlock Application",
     "failedToReadKeys": "Failed to read keys",

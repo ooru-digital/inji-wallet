@@ -185,9 +185,9 @@ describe('IssuersModel', () => {
       expect(initialContext.isTxCodeVerifying).toBe(false);
     });
 
-    it('should have all 47 required properties', () => {
+    it('should have all 50 required properties', () => {
       const properties = Object.keys(initialContext);
-      expect(properties).toHaveLength(47);
+      expect(properties).toHaveLength(50);
     });
   });
 

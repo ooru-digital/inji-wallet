@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {NativeModules} from 'react-native';
 import {MAX_QR_DATA_LENGTH} from '../../shared/constants';
 import {compactVcForQr} from '../../shared/qr/compactVcForQr';
-import {VCFormat} from '../../shared/VCFormat';
+import {isSdJwtFormat, VCFormat} from '../../shared/VCFormat';
 import {VCMetadata} from '../../shared/VCMetadata';
 
 const {RNPixelpassModule, RNSecureKeystoreModule} = NativeModules;
@@ -23,11 +23,13 @@ export function useCardQr(
   // The QR could not be built (too large, or the native module failed), so callers can say so
   // rather than wait for ever.
   const [failed, setFailed] = useState(false);
-  // Nor for a passport card: its chip data is never put in a QR.
+  // Nor for a passport card: its chip data is never put in a QR. An SD-JWT only ever shows
+  // CredIssuer's QR: with none, it shows no QR at all.
   const supported =
     !!meta &&
     meta.format !== VCFormat.mso_mdoc &&
-    meta.format !== VCFormat.icao_dtc_type1;
+    meta.format !== VCFormat.icao_dtc_type1 &&
+    !isSdJwtFormat(meta.format);
 
   useEffect(() => {
     if (!enabled || !supported || qr || !credential?.credential) return;

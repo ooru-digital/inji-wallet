@@ -1,5 +1,6 @@
 import type {displayType} from '../../machines/Issuers/IssuersMachine';
 import {getDisplayObjectForCurrentLanguage} from './Utils';
+import {withCredentialDisplay} from './credentialDisplay';
 
 const OFFER_FETCH_TIMEOUT_MS = 5000;
 export const CREDENTIAL_OFFER_SCHEME = 'openid-credential-offer://';
@@ -44,9 +45,20 @@ function fetchOfferByReference(uri: string): Promise<unknown> {
  * when the fetch fails or doesn't return an offer, and the library then reports the failure.
  */
 export async function withOfferInline(offer: string): Promise<string> {
+  return (await readOfferInline(offer)).offer;
+}
+
+/**
+ * As withOfferInline, and says whether the offer was fetched from the issuer here. Fetching a
+ * by-reference offer claims it on the issuer's side.
+ */
+export async function readOfferInline(
+  offer: string,
+): Promise<{offer: string; fetched: boolean}> {
+  const unchanged = {offer, fetched: false};
   const uri = parseQueryParams(offer).credential_offer_uri;
   if (!uri?.startsWith('https://')) {
-    return offer;
+    return unchanged;
   }
   // A new download asks the issuer again, in case the offer was claimed since.
   fetchedOffer = undefined;
@@ -61,13 +73,16 @@ export async function withOfferInline(offer: string): Promise<string> {
       if (fetchedOffer?.request === request) {
         fetchedOffer = undefined;
       }
-      return offer;
+      return unchanged;
     }
-    return `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(
-      JSON.stringify(offerObject),
-    )}`;
+    return {
+      offer: `${CREDENTIAL_OFFER_SCHEME}?credential_offer=${encodeURIComponent(
+        JSON.stringify(offerObject),
+      )}`,
+      fetched: true,
+    };
   } catch {
-    return offer;
+    return unchanged;
   }
 }
 
@@ -119,8 +134,10 @@ export function getCredentialConfigurationNames(
       if (!configuration) {
         return '';
       }
-      const display =
-        configuration.display ?? configuration.credential_metadata?.display;
+      // The same rule as the issuer's type list (an empty top-level display counts as absent).
+      const display = withCredentialDisplay(configuration).display as
+        | displayType[]
+        | undefined;
       // Display metadata is optional; without a name, the configuration's ID stands in.
       return (
         (display && getDisplayObjectForCurrentLanguage(display)?.name) || id

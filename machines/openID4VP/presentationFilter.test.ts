@@ -28,6 +28,12 @@ describe('matchesFilter', () => {
     );
   });
 
+  it('rejects a value of the right type that fails const', () => {
+    const filter = {type: 'string', const: 'Engineering'};
+    expect(matchesFilter('Engineering', filter)).toBe(true);
+    expect(matchesFilter('History', filter)).toBe(false);
+  });
+
   it('applies contains to arrays', () => {
     const filter = {type: 'array', contains: {const: 'NationalIDCredential'}};
     expect(matchesFilter(types, filter)).toBe(true);

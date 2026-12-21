@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useMemo} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Icon} from 'react-native-elements';
 import {useTranslation} from 'react-i18next';
@@ -21,10 +21,15 @@ const COLORS = Theme.Colors.Design;
  * type and issuer, what sharing it sends, and a pick-one selection marker. When an SD-JWT
  * card is selected, its disclosure picker opens beneath it.
  */
+// A stable default, so the memo below doesn't change on every render when no disclosures are passed.
+const NO_DISCLOSURES: NonNullable<
+  VPShareCredentialCardProps['selectedDisclosures']
+> = [];
+
 export const VPShareCredentialCard: React.FC<VPShareCredentialCardProps> = ({
   vcMetadata,
   selected,
-  selectedDisclosures = [],
+  selectedDisclosures = NO_DISCLOSURES,
   onPress,
   onDisclosuresChange,
   onCredentialTypeLoaded,
@@ -39,6 +44,15 @@ export const VPShareCredentialCard: React.FC<VPShareCredentialCardProps> = ({
       onCredentialTypeLoaded?.(getCredentialType(wellknown));
     }
   }, [isLoaded, wellknown]);
+
+  // The holder picks among string paths; kept stable so the picker's props don't change each render.
+  const pickedDisclosures = useMemo(
+    () =>
+      selectedDisclosures.filter(
+        (path): path is string => typeof path === 'string',
+      ),
+    [selectedDisclosures],
+  );
 
   if (!isLoaded) {
     return <VCCardSkeleton />;
@@ -124,7 +138,7 @@ export const VPShareCredentialCard: React.FC<VPShareCredentialCardProps> = ({
       {selected && disclosedKeys.length > 0 && onDisclosuresChange && (
         <SdJwtDisclosurePicker
           disclosedKeys={disclosedKeys}
-          selectedDisclosures={selectedDisclosures}
+          selectedDisclosures={pickedDisclosures}
           onDisclosuresChange={onDisclosuresChange}
         />
       )}
@@ -216,8 +230,8 @@ const styles = StyleSheet.create({
 interface VPShareCredentialCardProps {
   vcMetadata: VCMetadata;
   selected: boolean;
-  // The SD-JWT disclosures picked for this card.
-  selectedDisclosures?: string[];
+  // DCQL path arrays or holder-picked SD-JWT disclosure keys.
+  selectedDisclosures?: Array<string | Array<string | number | null>>;
   onPress: () => void;
   onDisclosuresChange?: (disclosures: string[]) => void;
   // Reports the card's type name, e.g. "National ID", once it is known.

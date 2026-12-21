@@ -181,6 +181,46 @@ public class RNSecureKeystoreModule extends ReactContextBaseJavaModule {
         getCurrentActivity());
   }
 
+  /**
+   * Signs binary data, given as base64, and resolves the DER signature as base64.
+   * For payloads that are not text, such as an mDL's CBOR DeviceAuthentication bytes: sign()
+   * re-encodes its string as UTF-8, which corrupts every byte >= 0x80.
+   */
+  @ReactMethod
+  public void signBase64(String signAlgorithm, String alias, String base64Data, Promise promise) {
+    String algorithm;
+    if ("RS256".equals(signAlgorithm)) {
+      algorithm = "SHA256withRSA";
+    } else if ("ES256".equals(signAlgorithm)) {
+      algorithm = "SHA256withECDSA";
+    } else {
+      promise.reject("", "Unsupported algorithm for signing");
+      return;
+    }
+    Activity activity = getCurrentActivity();
+    if (activity == null) {
+      promise.reject("", "No activity to show the biometric prompt for signing");
+      return;
+    }
+
+    BinarySigner.INSTANCE.signBase64(
+        keystore,
+        cipherBox,
+        biometrics,
+        algorithm,
+        alias,
+        base64Data,
+        signature -> {
+          promise.resolve(signature);
+          return Unit.INSTANCE;
+        },
+        (code, message) -> {
+          promise.reject(code.toString(), message);
+          return Unit.INSTANCE;
+        },
+        activity);
+  }
+
   @ReactMethod(isBlockingSynchronousMethod = true)
   public void clearKeys() {
     keystore.removeAllKeys();

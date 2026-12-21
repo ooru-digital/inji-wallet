@@ -181,7 +181,7 @@ export const ShareSuccessScreen: React.FC<ShareSuccessScreenProps> = ({
 /** One shared card: its type as the label, the details it sent as the value. */
 const SharedCardRow: React.FC<{
   vcMetadata: VCMetadata;
-  selectedDisclosures?: string[];
+  selectedDisclosures?: Array<string | Array<string | number | null>>;
 }> = ({vcMetadata, selectedDisclosures}) => {
   const {t} = useTranslation('ScanScreen');
   const {controller, vc, wellknown, isLoaded} = useVcCardData(vcMetadata);
@@ -335,7 +335,10 @@ const styles = StyleSheet.create({
 interface ShareSuccessScreenProps {
   isVisible: boolean;
   verifierName: string;
-  sharedCards: {vcMetadata: VCMetadata; selectedDisclosures?: string[]}[];
+  sharedCards: {
+    vcMetadata: VCMetadata;
+    selectedDisclosures?: Array<string | Array<string | number | null>>;
+  }[];
   // Bluetooth verifiers report back that they accepted the card; online ones do not.
   wasAcceptedByVerifier: boolean;
   isViaDeepLink: boolean;

@@ -4,7 +4,7 @@ import {ScaledText} from './ScaledText';
 import Svg, {Circle, Path, Rect} from 'react-native-svg';
 import QRCode from 'react-native-qrcode-svg';
 import {DEFAULT_ECL} from '../../shared/constants';
-import {VCFormat} from '../../shared/VCFormat';
+import {isSdJwtFormat, VCFormat} from '../../shared/VCFormat';
 import {QrCodeOverlay} from '../QrCodeOverlay';
 import {Guilloche} from './Guilloche';
 import {CardStatus, CredentialCardData} from './useCredentialCard';
@@ -344,6 +344,9 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
   );
   const [mdocQr, setMdocQr] = useState<string | null>(null);
   const qr = isMdoc ? (showing ? mdocQr : null) : plainQr;
+  // An SD-JWT shows only CredIssuer's QR; once the lookup has settled with none, the back shows no QR.
+  const hasNoQr =
+    isSdJwtFormat(data.format) && !issuerQrUrl && !isFetchingIssuerQr;
   const [l1, l2] = mrz(data);
   return (
     <View style={[styles.card, {backgroundColor: bg, borderColor: edge}]}>
@@ -364,7 +367,7 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
             style={[styles.issuer, {color: fg, flex: 1}]}>
             {data.issuerName ?? data.title}
           </ScaledText>
-          {passport ? null : (
+          {passport || hasNoQr ? null : (
             <ScaledText
               maxFontSizeMultiplier={CARD_TEXT_MAX_SCALE}
               style={[styles.backAction, {color: fg}]}>
@@ -395,7 +398,7 @@ export const CredentialCardBack = React.memo(function CredentialCardBack({
                   : t('view.chipNotVerified')}
               </ScaledText>
             </View>
-          ) : (
+          ) : hasNoQr ? null : (
             <View
               style={styles.qrBox}
               accessibilityRole="image"
