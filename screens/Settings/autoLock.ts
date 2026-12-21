@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {AppState} from 'react-native';
 import {MMKV} from '../../shared/storage';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 const AUTO_LOCK_KEY = 'settings.autoLockMinutes';
 
@@ -58,6 +59,10 @@ export function useIsAppLocked(): boolean {
 export function useAutoLock(): [boolean, () => void] {
   const [locked, setLockedState] = useState(false);
   const setLocked = (next: boolean) => {
+    if (next) {
+      // Locking means the next mdoc presentment asks for Face ID again (credflow-api#5496).
+      forgetPresentmentKey();
+    }
     lockedNow = next;
     lockListeners.forEach(l => l(next));
     setLockedState(next);

@@ -52,6 +52,7 @@ import {
   resolveCredissuerCredentialId,
 } from '../../shared/credissuer/credentialsApi';
 import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 /**
  * The issuer's metadata for the download in progress, requested as soon as the download says who
@@ -625,6 +626,8 @@ export const IssuersService = () => {
 
     generateKeyPair: async (context: any) => {
       const keypair = await generateKeyPair(context.keyType);
+      // A new key replaces the one a presentment may still hold.
+      forgetPresentmentKey();
       return keypair;
     },
 
