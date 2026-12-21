@@ -40,6 +40,7 @@ fileignoreconfig:
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
     checksum: 29c3e2ec7ff0c06d4de77a387e39f0902b1e38797d4028709dd15d637f51c332
+    checksum: efae6cb18144acd9a861184e9aceab5a025ec74514f0fbe9451191aac9d92e17
   - filename: machines/store.encryptionKey.test.ts
     checksum: 8fb0e17c7605730ca5c9594dd99300203c53ddef3a57d832df2612431d905480
   - filename: components/revamp/walletText.ts
@@ -202,6 +203,7 @@ fileignoreconfig:
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
     checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
+    checksum: e3b5681caddd055847640692b82a34bcdf3ea9664caaa0de76a37e140128f1ce
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -214,6 +216,7 @@ fileignoreconfig:
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
     checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+    checksum: b95e99a2633eecea349591fafdfb5cb53a096d60b6f6a7488c307219d7ae966f
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -377,9 +380,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
-    checksum: 7d0d0ddcd37551b1328f020e8a40b1e48b80d9071cc1365912cbf0f7c1f65f5b
-    checksum: 82ef8bf260ebae7f3f6c0cf35bceb7954288eba815ba50e28a3cb80e49e15b60
+    checksum: 6bd6bb7f0304f2ef435bb55f2760bf89e9d5d8af4e1238ed2f2aea2c59e3ba70
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
