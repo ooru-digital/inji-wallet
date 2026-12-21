@@ -18,6 +18,7 @@ import {CredentialDownloadResponse, request} from '../../../shared/request';
 import {WalletBindingResponse} from '../VCMetaMachine/vc';
 import {getVerifiableCredential} from './VCItemSelectors';
 import {VERIFICATION_TIMEOUT_IN_MS} from '../../../shared/vcjs/verifyCredential';
+import {forgetPresentmentKey} from '../../../shared/mdoc/presentmentKeyCache';
 
 const {RNSecureKeystoreModule} = NativeModules;
 export const VCItemServices = model => {
@@ -84,6 +85,8 @@ export const VCItemServices = model => {
     generateKeypairAndStore: async context => {
       const keyType = context.vcMetadata?.downloadKeyType;
       const keypair = await generateKeyPair(keyType);
+      // A new key replaces the one a presentment may still hold.
+      forgetPresentmentKey();
       if ((keyType != 'ES256' && keyType != 'RS256') || isIOS())
         await RNSecureKeystoreModule.storeGenericKey(
           keypair.publicKey as string,

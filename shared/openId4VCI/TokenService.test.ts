@@ -9,6 +9,9 @@ jest.mock('../vciClient/VciClient', () => ({
   },
 }));
 
+import {p256} from '@noble/curves/p256';
+import base64url from 'base64url';
+import {Buffer} from 'buffer';
 import {sendTokenRequest} from './TokenService';
 
 type FakeResponseOptions = {
@@ -181,6 +184,86 @@ describe('sendTokenRequest', () => {
 
     const [url] = (global.fetch as jest.Mock).mock.calls[0];
     expect(url).toBe('https://proxy.example.com/token');
+  });
+
+  describe('with private_key_jwt client authentication', () => {
+    const clientAuthentication = {
+      clientId: 'wallet-client',
+      privateJwk: JSON.stringify({
+        kty: 'EC',
+        crv: 'P-256',
+        d: base64url(Buffer.from(p256.utils.randomPrivateKey())),
+      }),
+      audience: 'https://as.example.com',
+    };
+
+    const sentForm = (call: number) =>
+      new URLSearchParams((global.fetch as jest.Mock).mock.calls[call][1].body);
+
+    it('sends the client assertion and the configured client_id', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce(
+        fakeResponse({ok: true, body: '{"access_token":"t"}'}),
+      );
+
+      await sendTokenRequest(
+        {
+          grantType: 'urn:ietf:params:oauth:grant-type:pre-authorized_code',
+          tokenEndpoint: 'https://as.example.com/token',
+          preAuthCode: 'code',
+          clientId: 'wallet',
+        },
+        null,
+        clientAuthentication,
+      );
+
+      const form = sentForm(0);
+      expect(form.get('client_id')).toBe('wallet-client');
+      expect(form.get('client_assertion_type')).toBe(
+        'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      );
+      const claims = JSON.parse(
+        base64url.decode(form.get('client_assertion')!.split('.')[1]),
+      );
+      expect(claims.aud).toBe('https://as.example.com');
+    });
+
+    it('signs a fresh assertion for the DPoP nonce retry', async () => {
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce(
+          fakeResponse({
+            ok: false,
+            status: 400,
+            body: '{"error":"use_dpop_nonce"}',
+            nonce: 'server-nonce',
+          }),
+        )
+        .mockResolvedValueOnce(
+          fakeResponse({ok: true, body: '{"access_token":"t"}'}),
+        );
+      mockGenerateTokenDPoPProof.mockResolvedValueOnce('proof-b');
+
+      await sendTokenRequest(
+        {...baseRequest, dpopProof: 'proof-a'},
+        null,
+        clientAuthentication,
+      );
+
+      expect(sentForm(1).get('client_assertion')).not.toBe(
+        sentForm(0).get('client_assertion'),
+      );
+    });
+
+    it('sends no client assertion without client authentication', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce(
+        fakeResponse({ok: true, body: '{"access_token":"t"}'}),
+      );
+
+      await sendTokenRequest({...baseRequest, clientId: 'wallet'});
+
+      const form = sentForm(0);
+      expect(form.get('client_id')).toBe('wallet');
+      expect(form.has('client_assertion')).toBe(false);
+    });
   });
 
   it('throws when tokenEndpoint is missing', async () => {

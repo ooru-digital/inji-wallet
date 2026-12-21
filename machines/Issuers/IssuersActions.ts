@@ -42,6 +42,8 @@ import VciClient from '../../shared/vciClient/VciClient';
 import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
 import {getFaceAttribute} from '../../components/VC/common/VCUtils';
 import {prefetchPortraits} from '../../shared/snapKyc/compressFaceImage';
+import {withCredentialDisplay} from '../../shared/openId4VCI/credentialDisplay';
+import {forgetPresentmentKey} from '../../shared/mdoc/presentmentKeyCache';
 
 const {RNSecureKeystoreModule} = NativeModules;
 
@@ -52,6 +54,7 @@ const ISSUANCE_FAILURE_ERROR_MESSAGES: Partial<
   [IssuanceFailure.PRE_AUTHORIZED_CODE_INVALID]:
     ErrorMessage.PRE_AUTHORIZED_CODE_INVALID,
   [IssuanceFailure.OFFER_ALREADY_USED]: ErrorMessage.OFFER_ALREADY_USED,
+  [IssuanceFailure.ISSUER_COULD_NOT_ISSUE]: ErrorMessage.ISSUER_COULD_NOT_ISSUE,
   [IssuanceFailure.RATE_LIMITED]: ErrorMessage.TOO_MANY_REQUESTS,
 };
 
@@ -184,6 +187,8 @@ export const IssuersActions = (model: any) => {
           context.privateKey,
           keyType,
         );
+      // Once the new key is stored, nothing read before it may be kept.
+      forgetPresentmentKey();
     },
 
     storeVerifiableCredentialMeta: send(
@@ -385,6 +390,21 @@ export const IssuersActions = (model: any) => {
         return event.cNonce;
       },
     }),
+    // The issuer the offer download got the card from. It used to be set only by a trust prompt or
+    // a proof request during the download; when neither came (an issuer already trusted, a card
+    // without proof), it stayed as it was, so the next step asked for the metadata of {} or of an
+    // earlier download's issuer (credflow-api#5637). The download's own result is used first.
+    setCredentialOfferIssuerFromDownload: model.assign({
+      credentialOfferCredentialIssuer: (context: any, event: any) => {
+        const fromDownload = event.data?.credentialIssuer;
+        if (typeof fromDownload === 'string' && fromDownload) {
+          return fromDownload;
+        }
+        return typeof context.credentialOfferCredentialIssuer === 'string'
+          ? context.credentialOfferCredentialIssuer
+          : '';
+      },
+    }),
     setCredentialConfigurationId: model.assign({
       credentialConfigurationId: (_: any, event: any) => {
         return event.data.credentialConfigurationId;
@@ -402,9 +422,11 @@ export const IssuersActions = (model: any) => {
         ) {
           credentialTypes.push({
             id: credentialConfigurationId,
-            ...issuerMetadata.credential_configurations_supported[
-              credentialConfigurationId
-            ],
+            ...withCredentialDisplay(
+              issuerMetadata.credential_configurations_supported[
+                credentialConfigurationId
+              ],
+            ),
           });
           return credentialTypes[0];
         }

@@ -30,6 +30,7 @@ import {
   startSnapKycLiveness,
 } from '../../shared/snapKyc/SnapKycLiveness';
 import {compareProbeWithVcFace} from '../../shared/snapKyc/compareProbeWithVcFace';
+import {hasJpeg2000Portrait} from '../../shared/snapKyc/imageData';
 import {
   allPortraitsUsable,
   extractReferenceFaceBase64,
@@ -84,8 +85,11 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
       // face can't be verified against it. This used to stop only when *no* photo was usable, so
       // with several cards the selfie could match another card's photo and the card with the
       // unusable one went out too; and a value like a relative path or an SVG passed on liveness
-      // alone.
-      if (!allPortraitsUsable(props.vcImages, vcImages)) {
+      // alone. A JPEG 2000 photo can't be compared either, so it counts as unusable.
+      if (
+        !allPortraitsUsable(props.vcImages, vcImages) ||
+        hasJpeg2000Portrait(vcImages)
+      ) {
         console.warn('[SnapKYC] Credential portrait could not be loaded');
         settle(() => props.onInvalid('portraitUnavailable'));
         return;
@@ -127,6 +131,20 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
       if (outcome === 'mismatch') {
         console.warn('[SnapKYC] Face did not match credential portrait');
         settle(() => props.onInvalid('mismatch'));
+        return;
+      }
+
+      if (outcome === 'noFaceInPortrait') {
+        console.warn(
+          '[SnapKYC] The credential photo has no face to compare with',
+        );
+        settle(() => props.onInvalid('portraitHasNoFace'));
+        return;
+      }
+
+      if (outcome === 'timedOut') {
+        console.warn('[SnapKYC] The face match did not answer in time');
+        settle(() => props.onInvalid('notVerified'));
         return;
       }
 
@@ -219,13 +237,16 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
 /**
  * Why the face check failed, so the failure page can say what to do: `mismatch` (the face is not
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
- * errored) or `portraitUnavailable` (the credential's photo could not be loaded, e.g. offline).
+ * errored or did not answer in time), `portraitUnavailable` (the credential's photo could not be
+ * loaded, e.g. offline), `portraitInsecure` (the photo link is not https) or `portraitHasNoFace`
+ * (the credential's photo has no face in it).
  */
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
   | 'portraitUnavailable'
-  | 'portraitInsecure';
+  | 'portraitInsecure'
+  | 'portraitHasNoFace';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -278,11 +299,18 @@ export const FaceVerificationFailedView: React.FC<{
   const {t} = useTranslation('FaceScanner');
   const {c} = useRevampTheme();
   const insets = useSafeAreaInsets();
-  // The tips are about the selfie; they don't help when the card's photo could not be loaded.
-  const tips =
-    reason === 'portraitUnavailable' || reason === 'portraitInsecure'
-      ? []
-      : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // The tips are about the selfie; they don't help when the card's photo is the problem.
+  const photoProblem =
+    reason === 'portraitUnavailable' ||
+    reason === 'portraitInsecure' ||
+    reason === 'portraitHasNoFace';
+  const tips = photoProblem
+    ? []
+    : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  // Another selfie can't help with an http photo link (an issuer set-up problem) or a card
+  // photo with no face in it.
+  const canRetry =
+    reason !== 'portraitInsecure' && reason !== 'portraitHasNoFace';
   const message =
     reason === 'mismatch'
       ? t('notMatchedMessage')
@@ -290,6 +318,8 @@ export const FaceVerificationFailedView: React.FC<{
       ? t('portraitUnavailableMessage')
       : reason === 'portraitInsecure'
       ? t('portraitInsecureMessage')
+      : reason === 'portraitHasNoFace'
+      ? t('portraitHasNoFaceMessage')
       : t('notVerifiedMessage');
 
   return (
@@ -308,8 +338,7 @@ export const FaceVerificationFailedView: React.FC<{
           onBack={onCancel}
           actions={
             <>
-              {/* An http photo link is an issuer set-up problem: trying again can't help. */}
-              {reason !== 'portraitInsecure' && (
+              {canRetry && (
                 <Pressable
                   {...testIDProps('faceVerificationRetry')}
                   onPress={onRetry}

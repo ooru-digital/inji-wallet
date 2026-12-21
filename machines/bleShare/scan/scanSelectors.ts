@@ -4,6 +4,7 @@ import {VCMetadata} from '../../../shared/VCMetadata';
 import {
   getMosipLogo,
   getFaceAttribute,
+  photoOrUndefined,
 } from '../../../components/VC/common/VCUtils';
 
 type State = StateFrom<typeof scanMachine>;
@@ -37,11 +38,15 @@ export function selectCredential(state: State) {
 
 export function selectVerifiableCredentialData(state: State) {
   const vcMetadata = new VCMetadata(state.context.selectedVc?.vcMetadata);
+  const selectedVc = state.context.selectedVc;
+  // The stored credential is under `verifiableCredential` (where an mdoc or SD-JWT card keeps its
+  // processedCredential); passing the whole selectedVc found no photo for those, so sharing them
+  // over Bluetooth asked for no selfie.
+  const format = selectedVc?.format;
   const faceField =
-    getFaceAttribute(
-      state.context.selectedVc,
-      state.context.selectedVc?.format,
-    ) ?? state.context.selectedVc?.credential?.biometrics?.face;
+    getFaceAttribute(selectedVc?.verifiableCredential, format) ??
+    getFaceAttribute(selectedVc, format) ??
+    photoOrUndefined(selectedVc?.credential?.biometrics?.face);
   return [
     {
       vcMetadata: vcMetadata,

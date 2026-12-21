@@ -1,14 +1,19 @@
-import {claimPathPointersToJsonPath} from './OpenID4VPHelper';
 import {
+  ClaimDisclosurePath,
   DisclosuresByRequest,
   MatchingVcsResult,
   MatchResult,
   VCInfo,
 } from './openid4vp.types';
 
+function pathKey(path: ClaimDisclosurePath): string {
+  return Array.isArray(path) ? JSON.stringify(path) : path;
+}
+
 /**
  * The claims each DCQL credential query asks of each card it matched, keyed by query id and then
  * VC key. A DCQL request names the exact claims to disclose, so they are not the holder's to pick.
+ * Paths stay as DCQL path-pointer arrays (especially for mdoc `[namespace, elementIdentifier]`).
  * Kept per query: a card matched by two queries discloses, for each, only that query's claims.
  * Returns undefined for presentation-definition requests, where the holder picks them.
  */
@@ -26,14 +31,17 @@ export function toDcqlDisclosuresByRequest(
   }
   const disclosuresByRequest: DisclosuresByRequest = {};
   (matches as Array<[string, MatchResult]>).forEach(([queryId, match]) => {
-    const byVc: Record<string, string[]> = {};
+    const byVc: Record<string, ClaimDisclosurePath[]> = {};
     match.matchingVcs?.forEach(({matchingVcInfo, matchedClaims}) => {
-      const paths = (matchedClaims ?? []).map(claim =>
-        claimPathPointersToJsonPath(claim.path),
-      );
-      byVc[matchingVcInfo.vcKey] = Array.from(
-        new Set([...(byVc[matchingVcInfo.vcKey] ?? []), ...paths]),
-      );
+      const paths = (matchedClaims ?? []).map(claim => claim.path);
+      const merged = [...(byVc[matchingVcInfo.vcKey] ?? []), ...paths];
+      const seen = new Set<string>();
+      byVc[matchingVcInfo.vcKey] = merged.filter(path => {
+        const key = pathKey(path);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     });
     disclosuresByRequest[queryId] = byVc;
   });
@@ -61,3 +69,4 @@ export function selectedDisclosuresByRequest(
   });
   return disclosures;
 }
+
