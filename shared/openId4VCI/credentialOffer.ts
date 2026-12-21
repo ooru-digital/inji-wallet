@@ -116,6 +116,20 @@ export async function getOfferedCredentialConfigurationIds(
 }
 
 /**
+ * The `credential_issuer` of an offer given inline (`credential_offer=`), as `withOfferInline`
+ * returns it; '' when there is none. Used when the download's result doesn't name its issuer.
+ */
+export function credentialIssuerOfInlineOffer(offer: string): string {
+  try {
+    const inline = parseQueryParams(offer).credential_offer;
+    const issuer = inline ? JSON.parse(inline)?.credential_issuer : undefined;
+    return typeof issuer === 'string' ? issuer : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Display names, in the current language, of the given credential configurations from the
  * issuer's metadata. Configurations without a display name are left out.
  */
