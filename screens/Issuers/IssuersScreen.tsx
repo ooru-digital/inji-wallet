@@ -104,6 +104,14 @@ export const IssuersScreen: React.FC<
   const [addedVcMetadata, setAddedVcMetadata] = useState<VCMetadata | null>(
     null,
   );
+  // A new offer opened while this screen still shows the last added card comes with a new
+  // download. Without this the success screen stayed on top of it: the offer was spent on the
+  // issuer's side, its card never shown, and lost on "View in Wallet" (credflow-api#5902).
+  const issuerService = (props.route.params as IssuersScreenParams | undefined)
+    ?.service;
+  useEffect(() => {
+    setAddedVcMetadata(null);
+  }, [issuerService]);
 
   const isVerificationFailed = controller.verificationErrorMessage !== '';
 

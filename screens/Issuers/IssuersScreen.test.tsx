@@ -4,6 +4,12 @@ import {Pressable, Text} from 'react-native';
 import {fireEvent, render} from '@testing-library/react-native';
 import {IssuersScreen} from './IssuersScreen';
 
+// The issuer list waits on InteractionManager, which needs setImmediate; jsdom has none.
+(global as any).setImmediate ??= (
+  fn: (...args: any[]) => void,
+  ...args: any[]
+) => setTimeout(fn, 0, ...args);
+
 // The shared jest setup stubs out useEffect and useState; this screen's flows need them.
 const {useEffect, useState} = jest.requireActual('react');
 Object.assign(React, {useEffect, useState});
@@ -83,6 +89,25 @@ jest.mock('./CredentialTypeSelectionScreen', () => ({
 }));
 jest.mock('./ReplaceCredentialSelectionScreen', () => ({
   ReplaceCredentialSelectionScreen: () => null,
+}));
+jest.mock('../../components/addCredential/AddedToWalletScreen', () => {
+  const {Text} = jest.requireActual('react-native');
+  return {
+    AddedToWalletScreen: (props: any) => (
+      <Text testID="addedToWallet">{props.vcMetadata.name}</Text>
+    ),
+  };
+});
+jest.mock('../../shared/VCMetadata', () => ({
+  VCMetadata: class {
+    name: string;
+    constructor(metadata: any) {
+      this.name = metadata.name;
+    }
+    getVcKey() {
+      return this.name;
+    }
+  },
 }));
 jest.mock('./TransactionCodeScreen', () => ({
   TransactionCodeModal: () => null,
@@ -451,5 +476,53 @@ describe('IssuersScreen opened from an Add to Wallet link', () => {
 
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
     expect(mockController.QR_CODE_SCANNED).toHaveBeenCalledTimes(1);
+  });
+  // credflow-api#5902: a second offer opened from the "Added to Your Wallet" screen was read
+  // (and so spent) by a new download hidden under that screen, then lost on "View in Wallet".
+  it('leaves the added card for a new offer opened over it, so its download shows', () => {
+    const firstOffer = {
+      params: {credentialOfferUrl, service: {id: 'first'}},
+    } as any;
+    mockController = {
+      ...mockController,
+      isDownloadSuccess: true,
+      downloadedVcMetadata: {name: 'first card'},
+    };
+    const {getByTestId, queryByTestId, rerender} = render(
+      <IssuersScreen navigation={navigation as any} route={firstOffer} />,
+    );
+    expect(getByTestId('addedToWallet')).toBeTruthy();
+
+    const secondOffer = {
+      params: {credentialOfferUrl, service: {id: 'second'}},
+    } as any;
+    mockController = {
+      ...baseController(),
+      isQrScanning: true,
+      trustedIssuerConsentStatus: 'needsConsent',
+      isConsentRequested: true,
+    };
+    rerender(
+      <IssuersScreen navigation={navigation as any} route={secondOffer} />,
+    );
+
+    expect(queryByTestId('addedToWallet')).toBeNull();
+    expect(getByTestId('trustIssuerSheet')).toBeTruthy();
+  });
+
+  it('keeps showing the added card while the same download stays open', () => {
+    const offer = {params: {credentialOfferUrl, service: {id: 'only'}}} as any;
+    mockController = {
+      ...mockController,
+      isDownloadSuccess: true,
+      downloadedVcMetadata: {name: 'the card'},
+    };
+    const {getByTestId, rerender} = render(
+      <IssuersScreen navigation={navigation as any} route={offer} />,
+    );
+    mockController = {...mockController, isDownloadSuccess: false};
+    rerender(<IssuersScreen navigation={navigation as any} route={offer} />);
+
+    expect(getByTestId('addedToWallet')).toBeTruthy();
   });
 });
