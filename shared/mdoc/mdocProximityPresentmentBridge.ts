@@ -7,6 +7,7 @@ import {KeyTypes} from '../cryptoutil/KeyTypes';
 import {isAndroid, isIOS} from '../constants';
 import {getJWK} from '../openId4VCI/Utils';
 import {loadPersistedMdocProximityFull} from './mdocProximitySessionStore';
+import {getPresentmentKeyPair} from './presentmentKeyCache';
 import {isMdocPresentmentEngineAvailable} from './presentment';
 import type {Iso18013PresentmentParams} from './iso18013PresentmentInterop';
 
@@ -129,7 +130,8 @@ export async function buildIso18013PresentmentParamsForVc(
 
   if (isIOS()) {
     try {
-      const kp = await fetchKeyPair(KeyTypes.ES256);
+      // Kept for a few minutes after Face ID, so reopening the card doesn't ask every time.
+      const kp = await getPresentmentKeyPair();
       const pk = kp?.privateKey as Buffer | string | undefined;
       const pub = kp?.publicKey as Buffer | string | undefined;
       if (pk) {

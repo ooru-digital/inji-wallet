@@ -234,7 +234,7 @@ describe('openID4VPSelectors', () => {
                     credentialTypes: ['type1'],
                     credential: {
                       credentialSubject: {
-                        face: 'faceData',
+                        face: 'data:image/png;base64,ZmFjZURhdGE=',
                       },
                     },
                   },
@@ -248,7 +248,7 @@ describe('openID4VPSelectors', () => {
       const result = selectVerifiableCredentialsData(state);
       expect(result).toHaveLength(1);
       expect(result[0].issuer).toBe('TestIssuer');
-      expect(result[0].face).toBe('faceData');
+      expect(result[0].face).toBe('data:image/png;base64,ZmFjZURhdGE=');
     });
 
     it('finds a portrait stored as photo, as CredIssuer credentials do', () => {
@@ -709,7 +709,7 @@ describe('openID4VPSelectors', () => {
                 },
                 credential: {
                   biometrics: {
-                    face: 'biometric-face-data',
+                    face: 'data:image/png;base64,YmlvbWV0cmljRmFjZQ==',
                   },
                 },
                 verifiableCredential: {},
@@ -720,7 +720,7 @@ describe('openID4VPSelectors', () => {
       };
 
       const result = selectVerifiableCredentialsData(mockState);
-      expect(result[0].face).toBe('biometric-face-data');
+      expect(result[0].face).toBe('data:image/png;base64,YmlvbWV0cmljRmFjZQ==');
     });
 
     it('should handle empty selectedVCs', () => {

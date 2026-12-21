@@ -38,6 +38,7 @@ import {Buffer} from 'buffer';
 import {VC} from './VerifiableCredential/VCMetaMachine/vc';
 import {isVCStorageInitialised} from '../shared/fileStorage';
 import {clearApiMemoryCache} from '../shared/apiMemoryCache';
+import {forgetPresentmentKey} from '../shared/mdoc/presentmentKeyCache';
 
 export const keyinvalidatedString =
   'Key Invalidated due to biometric enrollment';
@@ -56,8 +57,6 @@ const model = createModel(
     events: {
       KEY_RECEIVED: (key: string) => ({key}),
       READY: () => ({}),
-      TRY_AGAIN: () => ({}),
-      IGNORE: () => ({}),
       GET: (key: string) => ({key}),
       GET_VCS_DATA: (key: string) => ({key}),
       EXPORT: () => ({}),
@@ -69,6 +68,7 @@ const model = createModel(
         request,
       }),
       RETRY_BIOMETRIC: () => ({}),
+      RETRY_SETUP: () => ({}),
       SET: (key: string, value: unknown) => ({key, value}),
       APPEND: (key: string, value: unknown) => ({key, value}),
       PREPEND: (key: string, value: unknown) => ({key, value}),
@@ -114,8 +114,10 @@ export const storeMachine =
             onDone: [
               {
                 cond: 'hasData',
+                // Without a hardware-backed keystore the wallet can't protect its storage key,
+                // and this fork has no software fallback (there is no software key to fall back to).
                 target: !isHardwareKeystoreExists
-                  ? 'gettingEncryptionKey'
+                  ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
               },
               {
@@ -129,8 +131,10 @@ export const storeMachine =
             src: 'clearKeys',
             onDone: [
               {
+                // Without a hardware-backed keystore the wallet can't protect its storage key,
+                // and this fork has no software fallback (there is no software key to fall back to).
                 target: !isHardwareKeystoreExists
-                  ? 'gettingEncryptionKey'
+                  ? 'unsupportedDevice'
                   : 'checkEncryptionKey',
               },
             ],
@@ -145,44 +149,6 @@ export const storeMachine =
               target: 'ready',
             },
             ERROR: {
-              target: 'generatingEncryptionKey',
-            },
-          },
-        },
-        gettingEncryptionKey: {
-          invoke: {
-            src: 'getEncryptionKey',
-          },
-          on: {
-            KEY_RECEIVED: {
-              actions: ['setEncryptionKey'],
-              target: 'ready',
-            },
-            ERROR: {
-              target: 'checkStorageInitialisation',
-            },
-          },
-        },
-        checkStorageInitialisation: {
-          invoke: {
-            src: 'checkStorageInitialisedOrNot',
-          },
-          on: {
-            ERROR: {
-              target: 'failedReadingKey',
-              actions: sendParent('ERROR'),
-            },
-            READY: {
-              target: 'generatingEncryptionKey',
-            },
-          },
-        },
-        failedReadingKey: {
-          on: {
-            TRY_AGAIN: {
-              target: 'gettingEncryptionKey',
-            },
-            IGNORE: {
               target: 'generatingEncryptionKey',
             },
           },
@@ -205,8 +171,29 @@ export const storeMachine =
 
             ERROR: {
               actions: log('Generating encryption key failed'),
+              target: 'setupFailed',
             },
           },
+        },
+        // Stops here and tells the app, which shows why it can't run on this phone instead of a
+        // blank screen.
+        unsupportedDevice: {
+          entry: [
+            // Logged and reported, so a phone turned away here can still be diagnosed.
+            () => {
+              console.error(
+                'Storage not opened: this phone has no hardware-backed keystore',
+              );
+              sendErrorEvent(
+                getErrorEventData(
+                  TelemetryConstants.FlowType.appLogin,
+                  '',
+                  'Unsupported device: no hardware-backed keystore',
+                ),
+              );
+            },
+            sendParent('UNSUPPORTED_DEVICE'),
+          ],
         },
         resettingStorage: {
           invoke: {
@@ -219,8 +206,34 @@ export const storeMachine =
             onError: [
               {
                 actions: log('Resetting storage failed'),
+                target: 'setupFailed',
               },
             ],
+          },
+        },
+        // The storage key couldn't be made (most often: no screen lock on the phone, which an
+        // auth-bound key needs) or the new storage couldn't be cleared. Without this the app
+        // stayed on a blank page; now it says so, and waits for the holder to try again.
+        setupFailed: {
+          entry: [
+            (_, event: any) => {
+              const reason = String(event?.error ?? event?.data ?? 'unknown');
+              console.error(
+                'Storage not opened: setting it up failed:',
+                reason,
+              );
+              sendErrorEvent(
+                getErrorEventData(
+                  TelemetryConstants.FlowType.appLogin,
+                  '',
+                  `Storage setup failed: ${reason}`,
+                ),
+              );
+            },
+            sendParent('STORAGE_SETUP_FAILED'),
+          ],
+          on: {
+            RETRY_SETUP: 'generatingEncryptionKey',
           },
         },
         // Waits for the holder to ask again, instead of checking the key at once, which brought the
@@ -415,6 +428,8 @@ export const storeMachine =
       services: {
         clear: () => clear(),
         clearKeys: () => async _ => {
+          // The kept presentment key must not outlive the keys it was read from.
+          forgetPresentmentKey();
           if (isIOS()) {
             const {RNSecureKeystoreModule} = NativeModules;
             await RNSecureKeystoreModule.clearKeys();
@@ -491,21 +506,6 @@ export const storeMachine =
             callback(
               model.events.ERROR(
                 new Error('Could not get the android Key alias'),
-              ),
-            );
-          }
-        },
-
-        checkStorageInitialisedOrNot: () => async callback => {
-          const isDirectoryExist = await isVCStorageInitialised();
-          if (!isDirectoryExist) {
-            callback(model.events.READY());
-          } else {
-            callback(
-              model.events.ERROR(
-                new Error(
-                  'vc directory exists and decryption key is not available',
-                ),
               ),
             );
           }
@@ -646,35 +646,9 @@ export const storeMachine =
             }
           });
         },
-        getEncryptionKey: () => async callback => {
-          const existingCredentials = '';
-          if (existingCredentials) {
-            console.log('Credentials successfully loaded for user');
-            callback(model.events.KEY_RECEIVED(existingCredentials.password));
-          } else {
-            sendErrorEvent(
-              getErrorEventData(
-                TelemetryConstants.FlowType.fetchData,
-                '',
-                'Could not get keychain credentials',
-              ),
-            );
-            console.error('Credentials failed to load for user');
-            callback(
-              model.events.ERROR(
-                new Error('Could not get keychain credentials.'),
-              ),
-            );
-          }
-        },
         generateEncryptionKey: () => async callback => {
-          if (!isHardwareKeystoreExists) {
-            callback(
-              model.events.ERROR(
-                new Error('Could not generate keychain credentials.'),
-              ),
-            );
-          } else {
+          // A failure here used to escape the service unseen, leaving start-up on a blank page.
+          try {
             const isBiometricsEnabled =
               await RNSecureKeystoreModule.hasBiometricsEnabled();
             await RNSecureKeystoreModule.generateKey(
@@ -684,6 +658,10 @@ export const storeMachine =
             );
             await RNSecureKeystoreModule.generateHmacshaKey(HMAC_ALIAS);
             callback(model.events.KEY_RECEIVED(''));
+          } catch (e) {
+            callback(
+              model.events.ERROR(e instanceof Error ? e : new Error(String(e))),
+            );
           }
         },
       },
@@ -1023,6 +1001,7 @@ export async function removeTamperedVcMetaData(
 export async function clear() {
   try {
     console.warn('clearing entire storage');
+    forgetPresentmentKey();
     if (isHardwareKeystoreExists) {
       RNSecureKeystoreModule.clearKeys();
     }

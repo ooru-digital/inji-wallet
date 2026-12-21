@@ -33,6 +33,7 @@ import {didKeyVerificationMethod} from '../cryptoutil/didKey';
 import {
   BindingMethod,
   DEFAULT_BINDING_METHOD,
+  EQUIVALENT_BINDING_METHOD,
   WALLET_BINDING_PREFERENCE,
 } from './BindingMethods';
 import {VCFormat} from '../VCFormat';
@@ -359,6 +360,7 @@ export enum ErrorMessage {
   NETWORK_REQUEST_FAILED = 'networkRequestFailed',
   PRE_AUTHORIZED_CODE_INVALID = 'preAuthorizedCodeInvalid',
   OFFER_ALREADY_USED = 'offerAlreadyUsed',
+  ISSUER_COULD_NOT_ISSUE = 'issuerCouldNotIssue',
   TOO_MANY_REQUESTS = 'tooManyRequests',
   KEY_MANAGEMENT_ERROR = 'unknown_error',
   WALLET_GENERIC_ERROR = 'unknown_error',
@@ -749,7 +751,11 @@ export function selectBindingMethod(
     return fallback;
   }
 
-  const advertised = new Set(cryptographicBindingMethodsSupported);
+  const advertised = new Set(
+    cryptographicBindingMethodsSupported.map(
+      method => EQUIVALENT_BINDING_METHOD[method] ?? method,
+    ),
+  );
 
   return (
     WALLET_BINDING_PREFERENCE.find(bindingMethod =>

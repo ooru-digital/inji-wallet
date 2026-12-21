@@ -1,4 +1,4 @@
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {BackHandler, ScrollView, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {useSelector} from '@xstate/react';
@@ -7,6 +7,7 @@ import {PinInput} from '../components/PinInput';
 import {PasscodeRouteProps} from '../routes';
 import {usePasscodeScreen} from './PasscodeScreenController';
 import {hashData} from '../shared/commonUtil';
+import {isWeakPasscode} from '../shared/passcodeStrength';
 import {argon2iConfig} from '../shared/constants';
 import {
   getEndEventData,
@@ -69,8 +70,32 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
     return () => backHandler.remove();
   }, []);
 
+  // Hashing takes a moment; only the latest entry's hash may move the screen on. Going back or
+  // leaving the screen also makes a hash still running stale.
+  const latestEntry = useRef(0);
+  useEffect(
+    () => () => {
+      latestEntry.current += 1;
+    },
+    [],
+  );
+
   const setPasscode = async (passcode: string) => {
+    const entry = ++latestEntry.current;
+    if (isWeakPasscode(passcode)) {
+      // Counted like a mismatch, so weak-PIN rejections show up in the retry numbers.
+      incrementRetryCount(
+        getEventType(isSettingUp),
+        TelemetryConstants.Screens.passcode,
+      );
+      controller.setError(t('weakPasscode'));
+      setAttempt(a => a + 1);
+      return;
+    }
     const data = await hashData(passcode, controller.storedSalt, argon2iConfig);
+    if (entry !== latestEntry.current) {
+      return;
+    }
     controller.setError('');
     controller.setPasscode(data);
   };
@@ -101,6 +126,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
       }
       error={controller.error}
       onBack={() => {
+        latestEntry.current += 1;
         if (controller.passcode !== '') {
           controller.setPasscode('');
           controller.setError('');
@@ -113,6 +139,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
           key="choose"
           testID="setPasscodePin"
           length={MAX_PIN}
+          clearKey={attempt}
           onDone={setPasscode}
           autosubmit={true}
         />
@@ -120,6 +147,7 @@ export const PasscodeScreen: React.FC<PasscodeRouteProps> = props => {
         <PasscodeVerify
           key="confirm"
           clearKey={attempt}
+          limitAttempts={false}
           testID="confirmPasscodePin"
           onSuccess={() => {
             resetRetryCount();

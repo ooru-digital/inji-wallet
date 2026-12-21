@@ -30,8 +30,8 @@ const dcqlResult = {
 describe('toDcqlDisclosuresByRequest', () => {
   it('keeps each query’s claims apart for a card both queries matched', () => {
     expect(toDcqlDisclosuresByRequest(dcqlResult)).toEqual({
-      q1: {A: ['name'], B: ['name']},
-      q2: {A: ['address'], C: ['address']},
+      q1: {A: [['name']], B: [['name']]},
+      q2: {A: [['address']], C: [['address']]},
     });
   });
 
@@ -50,7 +50,7 @@ describe('selectedDisclosuresByRequest', () => {
 
     expect(
       selectedDisclosuresByRequest({q1: ['A'], q2: ['C']}, dcql, {}),
-    ).toEqual({q1: {A: ['name']}, q2: {C: ['address']}});
+    ).toEqual({q1: {A: [['name']]}, q2: {C: [['address']]}});
   });
 
   it('shares a card selected for both queries with each query’s own claims', () => {
@@ -58,7 +58,7 @@ describe('selectedDisclosuresByRequest', () => {
 
     expect(
       selectedDisclosuresByRequest({q1: ['A'], q2: ['A']}, dcql, {}),
-    ).toEqual({q1: {A: ['name']}, q2: {A: ['address']}});
+    ).toEqual({q1: {A: [['name']]}, q2: {A: [['address']]}});
   });
 
   it('uses the claims the holder picked when the request is not DCQL', () => {

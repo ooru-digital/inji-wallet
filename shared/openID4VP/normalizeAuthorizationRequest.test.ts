@@ -246,6 +246,44 @@ describe('normalizeAuthorizationRequest', () => {
     );
   });
 
+  describe('response_uri omitted under the redirect_uri client id prefix', () => {
+    const clientId =
+      'redirect_uri%3Ahttps%3A%2F%2Fverifier.example.com%2Fresponse';
+
+    it.each(['direct_post', 'direct_post.jwt'])(
+      'takes response_uri from the client id for %s',
+      responseMode => {
+        const request = `openid4vp://authorize?client_id=${clientId}&response_mode=${responseMode}&response_type=vp_token`;
+
+        expect(normalizeAuthorizationRequest(request)).toBe(
+          request +
+            '&response_uri=https%3A%2F%2Fverifier.example.com%2Fresponse',
+        );
+      },
+    );
+
+    it('keeps a response_uri the verifier sent', () => {
+      const request = `openid4vp://authorize?client_id=${clientId}&response_mode=direct_post&response_uri=https%3A%2F%2Fother.example.com`;
+
+      expect(normalizeAuthorizationRequest(request)).toBe(request);
+    });
+
+    it('leaves a request passed by reference alone', () => {
+      const request = `openid4vp://authorize?client_id=${clientId}&request_uri=https%3A%2F%2Fverifier.example.com%2Frequest`;
+
+      expect(normalizeAuthorizationRequest(request)).toBe(request);
+    });
+
+    it.each([
+      ['another client id prefix', 'did%3Aexample%3A123', 'direct_post'],
+      ['another response mode', clientId, 'fragment'],
+    ])('leaves a request with %s alone', (_, id, responseMode) => {
+      const request = `openid4vp://authorize?client_id=${id}&response_mode=${responseMode}`;
+
+      expect(normalizeAuthorizationRequest(request)).toBe(request);
+    });
+  });
+
   it('is idempotent', () => {
     const once = normalizeAuthorizationRequest(
       'openid4vp://authorize?' + BASE64_QUERY,

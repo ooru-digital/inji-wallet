@@ -19,10 +19,18 @@ export interface VPTokenSigningResult {
 }
 
 /**
+ * A claim path to disclose: a DCQL path-pointer array, or a holder-picked / JSONPath string.
+ */
+export type ClaimDisclosurePath = string | Array<string | number | null>;
+
+/**
  * Claim paths to disclose, by credential request id (DCQL credential query or input descriptor)
  * and then VC key: a card shared for two requests discloses, for each, only that request's claims.
  */
-export type DisclosuresByRequest = Record<string, Record<string, string[]>>;
+export type DisclosuresByRequest = Record<
+  string,
+  Record<string, ClaimDisclosurePath[]>
+>;
 
 export type MatchingVcsResult =
   | MatchingVCsResultForDcql

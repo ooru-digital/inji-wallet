@@ -4,6 +4,7 @@ import {VCItemMachine} from './VCItemMachine';
 import {
   getMosipLogo,
   getFaceAttribute,
+  photoOrUndefined,
 } from '../../../components/VC/common/VCUtils';
 import {
   Credential,
@@ -52,7 +53,8 @@ export function selectVerifiableCredentialData(
     getFaceAttribute(
       state.context.verifiableCredential,
       state.context.format,
-    ) ?? state.context.credential?.biometrics?.face;
+    ) ??
+    (photoOrUndefined(state.context.credential?.biometrics?.face) as string);
 
   return {
     vcMetadata: vcMetadata,

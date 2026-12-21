@@ -5,10 +5,12 @@ import {
   VC,
 } from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {
+  claimPathPointersToJsonPath,
   isDcqlFlow,
   jsonLdCanonicalize,
   loadWalletConfig,
 } from './OpenID4VPHelper';
+import {defaultWalletConfig} from './walletConfig/WalletConfig';
 import {jsonLdExpand, parseJSON} from '../Utils';
 import {VCFormat} from '../VCFormat';
 import {getVcKey, VCMetadata} from '../VCMetadata';
@@ -20,7 +22,12 @@ import {
 } from '../../components/VC/common/VCUtils';
 import {isIOS} from '../constants';
 import {getDisclosuresForPath} from '../claimsPathMatching';
+import {filterMdocCredentialForSharing} from './mdocDisclosures';
+import {assertSupportedClientIdPrefix} from './clientIdPrefix';
+import {expandUnsignedRequestUri} from './expandUnsignedRequestUri';
+import {normalizeAuthorizationRequest} from './normalizeAuthorizationRequest';
 import {
+  ClaimDisclosurePath,
   CredentialSetOption,
   DisclosuresByRequest,
   MatchingVcsResult,
@@ -37,6 +44,8 @@ class OpenID4VP {
   private static instance: OpenID4VP | undefined;
   // The wallet config the instance's SDK was set up with, to tell when it has changed.
   private static instanceWalletConfigKey: string | undefined;
+  // client_ids of the trusted (pre-registered) verifiers in the last loaded wallet config.
+  private static trustedVerifierClientIds: ReadonlySet<string> = new Set();
   private static setupQueue: Promise<unknown> = Promise.resolve();
   // Added once for the app's lifetime, even when setting the SDK up fails and is tried again.
   private static jsonLdListenersAdded = false;
@@ -133,6 +142,14 @@ class OpenID4VP {
       );
     }
     const {walletConfig, trustedVerifiersFetched} = await loadWalletConfig();
+    OpenID4VP.trustedVerifierClientIds = new Set(
+      (Array.isArray(walletConfig.trusted_verifiers)
+        ? walletConfig.trusted_verifiers
+        : []
+      )
+        .map((verifier: any) => verifier?.client_id)
+        .filter((id: unknown): id is string => typeof id === 'string'),
+    );
     if (!trustedVerifiersFetched && walletConfig.validate_trusted_verifier) {
       // With an empty list every verifier would be rejected as untrusted: say the list couldn't
       // be fetched instead.
@@ -166,14 +183,36 @@ class OpenID4VP {
     // setAuthenticationError as an indistinguishable "undefined". getInstance() in particular
     // builds the wallet config and sets the SDK up, none of which is otherwise visible from the
     // failure.
-    let step = 'getInstance (walletConfig / initSdk)';
+    let step = 'expandUnsignedRequestUri';
     try {
+      // redirect_uri + unsigned request_uri: fetch and restated by value so the native
+      // SDK's "no signed request_uri for redirect_uri" rule does not block the suite.
+      // Wallet metadata is attached when request_uri_method=post (OpenID4VP §5.10).
+      // redirect_uri requests cannot be signed (§5.9.3), so omit signing algs (§5.10).
+      const {
+        request_object_signing_alg_values_supported: _signingAlgs,
+        ...walletMetadataForRedirectUri
+      } = defaultWalletConfig;
+      const expanded = await expandUnsignedRequestUri(
+        urlEncodedAuthorizationRequest,
+        {walletMetadata: walletMetadataForRedirectUri},
+      );
+      const authorizationRequest = normalizeAuthorizationRequest(expanded);
+
+      // Loads the wallet config first: the prefix check needs its trusted verifier ids.
+      step = 'getInstance (walletConfig / initSdk)';
       const openID4VP = await OpenID4VP.getInstance(true);
+
+      step = 'assertSupportedClientIdPrefix';
+      assertSupportedClientIdPrefix(
+        authorizationRequest,
+        OpenID4VP.trustedVerifierClientIds,
+      );
 
       step = 'InjiOpenID4VP.authenticateVerifier (native)';
       const authenticationResponse =
         await openID4VP.InjiOpenID4VP.authenticateVerifier(
-          urlEncodedAuthorizationRequest,
+          authorizationRequest,
         );
 
       step = 'JSON.parse of native response';
@@ -372,6 +411,12 @@ class OpenID4VP {
     selectedDisclosures: any,
     isDcqlRequestFlow = true,
   ) {
+    if (credentialFormat === VCFormat.mso_mdoc && isDcqlRequestFlow) {
+      return filterMdocCredentialForSharing(
+        vcData.verifiableCredential.credential,
+        selectedDisclosures,
+      );
+    }
     if (
       credentialFormat === VCFormat.mso_mdoc ||
       credentialFormat === VCFormat.ldp_vc
@@ -393,7 +438,7 @@ class OpenID4VP {
 
   private static processSdJwtVcForSharingWithSdClaimsOnly(
     vcData: VC,
-    selectedDisclosures: string[],
+    selectedDisclosures: ClaimDisclosurePath[],
   ): string {
     if (!vcData?.verifiableCredential?.credential) {
       throw new Error('Invalid VC: missing credential');
@@ -407,7 +452,8 @@ class OpenID4VP {
 
     const disclosureSet = new Set<string>();
     selectedDisclosures?.forEach(path => {
-      const disclosures = pathToDisclosures[path];
+      const key = disclosurePathKey(path);
+      const disclosures = pathToDisclosures[key];
       if (disclosures) {
         disclosures.forEach(d => disclosureSet.add(d));
       }
@@ -420,7 +466,7 @@ class OpenID4VP {
 
   private static processSdJwtVcForSharing(
     vcData: VC,
-    claimsPath: string[],
+    claimsPath: ClaimDisclosurePath[],
   ): string {
     if (!vcData?.verifiableCredential?.credential) {
       throw new Error('Invalid VC: missing credential');
@@ -434,7 +480,10 @@ class OpenID4VP {
 
     const disclosureSet = new Set<string>();
     claimsPath?.forEach(path => {
-      const disclosures = getDisclosuresForPath(pathToDisclosures, path);
+      const disclosures = getDisclosuresForPath(
+        pathToDisclosures,
+        disclosurePathKey(path),
+      );
       if (disclosures) {
         disclosures.forEach(d => disclosureSet.add(d));
       }
@@ -444,6 +493,10 @@ class OpenID4VP {
       ? [jwt, ...disclosureSet].join('~') + '~'
       : jwt + '~';
   }
+}
+
+function disclosurePathKey(path: ClaimDisclosurePath): string {
+  return Array.isArray(path) ? claimPathPointersToJsonPath(path) : path;
 }
 
 export default OpenID4VP;

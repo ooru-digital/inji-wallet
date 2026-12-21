@@ -127,7 +127,7 @@ describe('scanSelectors', () => {
     it('should return formatted credential data with face from credentialSubject', () => {
       const mockCredential = {
         credentialSubject: {
-          face: '/9j/4AAQSkZJRgABAQAAAQ...',
+          face: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ',
           gender: 'Male',
           UIN: '123456789',
         },
@@ -154,6 +154,34 @@ describe('scanSelectors', () => {
       expect(result[0].face).toBeDefined();
     });
 
+    // The mdoc's processedCredential is under verifiableCredential; passing the whole selectedVc
+    // found no photo, so sharing an mdoc over Bluetooth asked for no selfie.
+    it('finds the photo of an mdoc card', () => {
+      const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
+      const state = {
+        ...mockState,
+        context: {
+          ...mockState.context,
+          selectedVc: {
+            verifiableCredential: {
+              processedCredential: {
+                issuerSigned: {
+                  nameSpaces: {
+                    'org.iso.18013.5.1': [
+                      {elementIdentifier: 'portrait', elementValue: PHOTO},
+                    ],
+                  },
+                },
+              },
+            },
+            vcMetadata: {},
+            format: 'mso_mdoc',
+          },
+        },
+      };
+      expect(selectVerifiableCredentialData(state)[0].face).toBe(PHOTO);
+    });
+
     it('should use biometrics face when credentialSubject face is not available', () => {
       const mockCredential = {
         credentialSubject: {
@@ -161,7 +189,7 @@ describe('scanSelectors', () => {
           UIN: '123456789',
         },
         biometrics: {
-          face: '/9j/4AAQSkZJRgABAQBBBB...',
+          face: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQBBBB',
         },
         issuer: 'did:web:example.com',
         issuanceDate: '2023-01-01T00:00:00Z',
@@ -182,7 +210,9 @@ describe('scanSelectors', () => {
 
       expect(result).toBeDefined();
       expect(Array.isArray(result)).toBe(true);
-      expect(result[0].face).toBe('/9j/4AAQSkZJRgABAQBBBB...');
+      expect(result[0].face).toBe(
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQBBBB',
+      );
     });
 
     it('should handle credential without face data', () => {
