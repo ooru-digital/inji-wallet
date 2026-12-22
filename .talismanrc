@@ -29,6 +29,8 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: machines/QrLogin/QrLoginSelectors.test.ts
+    checksum: 9232baccbd848585f88baabeb18d3a00bd3d45a08b5a2278f12a6139ffe649b5
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -42,9 +44,9 @@ fileignoreconfig:
   - filename: components/VC/common/VCProcessor.ts
     checksum: e4d65665ce4ef34805578961e8dbfd9845ded937bebbe57e6da35098ad31fbd3
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 7894949f973ea15a532a5fc537e09c5993e5e54b763195302f999afe5fc87d03
+    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 221b56a2aeb73f39677cdb7c7528bfe17e49092ce785431d20b2cdfffb96d9cf
+    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
   - filename: screens/Settings/KeyManagementScreen.tsx
     checksum: bcee7f81ce1bb46b73927834b3a2b84d86f7ef065a2731610cda7ea07edc041d
   - filename: screens/Settings/KeyManagementScreen.tsx
