@@ -622,15 +622,20 @@ export const storeMachine =
                   {e},
                 ),
               );
+              // These two only told the app, so whoever asked waited for an answer that never
+              // came: the card list stayed "loading" and Home's refresh spinner never stopped
+              // (credflow-api#5899). The asker now gets the error too.
               if (e.message.includes(keyinvalidatedString)) {
                 await clear();
                 callback(model.events.KEY_INVALIDATE_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (
                 e.message.includes('JSON') ||
                 e.message.includes('decrypt')
               ) {
                 callback(model.events.DECRYPT_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (e instanceof BiometricCancellationError) {
                 callback(
