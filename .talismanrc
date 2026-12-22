@@ -4,11 +4,13 @@ fileignoreconfig:
   - filename: shared/storageKeyRestart.ts
     checksum: 64f721efaba6c9012295730715de02e977f82355a5546faae67a8b71f2e61151
   - filename: shared/storageKeyMove.test.ts
-    checksum: 14190be277e8ffb083d3c32b78f61b6e583336f4384727da53adf5e73957c800
+    checksum: c04c766958650b667f51d6fb1e0f663995c011020b9731b723a24736cf6be53e
   - filename: shared/storageKeyMove.ts
-    checksum: 16576e1b742f96473bb353fd26f00873d1d01fb8d5658cd6ef277ce7ad703ab0
+    checksum: d043e7744a47f3528ad5b9da8a5a80f73dab4e1e576154a89adbef339c16719b
+  - filename: shared/storageKeyMove.ts
+    checksum: d043e7744a47f3528ad5b9da8a5a80f73dab4e1e576154a89adbef339c16719b
   - filename: shared/storageKeyRecords.ts
-    checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
+    checksum: 2655bf82732bca9d5fb5f45ca1f73ef4acd77832de47a99eec5ea0644926c0a4
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
