@@ -25,7 +25,14 @@ const PORTRAIT_WAIT_TIMEOUT_MS = 15000;
  */
 const PORTRAIT_DOWNLOAD_TIMEOUT_MS = 60000;
 const MAX_PORTRAIT_BYTES = 5 * 1024 * 1024;
-const PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits`;
+/**
+ * Portraits saved as the image's bytes. Earlier versions saved them as base64 text in
+ * `credential-portraits`; a new folder means the prefetch never takes one of those for a saved
+ * portrait, so it downloads them again in the background instead of the face check doing it.
+ */
+const PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits-v2`;
+const OLD_PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits`;
+let oldPortraitCacheRemoved = false;
 
 /**
  * Downloads in progress, by link. Several screens can start the face check for one share at the
@@ -98,6 +105,11 @@ export async function resolvePortraitImages(
  * The face check reads it when it needs it.
  */
 export function prefetchPortraits(images: unknown[]): void {
+  if (!oldPortraitCacheRemoved) {
+    oldPortraitCacheRemoved = true;
+    // Fails when the folder isn't there, which is the usual case.
+    unlink(OLD_PORTRAIT_CACHE_DIR).catch(() => undefined);
+  }
   Array.from(new Set(images.filter(isPortraitLink).map(image => image.trim())))
     .filter(url => !portraitRequests.has(url))
     .forEach(url => {
@@ -143,8 +155,7 @@ async function loadPortrait(url: string): Promise<string> {
  *
  * Portraits are saved as the image's bytes and read back as base64, which react-native-fs
  * produces natively. Reading them as text made the JavaScript decode the whole photo character
- * by character. Files saved as base64 text by earlier versions fail the image check here, so
- * they are deleted and downloaded again once.
+ * by character.
  */
 async function readSavedPortrait(path: string): Promise<string | undefined> {
   try {

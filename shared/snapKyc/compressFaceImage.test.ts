@@ -130,7 +130,7 @@ describe('resolvePortraitImages', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
     // Written beside the cache file, then moved into place.
     const [tempPath] = (writeFile as jest.Mock).mock.calls[0];
-    expect(tempPath).toMatch(/credential-portraits\/[0-9a-f]{64}\.\d+\.tmp$/);
+    expect(tempPath).toMatch(/credential-portraits-v2\/[0-9a-f]{64}\.\d+\.tmp$/);
     // Saved as the image's bytes, so it is read back as base64 natively.
     expect(writeFile).toHaveBeenCalledWith(tempPath, PNG_BASE64, 'base64');
     expect(moveFile).toHaveBeenCalledWith(
@@ -172,7 +172,7 @@ describe('resolvePortraitImages', () => {
       resolvePortraitImages(['https://storage.example/stale.png']),
     ).resolves.toEqual([PNG_BASE64]);
     expect(unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/credential-portraits\/[0-9a-f]{64}$/),
+      expect.stringMatching(/credential-portraits-v2\/[0-9a-f]{64}$/),
     );
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
@@ -187,27 +187,9 @@ describe('resolvePortraitImages', () => {
     ).resolves.toEqual([PNG_BASE64]);
     expect(global.fetch).not.toHaveBeenCalled();
     expect(readFile).toHaveBeenCalledWith(
-      expect.stringMatching(/credential-portraits\/[0-9a-f]{64}$/),
+      expect.stringMatching(/credential-portraits-v2\/[0-9a-f]{64}$/),
       'base64',
     );
-  });
-
-  it('downloads again a photo saved as base64 text by an earlier version', async () => {
-    // Earlier versions wrote the base64 string as text; read as base64 it is the text's bytes,
-    // which are not an image, so the file is replaced once.
-    global.fetch = respondWith({blob: async () => pngBlob as any});
-    (exists as jest.Mock).mockResolvedValueOnce(true);
-    (readFile as jest.Mock).mockResolvedValueOnce(
-      Buffer.from(PNG_BASE64, 'utf8').toString('base64'),
-    );
-
-    await expect(
-      resolvePortraitImages(['https://storage.example/old-format.png']),
-    ).resolves.toEqual([PNG_BASE64]);
-    expect(unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/credential-portraits\/[0-9a-f]{64}$/),
-    );
-    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -273,6 +255,34 @@ describe('prefetchPortraits', () => {
     expect(readFile).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
     (exists as jest.Mock).mockResolvedValue(false);
+  });
+
+  // Earlier versions saved photos as base64 text in `credential-portraits`. Taken for saved ones,
+  // they were only replaced when the face check read them: it waited for the download, and had no
+  // photo offline.
+  it('looks only in the new folder, and removes the old folder once', async () => {
+    let prefetch!: typeof prefetchPortraits;
+    let fs!: {exists: jest.Mock; unlink: jest.Mock};
+    // A fresh copy of the module, so the old folder has not been removed yet.
+    jest.isolateModules(() => {
+      prefetch = require('./compressFaceImage').prefetchPortraits;
+      fs = require('react-native-fs');
+    });
+    global.fetch = jest.fn();
+    fs.exists.mockResolvedValue(true);
+    // The usual case: there is no old folder to remove.
+    fs.unlink.mockRejectedValueOnce(new Error('no such file'));
+
+    prefetch(['https://storage.example/a.png']);
+    prefetch(['https://storage.example/b.png']);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(fs.exists).toHaveBeenCalledTimes(2);
+    for (const [path] of fs.exists.mock.calls) {
+      expect(path).toMatch(/^\/caches\/credential-portraits-v2\/[0-9a-f]{64}$/);
+    }
+    expect(fs.unlink).toHaveBeenCalledTimes(1);
+    expect(fs.unlink).toHaveBeenCalledWith('/caches/credential-portraits');
   });
 });
 
