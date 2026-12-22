@@ -28,6 +28,17 @@ const IMAGE_SIGNATURES: Array<{format: string; magic: number[]}> = [
   {format: 'webp', magic: [0x52, 0x49, 0x46, 0x46]},
 ];
 
+/**
+ * Standard-alphabet base64 with no whitespace. A single character-class loop rather than groups
+ * of four, so a photo-sized string doesn't run into Hermes' regex backtracking limit; the
+ * padding is checked by length where it is used.
+ */
+const STANDARD_BASE64_CHARS = /^[A-Za-z0-9+/]+={0,2}$/;
+const isPaddedStandardBase64 = (text: string): boolean =>
+  text.length % 4 === 0 && STANDARD_BASE64_CHARS.test(text);
+/** Enough base64 characters (12 bytes) to cover the longest image signature above. */
+const SIGNATURE_BASE64_CHARS = 16;
+
 /** Returns the detected image format, or undefined when the bytes are not an image. */
 export function detectImageFormat(bytes: Buffer): string | undefined {
   return IMAGE_SIGNATURES.find(
@@ -56,6 +67,13 @@ export function toDecodableImageBase64(value: unknown): string | undefined {
     const normalized = payload.trim().replace(/-/g, '+').replace(/_/g, '/');
     if (!normalized) {
       return undefined;
+    }
+    // Already padded standard base64: only the leading bytes say whether it is an image, so
+    // check those and keep the string. Decoding and re-encoding a whole photo in JavaScript
+    // took over half a second per photo and froze the screen while it ran.
+    if (isPaddedStandardBase64(normalized)) {
+      const head = Buffer.from(normalized.slice(0, SIGNATURE_BASE64_CHARS), 'base64');
+      return detectImageFormat(head) ? normalized : undefined;
     }
     bytes = Buffer.from(normalized, 'base64');
   } else if (Array.isArray(value)) {
@@ -149,14 +167,25 @@ export async function resolvePortraitImages(
 }
 
 /**
- * Starts loading credential portraits given as links, so they are on the device before a face
+ * Starts downloading credential portraits given as links, so they are on the device before a face
  * check needs them. Failures are left for the face check to report.
+ *
+ * A portrait already saved is left alone: reading and checking it here ran on the JavaScript
+ * thread for every card in the wallet as the share screen opened, and froze its taps for seconds.
+ * The face check reads it when it needs it.
  */
 export function prefetchPortraits(images: unknown[]): void {
-  images.filter(isPortraitLink).forEach(image => {
-    getPortrait(image.trim()).catch(() => undefined);
-  });
+  Array.from(new Set(images.filter(isPortraitLink).map(image => image.trim())))
+    .filter(url => !portraitRequests.has(url))
+    .forEach(url => {
+      exists(portraitPath(url))
+        .then(saved => (saved ? undefined : getPortrait(url)))
+        .catch(() => undefined);
+    });
 }
+
+const portraitPath = (url: string): string =>
+  `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
 
 function getPortrait(url: string): Promise<string> {
   const pending = portraitRequests.get(url);
@@ -174,7 +203,7 @@ function getPortrait(url: string): Promise<string> {
 }
 
 async function loadPortrait(url: string): Promise<string> {
-  const path = `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
+  const path = portraitPath(url);
   const saved = await readSavedPortrait(path);
   if (saved) {
     return saved;
@@ -188,13 +217,18 @@ async function loadPortrait(url: string): Promise<string> {
  * The saved portrait, when it is an image. Anything else (e.g. an error page saved before
  * downloads were checked) is deleted, so the portrait is downloaded again: passed on, it would
  * read as "no reference face" and the share would go ahead on liveness alone.
+ *
+ * Portraits are saved as the image's bytes and read back as base64, which react-native-fs
+ * produces natively. Reading them as text made the JavaScript decode the whole photo character
+ * by character. Files saved as base64 text by earlier versions fail the image check here, so
+ * they are deleted and downloaded again once.
  */
 async function readSavedPortrait(path: string): Promise<string | undefined> {
   try {
     if (!(await exists(path))) {
       return undefined;
     }
-    const image = toDecodableImageBase64(await readFile(path, 'utf8'));
+    const image = toDecodableImageBase64(await readFile(path, 'base64'));
     if (image) {
       return image;
     }
@@ -218,7 +252,7 @@ async function savePortrait(path: string, image: string): Promise<void> {
     if (!(await exists(PORTRAIT_CACHE_DIR))) {
       await mkdir(PORTRAIT_CACHE_DIR);
     }
-    await writeFile(tempPath, image, 'utf8');
+    await writeFile(tempPath, image, 'base64');
     // iOS does not replace an existing file on move.
     if (await exists(path)) {
       await unlink(path);
