@@ -108,6 +108,9 @@ let mockAliases: string[] = [];
 const makeStorageKeyFollowUnlockChoice = () =>
   moveStorageKey({newAlias: () => mockAliases.shift()!});
 
+// The window new storage keys get (STORAGE_KEY_AUTH_WINDOW): 24 hours, not the old 5 minutes.
+const WINDOW = 24 * 60 * 60;
+
 const CARD = 'VC_card-1';
 const CARD_FILE = `/vc/${CARD}.txt`;
 
@@ -168,7 +171,7 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     oldWallet(false);
     await makeStorageKeyFollowUnlockChoice();
 
-    expect(generateKey).toHaveBeenCalledWith('B', false, 300);
+    expect(generateKey).toHaveBeenCalledWith('B', false, WINDOW);
     expectEverythingUnder('B');
     expect(mockValues.get('storage.keyAlias')).toBe('B');
     expect(mockValues.get('storage.keyBinding')).toBe('none');
@@ -184,7 +187,7 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     oldWallet(true);
     await makeStorageKeyFollowUnlockChoice();
 
-    expect(generateKey).toHaveBeenCalledWith('B', true, 300);
+    expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
     expectEverythingUnder('B');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
   });
@@ -204,7 +207,7 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
 
     await makeStorageKeyFollowUnlockChoice();
 
-    expect(generateKey).toHaveBeenLastCalledWith('C', false, 300);
+    expect(generateKey).toHaveBeenLastCalledWith('C', false, WINDOW);
     expectEverythingUnder('C');
     expect(mockValues.get('storage.keyBinding')).toBe('none');
   });
@@ -322,8 +325,8 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
 
     await makeStorageKeyFollowUnlockChoice();
 
-    expect(generateKey).toHaveBeenNthCalledWith(1, 'B', false, 300);
-    expect(generateKey).toHaveBeenNthCalledWith(2, 'C', true, 300);
+    expect(generateKey).toHaveBeenNthCalledWith(1, 'B', false, WINDOW);
+    expect(generateKey).toHaveBeenNthCalledWith(2, 'C', true, WINDOW);
     expect(mockValues.get('storage.keyAlias')).toBe('C');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
     expect(mockValues.get('myVCs')).toBe('C(["card-1"])');
@@ -341,7 +344,7 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
 
     // The data was found under A, then moved to a key that follows the choice, as usual.
     expect(generateKey).toHaveBeenCalledTimes(1);
-    expect(generateKey).toHaveBeenCalledWith('B', true, 300);
+    expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
     expectEverythingUnder('B');
     expect(mockValues.get('storage.keyAlias')).toBe('B');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
@@ -374,5 +377,55 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(generateKey).not.toHaveBeenCalled();
     expect(mockValues.get('storage.keyAlias')).toBe('OLD');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+  // credflow-api#5859: a fingerprint key with the old 5-minute window asked for the fingerprint
+  // again after 5 minutes in the app. It moves once to a key with the long window.
+  it('moves a fingerprint key made with the old 5-minute window to one with the long window', async () => {
+    oldWallet(true);
+    mockValues.set('storage.keyAlias', 'A');
+    mockValues.set('storage.keyBinding', 'biometric');
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).toHaveBeenCalledTimes(1);
+    expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
+    expectEverythingUnder('B');
+    expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+    expect(mockValues.get('storage.keyAuthWindow')).toBe(String(WINDOW));
+
+    // The next start finds it up to date.
+    await makeStorageKeyFollowUnlockChoice();
+    expect(generateKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a passcode key alone: without the fingerprint it has no window to run out', async () => {
+    oldWallet(false);
+    mockValues.set('storage.keyAlias', 'A');
+    mockValues.set('storage.keyBinding', 'none');
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).not.toHaveBeenCalled();
+    expect(mockValues.get('myVCs')).toBe('A(["card-1"])');
+  });
+
+  it('finishes a move recorded before the window existed, then moves to the long window', async () => {
+    oldWallet(true);
+    // An unfinished move from the earlier version, to a fingerprint key with 5 minutes. New
+    // aliases are unique in the app; here the next one is C.
+    mockAliases = ['C'];
+    mockAlias.fallback = 'B';
+    mockValues.set(
+      'storage.keyMove',
+      JSON.stringify({from: 'A', to: 'B', binding: 'biometric'}),
+    );
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).toHaveBeenCalledTimes(1);
+    expect(generateKey).toHaveBeenCalledWith('C', true, WINDOW);
+    expectEverythingUnder('C');
+    expect(mockValues.get('storage.keyAlias')).toBe('C');
+    expect(mockValues.get('storage.keyAuthWindow')).toBe(String(WINDOW));
+    expect(mockValues.has('storage.keyMove')).toBe(false);
   });
 });
