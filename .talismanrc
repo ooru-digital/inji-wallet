@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: machines/store.answersAsker.test.ts
+    checksum: 897f59f5bfb5ba4372271ac13ca65b7101a0e1dc80bc1c17643923c1b72410cd
   - filename: machines/store.unreadableList.test.ts
     checksum: fdd87f5613c5fbad95ce99fce4c91dc71dee4d3b5c9d59f74ad5d84e1db4b631
   - filename: shared/snapKyc/compressFaceImage.test.ts
