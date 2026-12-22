@@ -81,10 +81,10 @@ function newStorageKeyAlias(): string {
 export async function makeStorageKeyFollowUnlockChoice({
   newAlias = newStorageKeyAlias,
 }: {newAlias?: () => string} = {}): Promise<void> {
+  await dropStaleKeyRecord();
   let move = readMove();
   const resumed = !!move;
   if (!move) {
-    await dropStaleKeyRecord();
     const current = loadStorageKeyAlias();
     const wanted = await wantedBinding();
     if (
@@ -124,25 +124,44 @@ export async function makeStorageKeyFollowUnlockChoice({
  * key can, the data is under the first key: the records go back to it, and the move below takes
  * it from there. Nothing is moved or deleted here, and a wallet whose settings the recorded key
  * opens is left alone.
+ *
+ * An unfinished move recorded from such a stale key can't finish either (nothing is under its
+ * `from`), so it is dropped too, but only when neither its `from` nor its `to` opens the settings:
+ * during a real move they are always under one of the two.
  */
 async function dropStaleKeyRecord() {
   const recorded = MMKV.getString(STORAGE_KEY_ALIAS_RECORD);
-  if (!recorded || recorded === ENCRYPTION_ID) {
+  const move = readMove();
+  const named = [recorded, move?.from, move?.to].filter(
+    (alias): alias is string => !!alias,
+  );
+  // No record, or one that names the first key: the data is where the records say.
+  if (!recorded || named.includes(ENCRYPTION_ID)) {
     return;
   }
+  const candidates = [...new Set(named)];
   const encryptedSettings = await storedSettings();
+  if (encryptedSettings === undefined) {
+    return;
+  }
+  for (const alias of candidates) {
+    if ((await decryptIfThisKey(encryptedSettings, alias)) !== undefined) {
+      return;
+    }
+  }
   if (
-    encryptedSettings === undefined ||
-    (await decryptIfThisKey(encryptedSettings, recorded)) !== undefined ||
     (await decryptIfThisKey(encryptedSettings, ENCRYPTION_ID)) === undefined
   ) {
     return;
   }
   console.warn(
-    `[storage key] The data is under ${ENCRYPTION_ID}, not the recorded ${recorded}: using it`,
+    `[storage key] The data is under ${ENCRYPTION_ID}, not the recorded ${candidates.join(
+      ', ',
+    )}: using it`,
   );
   setStringVerified(STORAGE_KEY_ALIAS_RECORD, ENCRYPTION_ID);
   MMKV.removeItem(STORAGE_KEY_BINDING_RECORD);
+  MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
   setStorageKeyAlias(ENCRYPTION_ID);
 }
 
