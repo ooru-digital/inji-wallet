@@ -53,7 +53,7 @@ export interface Typegen0 {
       | 'updateMyVcIssuerQrCode'
       | 'updateMyVcsMetadata';
     delays: never;
-    guards: 'isAnyVcTampered' | 'isSignedIn';
+    guards: 'isAnyVcTampered' | 'isSignedIn' | 'isUpdatedVcInMyVcs';
     services: 'isUserSignedAlready';
   };
   eventsCausingActions: {
@@ -106,6 +106,7 @@ export interface Typegen0 {
   eventsCausingDelays: {};
   eventsCausingGuards: {
     isAnyVcTampered: 'SHOW_TAMPERED_POPUP';
+    isUpdatedVcInMyVcs: 'VC_METADATA_UPDATED';
     isSignedIn: 'done.invoke.vcMeta.ready.tamperedVCs.triggerAutoBackupForTamperedVcDeletion:invocation[0]';
   };
   eventsCausingServices: {

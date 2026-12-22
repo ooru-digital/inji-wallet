@@ -140,6 +140,7 @@ export const vcMetaMachine =
               actions: 'removeVcFromMyVcsMetadata',
             },
             VC_METADATA_UPDATED: {
+              cond: 'isUpdatedVcInMyVcs',
               actions: ['updateMyVcsMetadata', 'setUpdatedVcMetadatas'],
             },
             VC_DOWNLOADED: {

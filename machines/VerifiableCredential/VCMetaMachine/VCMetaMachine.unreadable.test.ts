@@ -65,3 +65,48 @@ describe('vcMeta: a card list that cannot be opened', () => {
     expect(selectAreMyVcsUnreadable(retried as any)).toBe(false);
   });
 });
+
+// A card's update saves the whole in-memory card list over the stored one. Before the list has
+// loaded (or when it couldn't be opened) that list is short, and saving it erased the missing
+// cards for good (credflow-api#5900).
+describe('vcMeta: saving a card update', () => {
+  const card = (id: string) =>
+    ({id, equals: (other: any) => other?.id === id} as any);
+  it('saves nothing while the card list is not loaded', () => {
+    const machine = vcMetaMachine.withContext({
+      ...vcMetaMachine.context,
+      myVcsMetadata: [],
+    } as any);
+    const start = machine.transition(machine.initialState, {
+      type: 'REFRESH_MY_VCS',
+    } as any);
+
+    const next = machine.transition(start, {
+      type: 'VC_METADATA_UPDATED',
+      vcMetadata: card('a'),
+    } as any);
+
+    expect(next.changed).toBe(false);
+    expect(next.context.myVcsMetadata).toEqual([]);
+  });
+
+  it('saves the update when the card is in the loaded list', () => {
+    const machine = vcMetaMachine.withContext({
+      ...vcMetaMachine.context,
+      myVcsMetadata: [card('a'), card('b')],
+    } as any);
+    const start = machine.transition(machine.initialState, {
+      type: 'REFRESH_MY_VCS',
+    } as any);
+
+    const updated = {...card('a'), isPinned: false, status: 'valid'};
+    const next = machine.transition(start, {
+      type: 'VC_METADATA_UPDATED',
+      vcMetadata: updated,
+    } as any);
+
+    expect(next.changed).toBe(true);
+    expect(next.context.myVcsMetadata).toHaveLength(2);
+    expect(next.context.myVcsMetadata[0]).toBe(updated);
+  });
+});

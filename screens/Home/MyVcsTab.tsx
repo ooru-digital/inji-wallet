@@ -454,10 +454,12 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
     ? filteredSearchData.length
     : controller.vcMetadatas.length;
 
-  const cardsAvailableText =
-    numberOfCardsAvailable > 1
-      ? numberOfCardsAvailable + ' ' + t('common:cards')
-      : numberOfCardsAvailable + ' ' + t('common:card');
+  // When the cards couldn't be opened their number isn't known: say nothing rather than "0 card".
+  const cardsAvailableText = controller.areVcsUnreadable
+    ? ''
+    : numberOfCardsAvailable > 1
+    ? numberOfCardsAvailable + ' ' + t('common:cards')
+    : numberOfCardsAvailable + ' ' + t('common:card');
 
   return (
     <React.Fragment>

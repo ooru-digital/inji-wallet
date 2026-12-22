@@ -39,6 +39,7 @@ import {VC} from './VerifiableCredential/VCMetaMachine/vc';
 import {isVCStorageInitialised} from '../shared/fileStorage';
 import {clearApiMemoryCache} from '../shared/apiMemoryCache';
 import {forgetPresentmentKey} from '../shared/mdoc/presentmentKeyCache';
+import {reportError} from '../shared/crashlytics';
 
 export const keyinvalidatedString =
   'Key Invalidated due to biometric enrollment';
@@ -843,6 +844,9 @@ export async function getItem(
       ),
     );
     if (CARD_LIST_KEYS.includes(key)) {
+      // sendErrorEvent above goes nowhere (telemetry is off); Crashlytics is the only place this
+      // can be seen from a tester's phone (credflow-api#5900).
+      reportError(e, `Card list could not be opened: ${key}`);
       throw new Error(STORED_LIST_UNREADABLE);
     }
     return defaultValue;

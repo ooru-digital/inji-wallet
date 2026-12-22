@@ -52,6 +52,10 @@ jest.mock('../shared/VCMetadata', () => ({
   },
 }));
 jest.mock('../shared/fileStorage', () => ({isVCStorageInitialised: jest.fn()}));
+const mockReportError = jest.fn();
+jest.mock('../shared/crashlytics', () => ({
+  reportError: (...args: unknown[]) => mockReportError(...args),
+}));
 jest.mock('../shared/telemetry/TelemetryUtils', () => ({
   getErrorEventData: jest.fn(),
   sendErrorEvent: jest.fn(),
@@ -67,6 +71,7 @@ import {
 describe('a stored card list that cannot be opened', () => {
   beforeEach(() => {
     mockStored.clear();
+    mockReportError.mockClear();
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
@@ -79,6 +84,11 @@ describe('a stored card list that cannot be opened', () => {
 
     await expect(getVCsData('myVCs', 'key')).rejects.toThrow(
       STORED_LIST_UNREADABLE,
+    );
+    // Reported, so it can be seen from a tester's phone.
+    expect(mockReportError).toHaveBeenCalledWith(
+      expect.any(Error),
+      'Card list could not be opened: myVCs',
     );
   });
 
