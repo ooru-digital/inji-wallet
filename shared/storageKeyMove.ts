@@ -84,6 +84,7 @@ export async function makeStorageKeyFollowUnlockChoice({
   let move = readMove();
   const resumed = !!move;
   if (!move) {
+    await dropStaleKeyRecord();
     const current = loadStorageKeyAlias();
     const wanted = await wantedBinding();
     if (
@@ -112,6 +113,50 @@ export async function makeStorageKeyFollowUnlockChoice({
   // (the wallet kept working while it was unfinished): check the saved choice once more.
   if (resumed) {
     await makeStorageKeyFollowUnlockChoice({newAlias});
+  }
+}
+
+/**
+ * A key record that points at a key the data isn't under: the records survive a fresh start of
+ * the wallet (see Storage.clear), so a build without them that started over under the first key
+ * (installed over one with them, then this one again) left every read failing with the recorded
+ * key, and the wallet looked empty. When the recorded key can't open the settings but the first
+ * key can, the data is under the first key: the records go back to it, and the move below takes
+ * it from there. Nothing is moved or deleted here, and a wallet whose settings the recorded key
+ * opens is left alone.
+ */
+async function dropStaleKeyRecord() {
+  const recorded = MMKV.getString(STORAGE_KEY_ALIAS_RECORD);
+  if (!recorded || recorded === ENCRYPTION_ID) {
+    return;
+  }
+  const encryptedSettings = await storedSettings();
+  if (
+    encryptedSettings === undefined ||
+    (await decryptIfThisKey(encryptedSettings, recorded)) !== undefined ||
+    (await decryptIfThisKey(encryptedSettings, ENCRYPTION_ID)) === undefined
+  ) {
+    return;
+  }
+  console.warn(
+    `[storage key] The data is under ${ENCRYPTION_ID}, not the recorded ${recorded}: using it`,
+  );
+  setStringVerified(STORAGE_KEY_ALIAS_RECORD, ENCRYPTION_ID);
+  MMKV.removeItem(STORAGE_KEY_BINDING_RECORD);
+  setStorageKeyAlias(ENCRYPTION_ID);
+}
+
+/** The settings' encryptedData as stored; undefined when there are none. */
+async function storedSettings(): Promise<string | undefined> {
+  const stored = await MMKV.getItem(SETTINGS_STORE_KEY);
+  if (typeof stored !== 'string' || !stored) {
+    return undefined;
+  }
+  try {
+    const {encryptedData} = JSON.parse(stored);
+    return typeof encryptedData === 'string' ? encryptedData : undefined;
+  } catch {
+    return undefined;
   }
 }
 

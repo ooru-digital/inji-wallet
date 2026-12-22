@@ -328,4 +328,51 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
     expect(mockValues.get('myVCs')).toBe('C(["card-1"])');
   });
+  // Found on a phone: a build with these records, then one without them that started over under
+  // the first key (keeping the records), then this one again: every read failed and the wallet
+  // looked empty.
+  it('goes back to the first key when the recorded key no longer holds the data', async () => {
+    oldWallet(true);
+    mockValues.set('storage.keyAlias', 'OLD');
+    mockValues.set('storage.keyBinding', 'none');
+    mockAlias.current = 'OLD';
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    // The data was found under A, then moved to a key that follows the choice, as usual.
+    expect(generateKey).toHaveBeenCalledTimes(1);
+    expect(generateKey).toHaveBeenCalledWith('B', true, 300);
+    expectEverythingUnder('B');
+    expect(mockValues.get('storage.keyAlias')).toBe('B');
+    expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+  });
+
+  it('keeps the recorded key when it opens the data', async () => {
+    oldWallet(false);
+    mockValues.set('storage.keyAlias', 'A');
+    mockValues.set('storage.keyBinding', 'none');
+    // Data is under A and the record says A: nothing to recover, nothing to move.
+    await makeStorageKeyFollowUnlockChoice();
+    expect(generateKey).not.toHaveBeenCalled();
+    expect(mockValues.get('storage.keyAlias')).toBe('A');
+  });
+
+  it("doesn't touch the records when neither key opens the settings", async () => {
+    mockValues.set(
+      'settings',
+      JSON.stringify({
+        appId: 'app-1',
+        encryptedData: 'Z({"isBiometricUnlockEnabled":true})',
+      }),
+    );
+    mockValues.set('storage.keyAlias', 'OLD');
+    mockValues.set('storage.keyBinding', 'biometric');
+    mockAlias.current = 'OLD';
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).not.toHaveBeenCalled();
+    expect(mockValues.get('storage.keyAlias')).toBe('OLD');
+    expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+  });
 });
