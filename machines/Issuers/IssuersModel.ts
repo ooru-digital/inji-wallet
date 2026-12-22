@@ -74,7 +74,7 @@ export const IssuersModel = createModel(
     txCodeInputResetKey: 0 as number,
     isTxCodeVerifying: false as boolean,
     isCredentialOfferFlow: false as boolean,
-    credentialOfferCredentialIssuer: {} as string,
+    credentialOfferCredentialIssuer: '',
     tokenRequestObject: {} as object,
     credentialConfigurationId: '' as string,
     trustedIssuerConsentStatus: 'idle' as 'idle' | 'success' | 'loading',
