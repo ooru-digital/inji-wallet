@@ -378,7 +378,55 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(mockValues.get('storage.keyAlias')).toBe('OLD');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
   });
+  // Found on the same phone: a run that started a move from the stale key (before the check
+  // existed) left it unfinished; every later start resumed it and failed before the check ran.
+  it('drops an unfinished move from a stale key when the data is under the first key', async () => {
+    oldWallet(true);
+    mockValues.set('storage.keyAlias', 'OLD');
+    mockValues.set('storage.keyBinding', 'biometric');
+    mockValues.set(
+      'storage.keyMove',
+      JSON.stringify({from: 'OLD', to: 'STUCK', binding: 'biometric'}),
+    );
+    mockAlias.current = 'OLD';
+    mockAlias.fallback = 'STUCK';
 
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).toHaveBeenCalledTimes(1);
+    expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
+    expectEverythingUnder('B');
+    expect(mockValues.get('storage.keyAlias')).toBe('B');
+    expect(mockValues.has('storage.keyMove')).toBe(false);
+  });
+
+  it('keeps a real unfinished move, whose new key already holds the settings', async () => {
+    // A move from OLD to B, interrupted after the settings moved: they are under B.
+    mockValues.set('storage.keyAlias', 'OLD');
+    mockValues.set('storage.keyBinding', 'biometric');
+    mockValues.set(
+      'settings',
+      JSON.stringify({
+        appId: 'app-1',
+        encryptedData: 'B({"isBiometricUnlockEnabled":false})',
+      }),
+    );
+    mockValues.set('myVCs', 'OLD(["card-1"])');
+    mockValues.set(
+      'storage.keyMove',
+      JSON.stringify({from: 'OLD', to: 'B', binding: 'none'}),
+    );
+    mockAlias.current = 'OLD';
+    mockAlias.fallback = 'B';
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    // Carried on to B, never sent back to A.
+    expect(generateKey).not.toHaveBeenCalled();
+    expect(mockValues.get('myVCs')).toBe('B(["card-1"])');
+    expect(mockValues.get('storage.keyAlias')).toBe('B');
+    expect(mockValues.has('storage.keyMove')).toBe(false);
+  });
   // credflow-api#5859: a fingerprint key with the old 5-minute window asked for the fingerprint
   // again after 5 minutes in the app. It moves once to a key with the long window.
   it('moves a fingerprint key made with the old 5-minute window to one with the long window', async () => {

@@ -25,7 +25,14 @@ const PORTRAIT_WAIT_TIMEOUT_MS = 15000;
  */
 const PORTRAIT_DOWNLOAD_TIMEOUT_MS = 60000;
 const MAX_PORTRAIT_BYTES = 5 * 1024 * 1024;
-const PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits`;
+/**
+ * Portraits saved as the image's bytes. Earlier versions saved them as base64 text in
+ * `credential-portraits`; a new folder means the prefetch never takes one of those for a saved
+ * portrait, so it downloads them again in the background instead of the face check doing it.
+ */
+const PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits-v2`;
+const OLD_PORTRAIT_CACHE_DIR = `${CachesDirectoryPath}/credential-portraits`;
+let oldPortraitCacheRemoved = false;
 
 /**
  * Downloads in progress, by link. Several screens can start the face check for one share at the
@@ -90,14 +97,30 @@ export async function resolvePortraitImages(
 }
 
 /**
- * Starts loading credential portraits given as links, so they are on the device before a face
+ * Starts downloading credential portraits given as links, so they are on the device before a face
  * check needs them. Failures are left for the face check to report.
+ *
+ * A portrait already saved is left alone: reading and checking it here ran on the JavaScript
+ * thread for every card in the wallet as the share screen opened, and froze its taps for seconds.
+ * The face check reads it when it needs it.
  */
 export function prefetchPortraits(images: unknown[]): void {
-  images.filter(isPortraitLink).forEach(image => {
-    getPortrait(image.trim()).catch(() => undefined);
-  });
+  if (!oldPortraitCacheRemoved) {
+    oldPortraitCacheRemoved = true;
+    // Fails when the folder isn't there, which is the usual case.
+    unlink(OLD_PORTRAIT_CACHE_DIR).catch(() => undefined);
+  }
+  Array.from(new Set(images.filter(isPortraitLink).map(image => image.trim())))
+    .filter(url => !portraitRequests.has(url))
+    .forEach(url => {
+      exists(portraitPath(url))
+        .then(saved => (saved ? undefined : getPortrait(url)))
+        .catch(() => undefined);
+    });
 }
+
+const portraitPath = (url: string): string =>
+  `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
 
 function getPortrait(url: string): Promise<string> {
   const pending = portraitRequests.get(url);
@@ -115,7 +138,7 @@ function getPortrait(url: string): Promise<string> {
 }
 
 async function loadPortrait(url: string): Promise<string> {
-  const path = `${PORTRAIT_CACHE_DIR}/${bytesToHex(sha256(utf8ToBytes(url)))}`;
+  const path = portraitPath(url);
   const saved = await readSavedPortrait(path);
   if (saved) {
     return saved;
@@ -129,13 +152,17 @@ async function loadPortrait(url: string): Promise<string> {
  * The saved portrait, when it is an image. Anything else (e.g. an error page saved before
  * downloads were checked) is deleted, so the portrait is downloaded again: passed on, it would
  * read as "no reference face" and the share would go ahead on liveness alone.
+ *
+ * Portraits are saved as the image's bytes and read back as base64, which react-native-fs
+ * produces natively. Reading them as text made the JavaScript decode the whole photo character
+ * by character.
  */
 async function readSavedPortrait(path: string): Promise<string | undefined> {
   try {
     if (!(await exists(path))) {
       return undefined;
     }
-    const image = toDecodableImageBase64(await readFile(path, 'utf8'));
+    const image = toDecodableImageBase64(await readFile(path, 'base64'));
     if (image) {
       return image;
     }
@@ -159,7 +186,7 @@ async function savePortrait(path: string, image: string): Promise<void> {
     if (!(await exists(PORTRAIT_CACHE_DIR))) {
       await mkdir(PORTRAIT_CACHE_DIR);
     }
-    await writeFile(tempPath, image, 'utf8');
+    await writeFile(tempPath, image, 'base64');
     // iOS does not replace an existing file on move.
     if (await exists(path)) {
       await unlink(path);

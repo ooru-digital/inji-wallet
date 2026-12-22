@@ -104,6 +104,14 @@ export const IssuersScreen: React.FC<
   const [addedVcMetadata, setAddedVcMetadata] = useState<VCMetadata | null>(
     null,
   );
+  // A new offer opened while this screen still shows the last added card comes with a new
+  // download. Without this the success screen stayed on top of it: the offer was spent on the
+  // issuer's side, its card never shown, and lost on "View in Wallet" (credflow-api#5902).
+  const issuerService = (props.route.params as IssuersScreenParams | undefined)
+    ?.service;
+  useEffect(() => {
+    setAddedVcMetadata(null);
+  }, [issuerService]);
 
   const isVerificationFailed = controller.verificationErrorMessage !== '';
 
@@ -527,6 +535,25 @@ export const IssuersScreen: React.FC<
       title: t('backToWallet'),
       onPress: props.navigation.goBack,
     };
+    // The issuer has no card types to offer (credflow-api#5902, #5906): not a failed download,
+    // so it says so, and leads back to the issuers rather than out of the wallet's add flow.
+    if (errorType === ErrorMessage.CREDENTIAL_TYPE_DOWNLOAD_FAILURE) {
+      return (
+        <DownloadFailed
+          testID={`${errorType}Error`}
+          kind="unavailable"
+          title={t(`errors.${errorType}.title`)}
+          message={t(`errors.${errorType}.message`)}
+          onClose={goBack}
+          primary={{
+            testID: 'backToIssuers',
+            title: t('backToIssuers'),
+            onPress: goBack,
+          }}
+          secondary={retryAction}
+        />
+      );
+    }
     return (
       <DownloadFailed
         testID={`${errorType}Error`}
