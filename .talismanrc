@@ -6,8 +6,7 @@ fileignoreconfig:
   - filename: shared/storageKeyMove.test.ts
     checksum: 56b23e3bc736b3c9c4a76ddc31103cf3f140e1b34becfced26829415f06fdc0a
   - filename: shared/storageKeyMove.ts
-    checksum: 2e681fbcbc321a86920dc37bbd1764a2e565f44e0d140096bb0aef914ac486be
-    checksum: 7a83a0158b9fe9fdef686c944da7b4fa7e9afe1fe6126132cad40f6492e262b0
+    checksum: 515f72c4b25190a6709b6b70196301b834cf8575fd4dfd9c07f66dc19cf02b02
   - filename: shared/storageKeyMove.ts
     checksum: 5066330efbe2c433fbf3d56a37d6ee2f108f42c0df4868f3350eec05ad272a0b
   - filename: shared/storageKeyRecords.ts

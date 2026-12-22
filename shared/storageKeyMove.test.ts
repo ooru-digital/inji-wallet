@@ -377,6 +377,8 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(generateKey).not.toHaveBeenCalled();
     expect(mockValues.get('storage.keyAlias')).toBe('OLD');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
+  });
+
   // credflow-api#5859: a fingerprint key with the old 5-minute window asked for the fingerprint
   // again after 5 minutes in the app. It moves once to a key with the long window.
   it('moves a fingerprint key made with the old 5-minute window to one with the long window', async () => {
