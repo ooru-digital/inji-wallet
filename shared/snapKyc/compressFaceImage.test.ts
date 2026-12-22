@@ -1,5 +1,6 @@
 import {exists, moveFile, readFile, unlink, writeFile} from 'react-native-fs';
 import {
+  toDecodableImageBase64,
   allPortraitsUsable,
   hasInsecurePortraitLink,
   prefetchPortraits,
@@ -129,8 +130,9 @@ describe('resolvePortraitImages', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
     // Written beside the cache file, then moved into place.
     const [tempPath] = (writeFile as jest.Mock).mock.calls[0];
-    expect(tempPath).toMatch(/credential-portraits\/[0-9a-f]{64}\.\d+\.tmp$/);
-    expect(writeFile).toHaveBeenCalledWith(tempPath, PNG_BASE64, 'utf8');
+    expect(tempPath).toMatch(/credential-portraits-v2\/[0-9a-f]{64}\.\d+\.tmp$/);
+    // Saved as the image's bytes, so it is read back as base64 natively.
+    expect(writeFile).toHaveBeenCalledWith(tempPath, PNG_BASE64, 'base64');
     expect(moveFile).toHaveBeenCalledWith(
       tempPath,
       tempPath.replace(/\.\d+\.tmp$/, ''),
@@ -170,7 +172,7 @@ describe('resolvePortraitImages', () => {
       resolvePortraitImages(['https://storage.example/stale.png']),
     ).resolves.toEqual([PNG_BASE64]);
     expect(unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/credential-portraits\/[0-9a-f]{64}$/),
+      expect.stringMatching(/credential-portraits-v2\/[0-9a-f]{64}$/),
     );
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
@@ -184,6 +186,103 @@ describe('resolvePortraitImages', () => {
       resolvePortraitImages(['https://storage.example/saved.png']),
     ).resolves.toEqual([PNG_BASE64]);
     expect(global.fetch).not.toHaveBeenCalled();
+    expect(readFile).toHaveBeenCalledWith(
+      expect.stringMatching(/credential-portraits-v2\/[0-9a-f]{64}$/),
+      'base64',
+    );
+  });
+});
+
+describe('toDecodableImageBase64', () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49]);
+  const JPEG_BASE64 = JPEG.toString('base64');
+
+  it('keeps clean standard base64 of an image as it is', () => {
+    expect(toDecodableImageBase64(JPEG_BASE64)).toBe(JPEG_BASE64);
+    expect(toDecodableImageBase64(`data:image/jpeg;base64,${JPEG_BASE64}`)).toBe(
+      JPEG_BASE64,
+    );
+  });
+
+  it('turns base64url, unpadded or wrapped base64 into standard base64', () => {
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xfb, 0xff]);
+    const standard = bytes.toString('base64');
+    const base64url = standard.replace(/\+/g, '-').replace(/\//g, '_');
+    expect(toDecodableImageBase64(base64url.replace(/=+$/, ''))).toBe(standard);
+    expect(toDecodableImageBase64(`${standard.slice(0, 4)}\n${standard.slice(4)}`)).toBe(
+      standard,
+    );
+  });
+
+  it('rejects base64 that is not an image', () => {
+    expect(toDecodableImageBase64(HTML_BASE64)).toBeUndefined();
+    expect(toDecodableImageBase64('')).toBeUndefined();
+  });
+
+  it('checks a photo-sized value without decoding all of it', () => {
+    const photo = Buffer.concat([JPEG, Buffer.alloc(2 * 1024 * 1024, 7)]).toString(
+      'base64',
+    );
+    const from = jest.spyOn(Buffer, 'from');
+
+    expect(toDecodableImageBase64(photo)).toBe(photo);
+    expect(from).toHaveBeenCalledTimes(1);
+    expect((from.mock.calls[0][0] as string).length).toBeLessThan(32);
+    from.mockRestore();
+  });
+});
+
+describe('prefetchPortraits', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  // Reading every saved photo as the share screen opened froze the screen's taps for seconds.
+  it('neither reads nor downloads a photo that is already saved', async () => {
+    global.fetch = jest.fn();
+    (exists as jest.Mock).mockResolvedValue(true);
+
+    prefetchPortraits([
+      'https://storage.example/saved.png',
+      'https://storage.example/saved.png',
+    ]);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(exists).toHaveBeenCalledTimes(1);
+    expect(readFile).not.toHaveBeenCalled();
+    expect(global.fetch).not.toHaveBeenCalled();
+    (exists as jest.Mock).mockResolvedValue(false);
+  });
+
+  // Earlier versions saved photos as base64 text in `credential-portraits`. Taken for saved ones,
+  // they were only replaced when the face check read them: it waited for the download, and had no
+  // photo offline.
+  it('looks only in the new folder, and removes the old folder once', async () => {
+    let prefetch!: typeof prefetchPortraits;
+    let fs!: {exists: jest.Mock; unlink: jest.Mock};
+    // A fresh copy of the module, so the old folder has not been removed yet.
+    jest.isolateModules(() => {
+      prefetch = require('./compressFaceImage').prefetchPortraits;
+      fs = require('react-native-fs');
+    });
+    global.fetch = jest.fn();
+    fs.exists.mockResolvedValue(true);
+    // The usual case: there is no old folder to remove.
+    fs.unlink.mockRejectedValueOnce(new Error('no such file'));
+
+    prefetch(['https://storage.example/a.png']);
+    prefetch(['https://storage.example/b.png']);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(fs.exists).toHaveBeenCalledTimes(2);
+    for (const [path] of fs.exists.mock.calls) {
+      expect(path).toMatch(/^\/caches\/credential-portraits-v2\/[0-9a-f]{64}$/);
+    }
+    expect(fs.unlink).toHaveBeenCalledTimes(1);
+    expect(fs.unlink).toHaveBeenCalledWith('/caches/credential-portraits');
   });
 });
 

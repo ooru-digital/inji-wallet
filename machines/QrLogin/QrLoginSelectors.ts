@@ -1,5 +1,6 @@
 import {StateFrom} from 'xstate';
 import {
+  getFaceAttribute,
   getMosipLogo,
   photoOrUndefined,
 } from '../../components/VC/common/VCUtils';
@@ -77,10 +78,23 @@ export function selectVerifiableCredentialData(state: State) {
       issuerLogo:
         state.context.selectedVc?.verifiableCredential?.issuerLogo ||
         getMosipLogo(),
+      // The card's own `face` first (what QR login always used), then the same photo lookup as
+      // the other sharing flows (any photo field name, any card format), then `biometrics.face`.
+      // Reading only `face` left most cards without a photo, so the face check confirmed a live
+      // person but not that it was the card's holder. An empty value counts as missing.
       face:
         photoOrUndefined(
           state.context.selectedVc?.verifiableCredential?.credential
             ?.credentialSubject?.face,
+        ) ??
+        getFaceAttribute(
+          state.context.selectedVc?.verifiableCredential,
+          // The stored card carries its format at the top level (as the Bluetooth share reads it),
+          // though QR login's VC type doesn't declare it.
+          (state.context.selectedVc as {format?: string} | undefined)?.format ||
+            vcMetadata.format,
+          // Own photo fields only: a nested person's photo isn't the holder's.
+          false,
         ) ??
         photoOrUndefined(
           state.context.selectedVc?.credential?.biometrics?.face,

@@ -446,6 +446,8 @@
     "footer": "Isang produkto ng Ooru Digital"
   },
   "IssuersScreen": {
+    "backToIssuers": "Bumalik sa mga issuer",
+    "noCardsPill": "Walang maidaragdag",
     "selectCard": "Pumili ng Card",
     "title": "Magdagdag ng bagong card",
     "description": "Mangyaring piliin ang iyong gustong tagabigay mula sa mga opsyon sa ibaba upang magdagdag ng bagong card.",
@@ -490,6 +492,10 @@
     },
     "goHome": "Pumunta sa Home",
     "errors": {
+      "credentialTypeListDownloadFailure": {
+        "title": "Walang card na maidaragdag",
+        "message": "Walang inaalok na card ang issuer na ito sa ngayon. Pumili ng ibang issuer, o subukang muli mamaya."
+      },
       "noInternetConnection": {
         "title": "Pakisuri ang iyong koneksyon at subukang muli",
         "message": "Mangyaring kumonekta sa internet at subukang muli."

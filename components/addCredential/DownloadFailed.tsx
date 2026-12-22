@@ -18,7 +18,8 @@ export const DownloadFailed: React.FC<{
   testID: string;
   title: string;
   message: string;
-  kind: 'verification' | 'connection' | 'generic';
+  // 'unavailable': nothing went wrong, the issuer just has no cards to add.
+  kind: 'verification' | 'connection' | 'generic' | 'unavailable';
   primary: {title: string; onPress: () => void; testID?: string};
   secondary?: {title: string; onPress: () => void; testID?: string};
   onClose?: () => void;
@@ -54,6 +55,8 @@ export const DownloadFailed: React.FC<{
             <ScaledText style={[styles.pillText, {color: fail.fg}]}>
               {kind === 'verification'
                 ? t('verificationFailedPill')
+                : kind === 'unavailable'
+                ? t('noCardsPill')
                 : t('downloadFailedPill')}
             </ScaledText>
           </View>
