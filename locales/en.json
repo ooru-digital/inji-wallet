@@ -909,6 +909,9 @@
     },
     "emptyTitle": "No cards yet",
     "emptyBody": "Add your first card by scanning the QR code your issuer gives you.",
+    "unreadableTitle": "We couldn't open your cards",
+    "unreadableBody": "Your cards are still on this phone, but the wallet couldn't open them just now. Try again; if it keeps happening, close the wallet and open it again.",
+    "unreadableRetry": "Try again",
     "addCard": "Add a card"
   },
   "OnboardingOverlay": {

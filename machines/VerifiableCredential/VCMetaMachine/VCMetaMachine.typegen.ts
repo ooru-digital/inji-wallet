@@ -115,6 +115,7 @@ export interface Typegen0 {
     | 'deletingFailedVcs'
     | 'ready'
     | 'ready.myVcs'
+    | 'ready.myVcsUnreadable'
     | 'ready.receivedVcs'
     | 'ready.showTamperedPopup'
     | 'ready.tamperedVCs'
@@ -123,6 +124,7 @@ export interface Typegen0 {
     | {
         ready?:
           | 'myVcs'
+          | 'myVcsUnreadable'
           | 'receivedVcs'
           | 'showTamperedPopup'
           | 'tamperedVCs'

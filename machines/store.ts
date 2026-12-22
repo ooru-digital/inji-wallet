@@ -750,6 +750,17 @@ export async function getVCsData(key: string, encryptionKey: string) {
   }
 }
 
+/**
+ * Thrown when a stored card list is there but can't be opened (credflow-api#5900). Read as the
+ * default (an empty list), the wallet showed "No cards yet" with every card still stored, and
+ * adding a card then saved a list of just that card over the real one. The text avoids "JSON"
+ * and "decrypt": the store reads those as its own decrypt failure and doesn't reply.
+ */
+export const STORED_LIST_UNREADABLE =
+  'The stored card list could not be opened';
+
+const CARD_LIST_KEYS = [MY_VCS_STORE_KEY, RECEIVED_VCS_STORE_KEY];
+
 export async function getItem(
   key: string,
   defaultValue: unknown,
@@ -826,6 +837,9 @@ export async function getItem(
         `Exception in getting item for ${key}: ${e}`,
       ),
     );
+    if (CARD_LIST_KEYS.includes(key)) {
+      throw new Error(STORED_LIST_UNREADABLE);
+    }
     return defaultValue;
   }
 }

@@ -50,8 +50,15 @@ export const vcMetaMachine =
                   actions: 'setMyVcs',
                   target: 'receivedVcs',
                 },
+                // The stored list is there but couldn't be opened (credflow-api#5900): say so
+                // instead of showing an empty wallet. REFRESH_MY_VCS (pull to refresh, Try
+                // again) loads it again.
+                STORE_ERROR: {
+                  target: 'myVcsUnreadable',
+                },
               },
             },
+            myVcsUnreadable: {},
             receivedVcs: {
               entry: 'loadReceivedVcs',
               on: {

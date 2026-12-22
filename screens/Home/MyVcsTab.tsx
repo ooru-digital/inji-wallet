@@ -682,27 +682,51 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
                   <Glyph tone="azure">
                     {colour => <StackIcon color={colour} size={36} />}
                   </Glyph>
-                  <PageHeading
-                    testID="bringYourDigitalID"
-                    size="medium"
-                    title={t('emptyTitle')}
-                    body={t('emptyBody')}
-                  />
-                  <View style={emptyStyles.button}>
-                    <Copilot
-                      title={t('copilot:addCardTitle')}
-                      description={t('copilot:addCardMessage')}
-                      order={COPILOT_ADD_CARD_STEP}
-                      tooltipPosition="top"
-                      targetStyle={{borderRadius: radii.pill}}>
-                      <PageButton
-                        testID="addFirstCard"
-                        title={t('addCard')}
-                        icon={colour => <PlusIcon color={colour} size={18} />}
-                        onPress={() => props.onAddCredential?.()}
+                  {controller.areVcsUnreadable ? (
+                    // The cards are stored but couldn't be opened (credflow-api#5900): never say
+                    // "No cards yet" or offer to add one over them.
+                    <>
+                      <PageHeading
+                        testID="cardsUnreadable"
+                        size="medium"
+                        title={t('unreadableTitle')}
+                        body={t('unreadableBody')}
                       />
-                    </Copilot>
-                  </View>
+                      <View style={emptyStyles.button}>
+                        <PageButton
+                          testID="retryOpeningCards"
+                          title={t('unreadableRetry')}
+                          onPress={controller.REFRESH}
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <PageHeading
+                        testID="bringYourDigitalID"
+                        size="medium"
+                        title={t('emptyTitle')}
+                        body={t('emptyBody')}
+                      />
+                      <View style={emptyStyles.button}>
+                        <Copilot
+                          title={t('copilot:addCardTitle')}
+                          description={t('copilot:addCardMessage')}
+                          order={COPILOT_ADD_CARD_STEP}
+                          tooltipPosition="top"
+                          targetStyle={{borderRadius: radii.pill}}>
+                          <PageButton
+                            testID="addFirstCard"
+                            title={t('addCard')}
+                            icon={colour => (
+                              <PlusIcon color={colour} size={18} />
+                            )}
+                            onPress={() => props.onAddCredential?.()}
+                          />
+                        </Copilot>
+                      </View>
+                    </>
+                  )}
                 </View>
               </ScrollView>
             </React.Fragment>
