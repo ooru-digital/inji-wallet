@@ -488,6 +488,10 @@
     },
     "goHome": "Pumunta sa Home",
     "errors": {
+      "cardNotSaved": {
+        "title": "Hindi na-save ang card",
+        "message": "Na-download ang iyong card, pero hindi mabuksan ng wallet ang iyong mga naka-save na card, kaya hindi ito naidagdag. Isara ang wallet, buksan itong muli, at humingi ng bagong alok sa issuer kung kailangan."
+      },
       "credentialTypeListDownloadFailure": {
         "title": "Walang card na maidaragdag",
         "message": "Walang inaalok na card ang issuer na ito sa ngayon. Pumili ng ibang issuer, o subukang muli mamaya."

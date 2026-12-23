@@ -14,12 +14,13 @@ export const VCMetaGuards = () => {
      * be opened, or a card from another list) writing it would replace the stored list with a
      * shorter one and the missing cards would be gone for good (credflow-api#5900).
      */
-    isUpdatedVcInMyVcs: (
-      context: {myVcsMetadata: VCMetadata[]},
-      event: {vcMetadata: VCMetadata},
-    ) =>
+    isUpdatedVcInMyVcs: (context: any, event: any) =>
+      !context.myVcsUnreadable &&
       context.myVcsMetadata.some((vcMetadata: VCMetadata) =>
         vcMetadata.equals(event.vcMetadata),
       ),
+    /** A failed load of a card list, not a failed save sent while the list was loading. */
+    isListLoadError: (_context: any, event: any) =>
+      event.error?.storeRequest === 'GET_VCS_DATA',
   };
 };

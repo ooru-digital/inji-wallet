@@ -15,6 +15,7 @@ export interface Typegen0 {
   };
   missingImplementations: {
     actions:
+      | 'setMyVcsUnreadable'
       | 'addVcToInProgressDownloads'
       | 'getVcItemResponse'
       | 'loadMyVcs'
@@ -53,10 +54,15 @@ export interface Typegen0 {
       | 'updateMyVcIssuerQrCode'
       | 'updateMyVcsMetadata';
     delays: never;
-    guards: 'isAnyVcTampered' | 'isSignedIn' | 'isUpdatedVcInMyVcs';
+    guards:
+      | 'isAnyVcTampered'
+      | 'isListLoadError'
+      | 'isSignedIn'
+      | 'isUpdatedVcInMyVcs';
     services: 'isUserSignedAlready';
   };
   eventsCausingActions: {
+    setMyVcsUnreadable: 'STORE_ERROR';
     addVcToInProgressDownloads: 'ADD_VC_TO_IN_PROGRESS_DOWNLOADS';
     getVcItemResponse: 'GET_VC_ITEM';
     loadMyVcs:
@@ -106,6 +112,7 @@ export interface Typegen0 {
   eventsCausingDelays: {};
   eventsCausingGuards: {
     isAnyVcTampered: 'SHOW_TAMPERED_POPUP';
+    isListLoadError: 'STORE_ERROR';
     isUpdatedVcInMyVcs: 'VC_METADATA_UPDATED';
     isSignedIn: 'done.invoke.vcMeta.ready.tamperedVCs.triggerAutoBackupForTamperedVcDeletion:invocation[0]';
   };

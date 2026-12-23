@@ -356,6 +356,7 @@ export enum ErrorMessage {
   BIOMETRIC_CANCELLED = 'biometricCancelled',
   TECHNICAL_DIFFICULTIES = 'technicalDifficulty',
   CREDENTIAL_TYPE_DOWNLOAD_FAILURE = 'credentialTypeListDownloadFailure',
+  CARD_NOT_SAVED = 'cardNotSaved',
   AUTHORIZATION_GRANT_TYPE_NOT_SUPPORTED = 'authorizationGrantTypeNotSupportedByWallet',
   NETWORK_REQUEST_FAILED = 'networkRequestFailed',
   PRE_AUTHORIZED_CODE_INVALID = 'preAuthorizedCodeInvalid',

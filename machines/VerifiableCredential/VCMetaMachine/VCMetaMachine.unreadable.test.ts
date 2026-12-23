@@ -26,6 +26,12 @@ jest.mock('../../store', () => {
 import {vcMetaMachine} from './VCMetaMachine';
 import {selectAreMyVcsUnreadable} from './VCMetaSelectors';
 
+// The store tags a failed request with its type (see machines/store.ts).
+const listLoadError = () =>
+  Object.assign(new Error('The stored card list could not be opened'), {
+    storeRequest: 'GET_VCS_DATA',
+  });
+
 describe('vcMeta: a card list that cannot be opened', () => {
   const loadingMyVcs = vcMetaMachine.resolveState(
     vcMetaMachine.transition(vcMetaMachine.initialState, {
@@ -40,7 +46,7 @@ describe('vcMeta: a card list that cannot be opened', () => {
   it('shows the list as unreadable when the store answers with an error', () => {
     const next = vcMetaMachine.transition(loadingMyVcs, {
       type: 'STORE_ERROR',
-      error: new Error('The stored card list could not be opened'),
+      error: listLoadError(),
     } as any);
 
     expect(next.matches('ready.myVcsUnreadable')).toBe(true);
@@ -54,7 +60,7 @@ describe('vcMeta: a card list that cannot be opened', () => {
   it('loads the list again on Try again', () => {
     const unreadable = vcMetaMachine.transition(loadingMyVcs, {
       type: 'STORE_ERROR',
-      error: new Error('The stored card list could not be opened'),
+      error: listLoadError(),
     } as any);
 
     const retried = vcMetaMachine.transition(unreadable, {
@@ -62,7 +68,8 @@ describe('vcMeta: a card list that cannot be opened', () => {
     } as any);
 
     expect(retried.matches('ready.myVcs')).toBe(true);
-    expect(selectAreMyVcsUnreadable(retried as any)).toBe(false);
+    // Still said while it reloads, so the wallet doesn't flash "No cards yet" meanwhile.
+    expect(selectAreMyVcsUnreadable(retried as any)).toBe(true);
   });
 });
 
@@ -108,5 +115,71 @@ describe('vcMeta: saving a card update', () => {
     expect(next.changed).toBe(true);
     expect(next.context.myVcsMetadata).toHaveLength(2);
     expect(next.context.myVcsMetadata[0]).toBe(updated);
+  });
+});
+
+// CodeRabbit on #131: only a failed load of the list makes it unreadable, the state survives a
+// retry until a load succeeds, and a failed received-cards read doesn't stall loading.
+describe('vcMeta: what counts as an unreadable card list', () => {
+  const loading = vcMetaMachine.transition(vcMetaMachine.initialState, {
+    type: 'REFRESH_MY_VCS',
+  } as any);
+
+  it('ignores a failed save that answers while the list loads', () => {
+    const next = vcMetaMachine.transition(loading, {
+      type: 'STORE_ERROR',
+      error: Object.assign(new Error('save failed'), {storeRequest: 'SET'}),
+    } as any);
+    expect(next.matches('ready.myVcs')).toBe(true);
+    expect(selectAreMyVcsUnreadable(next as any)).toBe(false);
+  });
+
+  it('stays unreadable while Try again reloads, until a load succeeds', () => {
+    const unreadable = vcMetaMachine.transition(loading, {
+      type: 'STORE_ERROR',
+      error: listLoadError(),
+    } as any);
+    const retrying = vcMetaMachine.transition(unreadable, {
+      type: 'REFRESH_MY_VCS',
+    } as any);
+    expect(retrying.matches('ready.myVcs')).toBe(true);
+    expect(selectAreMyVcsUnreadable(retrying as any)).toBe(true);
+
+    const loaded = vcMetaMachine.transition(retrying, {
+      type: 'STORE_RESPONSE',
+      response: {vcsData: {}, vcsMetadata: [], tamperedVcsList: []},
+    } as any);
+    expect(selectAreMyVcsUnreadable(loaded as any)).toBe(false);
+  });
+
+  it("moves on when the received cards can't be opened", () => {
+    const received = vcMetaMachine.transition(loading, {
+      type: 'STORE_RESPONSE',
+      response: {vcsData: {}, vcsMetadata: [], tamperedVcsList: []},
+    } as any);
+    expect(received.matches('ready.receivedVcs')).toBe(true);
+
+    const next = vcMetaMachine.transition(received, {
+      type: 'STORE_ERROR',
+      error: listLoadError(),
+    } as any);
+    expect(next.matches('ready.receivedVcs')).toBe(false);
+  });
+
+  it('saves no card update while the list is unreadable, even for a card it holds', () => {
+    const card = {id: 'a', equals: (other: any) => other?.id === 'a'} as any;
+    const machine = vcMetaMachine.withContext({
+      ...vcMetaMachine.context,
+      myVcsMetadata: [card],
+      myVcsUnreadable: true,
+    } as any);
+    const start = machine.transition(machine.initialState, {
+      type: 'REFRESH_MY_VCS',
+    } as any);
+    const next = machine.transition(start, {
+      type: 'VC_METADATA_UPDATED',
+      vcMetadata: card,
+    } as any);
+    expect(next.changed).toBe(false);
   });
 });

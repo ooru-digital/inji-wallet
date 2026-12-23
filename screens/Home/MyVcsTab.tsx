@@ -454,6 +454,11 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
     ? filteredSearchData.length
     : controller.vcMetadatas.length;
 
+  // No adding over cards that couldn't be opened: the new card couldn't join their list.
+  const addCard = controller.areVcsUnreadable
+    ? undefined
+    : props.onAddCredential;
+
   // When the cards couldn't be opened their number isn't known: say nothing rather than "0 card".
   const cardsAvailableText = controller.areVcsUnreadable
     ? ''
@@ -496,13 +501,28 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
             testId={'downloadingVcPopup'}
           />
         )}
+        {showWalletHome && controller.areVcsUnreadable && (
+          // Cards loaded earlier stay on screen, but the latest read failed: say so, with retry.
+          <View style={emptyStyles.notice} testID="cardsUnreadableNotice">
+            <PageHeading
+              size="medium"
+              title={t('unreadableTitle')}
+              body={t('unreadableBody')}
+            />
+            <PageButton
+              testID="retryOpeningCardsNotice"
+              title={t('unreadableRetry')}
+              onPress={controller.REFRESH}
+            />
+          </View>
+        )}
         {showWalletHome ? (
           <WalletHome
             vcMetadatas={vcMetadataOrderedByPinStatus}
             searchIndex={searchIndex}
             refreshing={controller.isRefreshingVcs}
             onRefresh={controller.REFRESH}
-            onAdd={props.onAddCredential}
+            onAdd={addCard}
             isCardTourStep={controller.isTourGuide || isFirstCardTourDue}
             startCardTour={isFirstCardTourDue}
             openVcKey={props.openVcKey}
@@ -516,7 +536,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
           <WalletHeader
             countText={cardsAvailableText}
             onAvatar={() => navigation.navigate(BOTTOM_TAB_ROUTES.settings)}
-            onAdd={props.onAddCredential}
+            onAdd={addCard}
             searching={false}
             onNotifications={openNotifications}
             hasUnreadNotifications={hasUnreadNotifications}
@@ -859,4 +879,5 @@ const emptyStyles = StyleSheet.create({
     gap: 20,
   },
   button: {alignSelf: 'stretch', marginTop: 8},
+  notice: {paddingHorizontal: 24, paddingVertical: 12, gap: 12},
 });

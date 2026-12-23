@@ -144,6 +144,13 @@ export const QrLoginActions = (model: any) => {
       });
     },
 
+    setCardsUnreadableError: assign({
+      errorMessage: () =>
+        i18n.t('unreadableBody', {
+          ns: 'MyVcsTab',
+        }),
+    }),
+
     SetErrorMessage: assign({
       errorMessage: (context, event) => {
         const message = event.data.name;

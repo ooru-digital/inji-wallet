@@ -615,6 +615,11 @@ export const storeMachine =
               }
               callback(model.events.STORE_RESPONSE(response, event.requester));
             } catch (e) {
+              // Which request failed, so a requester with several in flight (the card list
+              // machine loads its list and also saves card updates) can tell them apart.
+              if (e && typeof e === 'object') {
+                (e as {storeRequest?: string}).storeRequest = event.type;
+              }
               sendErrorEvent(
                 getErrorEventData(
                   TelemetryConstants.FlowType.fetchData,

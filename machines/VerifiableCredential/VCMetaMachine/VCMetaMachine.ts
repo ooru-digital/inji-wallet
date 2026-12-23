@@ -54,6 +54,8 @@ export const vcMetaMachine =
                 // instead of showing an empty wallet. REFRESH_MY_VCS (pull to refresh, Try
                 // again) loads it again.
                 STORE_ERROR: {
+                  cond: 'isListLoadError',
+                  actions: 'setMyVcsUnreadable',
                   target: 'myVcsUnreadable',
                 },
               },
@@ -64,6 +66,12 @@ export const vcMetaMachine =
               on: {
                 STORE_RESPONSE: {
                   actions: 'setReceivedVcs',
+                  target: 'showTamperedPopup',
+                },
+                // Received cards that can't be opened: carry on, so the tampered-card check on
+                // the cards already loaded still runs and loading ends.
+                STORE_ERROR: {
+                  cond: 'isListLoadError',
                   target: 'showTamperedPopup',
                 },
               },

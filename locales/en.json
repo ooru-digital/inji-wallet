@@ -591,6 +591,10 @@
     },
     "goHome": "Go to Home",
     "errors": {
+      "cardNotSaved": {
+        "title": "Card not saved",
+        "message": "Your card was downloaded, but the wallet couldn't open your saved cards, so it couldn't add it. Close the wallet, open it again, then ask the issuer for a new offer if needed."
+      },
       "credentialTypeListDownloadFailure": {
         "title": "No cards to add",
         "message": "This issuer doesn't offer any cards to add right now. Choose another issuer, or try again later."

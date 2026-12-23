@@ -125,6 +125,11 @@ export const VCMetaActions = (model: any) => {
       myVcsMetadata: (_context, event) => {
         return parseMetadatas((event.response.vcsMetadata || []) as object[]);
       },
+      myVcsUnreadable: () => false,
+    }),
+
+    setMyVcsUnreadable: model.assign({
+      myVcsUnreadable: () => true,
     }),
 
     setReceivedVcs: model.assign({
