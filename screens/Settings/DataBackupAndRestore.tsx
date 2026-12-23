@@ -79,7 +79,10 @@ export const DataBackupAndRestore: React.FC = () => {
           helpText={t('errors.permissionDenied.helpText')}
           image={SvgImage.PermissionDenied()}
           primaryButtonText={
-            'DataBackupScreen:errors.permissionDenied.actions.allowAccess'
+            // On iOS the button opens Settings, and Apple asks that it say so.
+            isAndroid()
+              ? 'DataBackupScreen:errors.permissionDenied.actions.allowAccess'
+              : 'ScanScreen:openSettings'
           }
           primaryButtonEvent={
             isAndroid()
