@@ -106,6 +106,12 @@ export const qrLoginMachine =
               actions: 'setMyVcs',
               target: 'showvcList',
             },
+            // The card list couldn't be opened (credflow-api#5900): say so instead of loading
+            // for good.
+            STORE_ERROR: {
+              actions: 'setCardsUnreadableError',
+              target: 'ShowError',
+            },
           },
         },
         showvcList: {

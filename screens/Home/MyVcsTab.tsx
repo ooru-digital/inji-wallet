@@ -454,10 +454,17 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
     ? filteredSearchData.length
     : controller.vcMetadatas.length;
 
-  const cardsAvailableText =
-    numberOfCardsAvailable > 1
-      ? numberOfCardsAvailable + ' ' + t('common:cards')
-      : numberOfCardsAvailable + ' ' + t('common:card');
+  // No adding over cards that couldn't be opened: the new card couldn't join their list.
+  const addCard = controller.areVcsUnreadable
+    ? undefined
+    : props.onAddCredential;
+
+  // When the cards couldn't be opened their number isn't known: say nothing rather than "0 card".
+  const cardsAvailableText = controller.areVcsUnreadable
+    ? ''
+    : numberOfCardsAvailable > 1
+    ? numberOfCardsAvailable + ' ' + t('common:cards')
+    : numberOfCardsAvailable + ' ' + t('common:card');
 
   return (
     <React.Fragment>
@@ -494,13 +501,28 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
             testId={'downloadingVcPopup'}
           />
         )}
+        {showWalletHome && controller.areVcsUnreadable && (
+          // Cards loaded earlier stay on screen, but the latest read failed: say so, with retry.
+          <View style={emptyStyles.notice} testID="cardsUnreadableNotice">
+            <PageHeading
+              size="medium"
+              title={t('unreadableTitle')}
+              body={t('unreadableBody')}
+            />
+            <PageButton
+              testID="retryOpeningCardsNotice"
+              title={t('unreadableRetry')}
+              onPress={controller.REFRESH}
+            />
+          </View>
+        )}
         {showWalletHome ? (
           <WalletHome
             vcMetadatas={vcMetadataOrderedByPinStatus}
             searchIndex={searchIndex}
             refreshing={controller.isRefreshingVcs}
             onRefresh={controller.REFRESH}
-            onAdd={props.onAddCredential}
+            onAdd={addCard}
             isCardTourStep={controller.isTourGuide || isFirstCardTourDue}
             startCardTour={isFirstCardTourDue}
             openVcKey={props.openVcKey}
@@ -514,7 +536,7 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
           <WalletHeader
             countText={cardsAvailableText}
             onAvatar={() => navigation.navigate(BOTTOM_TAB_ROUTES.settings)}
-            onAdd={props.onAddCredential}
+            onAdd={addCard}
             searching={false}
             onNotifications={openNotifications}
             hasUnreadNotifications={hasUnreadNotifications}
@@ -682,27 +704,51 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
                   <Glyph tone="azure">
                     {colour => <StackIcon color={colour} size={36} />}
                   </Glyph>
-                  <PageHeading
-                    testID="bringYourDigitalID"
-                    size="medium"
-                    title={t('emptyTitle')}
-                    body={t('emptyBody')}
-                  />
-                  <View style={emptyStyles.button}>
-                    <Copilot
-                      title={t('copilot:addCardTitle')}
-                      description={t('copilot:addCardMessage')}
-                      order={COPILOT_ADD_CARD_STEP}
-                      tooltipPosition="top"
-                      targetStyle={{borderRadius: radii.pill}}>
-                      <PageButton
-                        testID="addFirstCard"
-                        title={t('addCard')}
-                        icon={colour => <PlusIcon color={colour} size={18} />}
-                        onPress={() => props.onAddCredential?.()}
+                  {controller.areVcsUnreadable ? (
+                    // The cards are stored but couldn't be opened (credflow-api#5900): never say
+                    // "No cards yet" or offer to add one over them.
+                    <>
+                      <PageHeading
+                        testID="cardsUnreadable"
+                        size="medium"
+                        title={t('unreadableTitle')}
+                        body={t('unreadableBody')}
                       />
-                    </Copilot>
-                  </View>
+                      <View style={emptyStyles.button}>
+                        <PageButton
+                          testID="retryOpeningCards"
+                          title={t('unreadableRetry')}
+                          onPress={controller.REFRESH}
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <PageHeading
+                        testID="bringYourDigitalID"
+                        size="medium"
+                        title={t('emptyTitle')}
+                        body={t('emptyBody')}
+                      />
+                      <View style={emptyStyles.button}>
+                        <Copilot
+                          title={t('copilot:addCardTitle')}
+                          description={t('copilot:addCardMessage')}
+                          order={COPILOT_ADD_CARD_STEP}
+                          tooltipPosition="top"
+                          targetStyle={{borderRadius: radii.pill}}>
+                          <PageButton
+                            testID="addFirstCard"
+                            title={t('addCard')}
+                            icon={colour => (
+                              <PlusIcon color={colour} size={18} />
+                            )}
+                            onPress={() => props.onAddCredential?.()}
+                          />
+                        </Copilot>
+                      </View>
+                    </>
+                  )}
                 </View>
               </ScrollView>
             </React.Fragment>
@@ -833,4 +879,5 @@ const emptyStyles = StyleSheet.create({
     gap: 20,
   },
   button: {alignSelf: 'stretch', marginTop: 8},
+  notice: {paddingHorizontal: 24, paddingVertical: 12, gap: 12},
 });

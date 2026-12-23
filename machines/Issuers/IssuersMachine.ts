@@ -1014,7 +1014,7 @@ export const IssuersMachine = model.createMachine(
             target: 'credentialAlreadyExists',
           },
           {
-            target: 'storing',
+            target: 'savingCardListEntry',
           },
         ],
       },
@@ -1026,7 +1026,7 @@ export const IssuersMachine = model.createMachine(
         on: {
           KEEP_BOTH: {
             actions: ['resetDuplicateCredentials'],
-            target: 'storing',
+            target: 'savingCardListEntry',
           },
           REPLACE_EXISTING: {
             target: 'selectingCredentialsToReplace',
@@ -1075,7 +1075,7 @@ export const IssuersMachine = model.createMachine(
         on: {
           STORE_RESPONSE: {
             actions: ['resetDuplicateCredentials'],
-            target: 'storing',
+            target: 'savingCardListEntry',
           },
           STORE_ERROR: {
             actions: ['setError', 'resetLoadingReason'],
@@ -1084,11 +1084,30 @@ export const IssuersMachine = model.createMachine(
         },
       },
 
-      storing: {
+      savingCardListEntry: {
+        description:
+          'adds the card to the stored card list and waits for the store to confirm. If the list ' +
+          "can't be opened the card isn't saved or shown as added; before, the card was announced " +
+          'as added while the stored list never got it (credflow-api#5900).',
         entry: [
           'setVCMetadata',
           'setMetadataInCredentialData',
           'storeVerifiableCredentialMeta',
+        ],
+        on: {
+          STORE_RESPONSE: {
+            cond: 'isCardListEntrySaved',
+            target: 'storing',
+          },
+          STORE_ERROR: {
+            cond: 'isCardListEntrySaveError',
+            actions: ['setCardNotSavedError', 'resetLoadingReason'],
+            target: '#issuersMachine.error',
+          },
+        },
+      },
+      storing: {
+        entry: [
           'storeVerifiableCredentialData',
           'storeVcsContext',
           'storeVcMetaContext',

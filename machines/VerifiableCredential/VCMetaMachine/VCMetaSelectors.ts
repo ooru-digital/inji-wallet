@@ -54,6 +54,12 @@ export function selectIsRefreshingMyVcs(state: State) {
   return state.matches('ready.myVcs');
 }
 
+/** The stored card list is there but couldn't be opened (credflow-api#5900). */
+export function selectAreMyVcsUnreadable(state: State) {
+  // Kept while Try again reloads, so the wallet doesn't flash "No cards yet" meanwhile.
+  return state.context.myVcsUnreadable;
+}
+
 export function selectIsRefreshingReceivedVcs(state: State) {
   return state.matches('ready.receivedVcs');
 }

@@ -39,6 +39,7 @@ import {VC} from './VerifiableCredential/VCMetaMachine/vc';
 import {isVCStorageInitialised} from '../shared/fileStorage';
 import {clearApiMemoryCache} from '../shared/apiMemoryCache';
 import {forgetPresentmentKey} from '../shared/mdoc/presentmentKeyCache';
+import {reportError} from '../shared/crashlytics';
 
 export const keyinvalidatedString =
   'Key Invalidated due to biometric enrollment';
@@ -614,6 +615,11 @@ export const storeMachine =
               }
               callback(model.events.STORE_RESPONSE(response, event.requester));
             } catch (e) {
+              // Which request failed, so a requester with several in flight (the card list
+              // machine loads its list and also saves card updates) can tell them apart.
+              if (e && typeof e === 'object') {
+                (e as {storeRequest?: string}).storeRequest = event.type;
+              }
               sendErrorEvent(
                 getErrorEventData(
                   TelemetryConstants.FlowType.fetchData,
@@ -622,15 +628,20 @@ export const storeMachine =
                   {e},
                 ),
               );
+              // These two only told the app, so whoever asked waited for an answer that never
+              // came: the card list stayed "loading" and Home's refresh spinner never stopped
+              // (credflow-api#5899). The asker now gets the error too.
               if (e.message.includes(keyinvalidatedString)) {
                 await clear();
                 callback(model.events.KEY_INVALIDATE_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (
                 e.message.includes('JSON') ||
                 e.message.includes('decrypt')
               ) {
                 callback(model.events.DECRYPT_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (e instanceof BiometricCancellationError) {
                 callback(
@@ -750,6 +761,17 @@ export async function getVCsData(key: string, encryptionKey: string) {
   }
 }
 
+/**
+ * Thrown when a stored card list is there but can't be opened (credflow-api#5900). Read as the
+ * default (an empty list), the wallet showed "No cards yet" with every card still stored, and
+ * adding a card then saved a list of just that card over the real one. The text avoids "JSON"
+ * and "decrypt": the store reads those as its own decrypt failure and doesn't reply.
+ */
+export const STORED_LIST_UNREADABLE =
+  'The stored card list could not be opened';
+
+const CARD_LIST_KEYS = [MY_VCS_STORE_KEY, RECEIVED_VCS_STORE_KEY];
+
 export async function getItem(
   key: string,
   defaultValue: unknown,
@@ -826,6 +848,12 @@ export async function getItem(
         `Exception in getting item for ${key}: ${e}`,
       ),
     );
+    if (CARD_LIST_KEYS.includes(key)) {
+      // sendErrorEvent above goes nowhere (telemetry is off); Crashlytics is the only place this
+      // can be seen from a tester's phone (credflow-api#5900).
+      reportError(e, `Card list could not be opened: ${key}`);
+      throw new Error(STORED_LIST_UNREADABLE);
+    }
     return defaultValue;
   }
 }

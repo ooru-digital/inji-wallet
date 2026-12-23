@@ -488,6 +488,10 @@
     },
     "goHome": "Pumunta sa Home",
     "errors": {
+      "cardNotSaved": {
+        "title": "Hindi na-save ang card",
+        "message": "Na-download ang iyong card, pero hindi mabuksan ng wallet ang iyong mga naka-save na card, kaya hindi ito naidagdag. Isara ang wallet, buksan itong muli, at humingi ng bagong alok sa issuer kung kailangan."
+      },
       "credentialTypeListDownloadFailure": {
         "title": "Walang card na maidaragdag",
         "message": "Walang inaalok na card ang issuer na ito sa ngayon. Pumili ng ibang issuer, o subukang muli mamaya."
@@ -806,6 +810,9 @@
     },
     "emptyTitle": "Wala pang card",
     "emptyBody": "Idagdag ang una mong card sa pag-scan ng QR code mula sa iyong issuer.",
+    "unreadableTitle": "Hindi mabuksan ang iyong mga card",
+    "unreadableBody": "Nasa teleponong ito pa rin ang iyong mga card, pero hindi ito mabuksan ng wallet sa ngayon. Subukang muli; kung mangyari ulit, isara ang wallet at buksan itong muli.",
+    "unreadableRetry": "Subukang muli",
     "addCard": "Magdagdag ng card"
   },
   "OnboardingOverlay": {
