@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: machines/backupAndRestore/backup/backupMachine.ts
+    checksum: 76ddcafadfedbccba6838577c8e38fe174456e1b6f75dbc56ac0e38bf4ca5953
   - filename: machines/store.answersAsker.test.ts
     checksum: 897f59f5bfb5ba4372271ac13ca65b7101a0e1dc80bc1c17643923c1b72410cd
   - filename: machines/store.unreadableList.test.ts
