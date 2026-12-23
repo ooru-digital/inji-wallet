@@ -22,7 +22,7 @@ import {
 } from '../../machines/VerifiableCredential/VCItemMachine/VCItemMachine';
 import {selectIsSavingFailedInIdle} from '../../screens/Home/MyVcsTabMachine';
 import {selectIsTourGuide} from '../../machines/auth';
-import {VCMetadata} from '../../shared/VCMetadata';
+import {VCMetadata, vcKeyOf} from '../../shared/VCMetadata';
 import {ActivityLogEvents} from '../../machines/activityLog';
 import {IssuerWellknownResponse} from '../../machines/VerifiableCredential/VCMetaMachine/vc';
 import {
@@ -81,7 +81,7 @@ export function useVcItemController(vcMetadata: VCMetadata) {
           handledReverifyRequestId.current = requestId;
         },
       );
-    }, vcMetadata.getVcKey());
+    }, vcKeyOf(vcMetadata));
   }, [reverifyAllVcsRequestId, isIdle]);
 
   return {

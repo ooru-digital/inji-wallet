@@ -153,6 +153,15 @@ export const getVcKey = (vcData: VC) => {
   return VCMetadata.fromVcMetadataString(vcData.vcMetadata).getVcKey();
 };
 
+/**
+ * A card's key from its VCMetadata, or from a plain copy of one. Cards on the Share Request
+ * screen get plain copies (they come through the OpenID4VP machine), and calling getVcKey on
+ * one threw. That took down the whole screen when the app came back from the background, e.g.
+ * after the camera permission prompt before the selfie.
+ */
+export const vcKeyOf = (vcMetadata: VCMetadata | object): string =>
+  VCMetadata.fromVcMetadataString(vcMetadata).getVcKey();
+
 export const getVCMetadata = (context: object, keyType: string) => {
   const issuerHost =
     context.selectedIssuer.credential_issuer_host ??
