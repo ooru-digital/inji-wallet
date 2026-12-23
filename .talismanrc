@@ -29,8 +29,10 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: screens/Scan/consentNoteParts.ts
+    checksum: b590179dd1769d1f4f28ff73d8c9f8c67fd9a5a03c0e09fc279172ace2ab77b7
   - filename: machines/QrLogin/QrLoginSelectors.test.ts
-    checksum: 9232baccbd848585f88baabeb18d3a00bd3d45a08b5a2278f12a6139ffe649b5
+    checksum: c82412576c4651605802be9fd5adbebc21ac4830ba68c698e3143f40247eab79
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -44,9 +46,9 @@ fileignoreconfig:
   - filename: components/VC/common/VCProcessor.ts
     checksum: e4d65665ce4ef34805578961e8dbfd9845ded937bebbe57e6da35098ad31fbd3
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: screens/Settings/KeyManagementScreen.tsx
     checksum: bcee7f81ce1bb46b73927834b3a2b84d86f7ef065a2731610cda7ea07edc041d
   - filename: screens/Settings/KeyManagementScreen.tsx
@@ -190,7 +192,7 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
+    checksum: 7a84ec9fc6daa6ff899c45b8b4fd63e98811cd9ba41a6238acb8cd01422b72c8
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -202,7 +204,7 @@ fileignoreconfig:
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+    checksum: cb0f054227c005a6570e2a9e76b62caf2db520d52f9793f3f1d59c0b9931981f
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -434,9 +436,9 @@ fileignoreconfig:
   - filename: screens/Scan/SendVPScreenController.ts
     checksum: aa228c43a01e653b9da6ee354a39c942bec25848aa9631650611d1b5f85623d7
   - filename: screens/Scan/SendVPScreen.tsx
-    checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
+    checksum: deeacb43e74508c1842d11a0a6b2806c49b15bb1b099923e0aca6dd6510cc4f4
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
-    checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
+    checksum: 9082f64e47b764d87493973cceb343516e9ac96102a2382c1a9c7b80f29606e7
   - filename: ios/RNOpenID4VPModule.swift
     checksum: c62c80577be28a06e1aa27bf6a56c3787cd05c59b92f914e6e50b34e04a2b06f
   - filename: assets/InjiHomeLogoSmall.svg
