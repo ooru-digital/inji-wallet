@@ -1,4 +1,14 @@
 fileignoreconfig:
+  - filename: shared/storageKeyRestart.test.ts
+    checksum: f9091e227071c4a49bb373b4da676d93a7fa705d7221be0bc5465c65f4d4f5fd
+  - filename: shared/storageKeyRestart.ts
+    checksum: 64f721efaba6c9012295730715de02e977f82355a5546faae67a8b71f2e61151
+  - filename: shared/storageKeyMove.test.ts
+    checksum: 14190be277e8ffb083d3c32b78f61b6e583336f4384727da53adf5e73957c800
+  - filename: shared/storageKeyMove.ts
+    checksum: 16576e1b742f96473bb353fd26f00873d1d01fb8d5658cd6ef277ce7ad703ab0
+  - filename: shared/storageKeyRecords.ts
+    checksum: 69e45383a71c789bdc9555d4f93602c709902b60ed9d144d10c9f912244c7390
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
@@ -6,9 +16,9 @@ fileignoreconfig:
   - filename: shared/passcodeStrength.ts
     checksum: 5858dbdffc56d024badc44d1a7b54c135212d93dda4cb22fe0a300819f078e03
   - filename: shared/languageRestartPass.ts
-    checksum: b4b8f2c02a9ad1ad7e5011c11c2f945f7ff1bcd53280348fb581c32548d60bde
+    checksum: 2d52cf40f41d58dc7bed0c7b6da3332fc36041bd72aac10e56d63729d4df983d
   - filename: shared/languageRestartPass.test.ts
-    checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
+    checksum: 7b898366f29e8be48f15d6c2310eea30c03b93adc6a6426d58157c473750e736
   - filename: screens/SplashScreen.tsx
     checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
   - filename: ios/RNDeepLinkIntentModule.swift
@@ -29,8 +39,10 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: machines/store.encryptionKey.test.ts
+    checksum: 8fb0e17c7605730ca5c9594dd99300203c53ddef3a57d832df2612431d905480
   - filename: machines/QrLogin/QrLoginSelectors.test.ts
-    checksum: 9232baccbd848585f88baabeb18d3a00bd3d45a08b5a2278f12a6139ffe649b5
+    checksum: c82412576c4651605802be9fd5adbebc21ac4830ba68c698e3143f40247eab79
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -44,9 +56,9 @@ fileignoreconfig:
   - filename: components/VC/common/VCProcessor.ts
     checksum: e4d65665ce4ef34805578961e8dbfd9845ded937bebbe57e6da35098ad31fbd3
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: screens/Settings/KeyManagementScreen.tsx
     checksum: bcee7f81ce1bb46b73927834b3a2b84d86f7ef065a2731610cda7ea07edc041d
   - filename: screens/Settings/KeyManagementScreen.tsx
@@ -106,7 +118,7 @@ fileignoreconfig:
   - filename: shared/openId4VCI/Utils.ts
     checksum: 40b9af91348c8c80e4da7920374110d56f3782aa8f1317e211bdea02efb0d943
   - filename: shared/cryptoutil/cryptoUtil.ts
-    checksum: 281f061ae6eb722c75c2caf2bdfb5b1bf72f292b471318d972c898c5a972c65f
+    checksum: cb4fe25a9857375413a312772a73b31e47aaef1e6e32e3980a59eff674996b44
   - filename: shared/telemetry/TelemetryConstants.js
     checksum: fd8dc3a69cdef68855dc5f0531d8e634bfa2621bb4dc22f85b8247512a349c4c
   - filename: ios/fastlane/Fastfile
@@ -190,7 +202,7 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
+    checksum: 988c98cfafab7d16ebbb647e0e67743b7ef8c3dd07ba7a1941bef6dfd6ef834c
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -202,7 +214,7 @@ fileignoreconfig:
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+    checksum: 9c1dc305f2219317d711822189338c2312ff82ea284218b0d6cb9e4cd5b0e228
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -230,7 +242,7 @@ fileignoreconfig:
   - filename: components/ActivityLogEvent.ts
     checksum: e7c8617cd9c510d5b6a053bc5c6164f02c48e85125aa925e0c4cf55cd1f29d22
   - filename: shared/storage.ts
-    checksum: 181bbdfe1f4a7daa82c7e8ea1050028c4c50f72200ab2a5eff5bfe1915c7de68
+    checksum: 2df0d8ca80f8122cbb7c092875e120773d9138a45660e16a672c7a6268512d7a
   - filename: shared/constants.ts
     checksum: f0117b01aee4420cf23fbdc72bb95ce74b1028dc22cf559fe61373fed8b88890
   - filename: machines/backupAndRestore/backup.ts
@@ -366,7 +378,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
+    checksum: 6bd6bb7f0304f2ef435bb55f2760bf89e9d5d8af4e1238ed2f2aea2c59e3ba70
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -496,7 +508,7 @@ fileignoreconfig:
   - filename: components/revamp/SettingsList.tsx
     checksum: 34aab779e1083a573f361fc20bdd8c4943e14949139cef35eb325688c263d702
   - filename: screens/Settings/SettingScreen.tsx
-    checksum: b6581a8f9a1f288faf6a0fae51f558f8ac002f54e1e36c0681591bd6cbf62975
+    checksum: 60c52fadecf9cdcd2814ccf368e1e8b8e34735357af247e6106747689162bef5
   - filename: screens/Settings/autoLock.ts
     checksum: f1148166059c9f35eb26b27d0e9e79e5950ab1f2be50515060348a8a3fc0562a
   - filename: screens/Settings/ChangePin.tsx

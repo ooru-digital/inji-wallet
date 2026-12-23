@@ -361,6 +361,8 @@
     "openAllNotifications": "ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ತೆರೆಯಿರಿ"
   },
   "SettingScreen": {
+    "updatingSecurity": "ನಿಮ್ಮ ವಾಲೆಟ್‌ನ ಭದ್ರತೆಯನ್ನು ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ…",
+    "updatingSecurityMessage": "ನಿಮ್ಮ ಕಾರ್ಡ್‌ಗಳು ಈಗ ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ಅನ್‌ಲಾಕ್ ವಿಧಾನವನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಆ್ಯಪ್ ಕ್ಷಣದಲ್ಲಿ ಮರುಪ್ರಾರಂಭವಾಗುತ್ತದೆ.",
     "header": "ಸಂಯೋಜನೆಗಳು",
     "injiAsVerifierApp": "ವೆರಿಫೈಯರ್ ಆಪ್ ಆಗಿ CredIssuer",
     "basicSettings": "ಮೂಲ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",

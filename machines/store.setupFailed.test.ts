@@ -16,6 +16,11 @@ jest.mock('../shared/storage', () => ({
   MMKV: {},
 }));
 jest.mock('../shared/VCMetadata', () => ({VCMetadata: class {}}));
+jest.mock('../shared/storageKeyMove', () => ({
+  loadStorageKeyAlias: jest.fn(),
+  makeStorageKeyFollowUnlockChoice: jest.fn(),
+  recordFirstStorageKey: jest.fn(),
+}));
 jest.mock('../shared/fileStorage', () => ({isVCStorageInitialised: jest.fn()}));
 jest.mock('../shared/telemetry/TelemetryUtils', () => ({
   getErrorEventData: jest.fn(),

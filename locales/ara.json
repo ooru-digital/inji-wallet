@@ -361,6 +361,8 @@
     "openAllNotifications": "فتح كل الإشعارات"
   },
   "SettingScreen": {
+    "updatingSecurity": "جارٍ تحديث أمان محفظتك…",
+    "updatingSecurityMessage": "ستتبع بطاقاتك الآن طريقة الفتح التي اخترتها. سيُعاد تشغيل التطبيق بعد لحظة.",
     "header": "إعدادات",
     "injiAsVerifierApp": "  كتطبيق للتحقق CredIssuer",
     "basicSettings": "الإعدادات الأساسية",
