@@ -1154,7 +1154,6 @@
     "bluetoothStateIos": "Bluetooth is turned OFF, please turn it ON from Control center",
     "bluetoothStateAndroid": "Bluetooth is turned OFF, please turn it ON from Quick settings menu",
     "enableBluetoothMessage": "Please enable bluetooth permissions to support local sharing",
-    "enableBluetoothButtonText": "Allow bluetooth permissions",
     "scanningGuide": "Hold the phone steady and scan the QR code to share your card.",
     "invalidQR": "Please scan a valid QR",
     "unknownVerifier": "Unknown verifier",
@@ -1164,12 +1163,10 @@
         "button": "Enable location services"
       },
       "locationDenied": {
-        "message": "Location permission is required to share card",
-        "button": "Allow access to location"
+        "message": "Location permission is required to share card"
       },
       "nearbyDevicesPermissionDenied": {
-        "message": "Nearby Devices permission is required to be able to share card",
-        "button": "Allow Permission"
+        "message": "Nearby Devices permission is required to be able to share card"
       },
       "noMatchingCredentials": {
         "title": "No matching credentials found!",
@@ -1637,8 +1634,7 @@
     "camera": {
       "errors": {
         "missingPermission": "This app uses the camera to scan the QR code of another device."
-      },
-      "allowAccess": "Allow access to the camera"
+      }
     },
     "errors": {
       "genericError": "We're sorry! Due to technical error, we are unable to serve your request now. Please try again later!"
