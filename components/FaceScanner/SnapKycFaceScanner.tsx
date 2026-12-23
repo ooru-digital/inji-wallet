@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Camera} from 'expo-camera';
 import {
+  AppState,
   I18nManager,
   Linking,
   Modal as RNModal,
@@ -68,6 +69,10 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
   }, []);
 
   const runLiveness = useCallback(async () => {
+    // Cancelled while the permission check was still pending: don't open the camera after it.
+    if (settledRef.current) {
+      return;
+    }
     setIsLaunching(true);
 
     try {
@@ -98,6 +103,11 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
       const referenceFaceBase64 = SNAPKYC_DEBUG_SKIP_FACE_IMAGE_ENABLED
         ? undefined
         : extractReferenceFaceBase64(vcImages);
+
+      // Cancelled while the photos were loading.
+      if (settledRef.current) {
+        return;
+      }
 
       const result = await startSnapKycLiveness(
         SNAPKYC_RELAYING_PARTY_NAME_VALUE,
@@ -167,11 +177,14 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
         userInfo: error?.userInfo,
       });
 
-      if (error?.code === 'E_CANCELLED') {
+      const outcome = livenessErrorOutcome(error?.code);
+      if (outcome === 'cancelled') {
         settle(props.onCancel);
-        return;
+      } else if (outcome === 'permissionDenied') {
+        setIsPermissionDenied(true);
+      } else {
+        settle(() => props.onInvalid(outcome));
       }
-      settle(() => props.onInvalid('notVerified'));
     } finally {
       // The SDK's matcher starts loading with the liveness check; free it however it ended.
       closeSdkFaceMatch();
@@ -206,6 +219,26 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
     })();
   }, [runLiveness]);
 
+  // On the camera permission page: when the holder comes back (from Settings, say), check again and
+  // start the face check if the camera is now allowed. hasStartedRef stops the first check above
+  // from running twice, so without this a permission granted in Settings was never noticed.
+  useEffect(() => {
+    if (!isPermissionDenied) {
+      return;
+    }
+    const subscription = AppState.addEventListener('change', async state => {
+      if (state !== 'active' || settledRef.current) {
+        return;
+      }
+      const permission = await Camera.getCameraPermissionsAsync();
+      if (permission.granted) {
+        setIsPermissionDenied(false);
+        await runLiveness();
+      }
+    });
+    return () => subscription.remove();
+  }, [isPermissionDenied, runLiveness]);
+
   // Only once the check has started: while the system's camera prompt is up, "Verifying your
   // face" would be shown behind it before anything is being verified.
   if (isLaunching) {
@@ -221,11 +254,21 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
           color={Theme.Colors.errorMessage}>
           {t('missingPermissionText')}
         </Text>
-        <Button
-          testID="allowCameraButton"
-          title={t('allowCameraButton')}
-          onPress={() => Linking.openSettings()}
-        />
+        <Column>
+          <Button
+            testID="allowCameraButton"
+            title={t('allowCameraButton')}
+            onPress={() => Linking.openSettings()}
+          />
+          {/* Always a way out, also where the permission can't be changed (Screen Time, MDM) and
+              on iOS, which has no back button; the share flow's header is hidden here. */}
+          <Button
+            testID="cameraPermissionCancel"
+            type="clear"
+            title={t('cancel')}
+            onPress={() => settle(props.onCancel)}
+          />
+        </Column>
       </Column>
     );
   }
@@ -238,15 +281,18 @@ export const SnapKycFaceScanner: React.FC<SnapKycFaceScannerProps> = props => {
  * Why the face check failed, so the failure page can say what to do: `mismatch` (the face is not
  * the credential holder's), `notVerified` (liveness failed or timed out, or the check itself
  * errored or did not answer in time), `portraitUnavailable` (the credential's photo could not be
- * loaded, e.g. offline), `portraitInsecure` (the photo link is not https) or `portraitHasNoFace`
- * (the credential's photo has no face in it).
+ * loaded, e.g. offline), `portraitInsecure` (the photo link is not https), `portraitHasNoFace`
+ * (the credential's photo has no face in it), `cameraUnavailable` (the camera could not be
+ * opened) or `checkUnavailable` (the face check's own screen could not start).
  */
 export type FaceFailureReason =
   | 'mismatch'
   | 'notVerified'
   | 'portraitUnavailable'
   | 'portraitInsecure'
-  | 'portraitHasNoFace';
+  | 'portraitHasNoFace'
+  | 'cameraUnavailable'
+  | 'checkUnavailable';
 
 interface SnapKycFaceScannerProps {
   vcImages: string[];
@@ -289,6 +335,89 @@ const FaceVerifyingView: React.FC<{onCancel: () => void}> = ({onCancel}) => {
   );
 };
 
+/**
+ * What a failed liveness check means for the holder. Camera problems are said as such
+ * (credflow-api#5466): they were all shown as "We couldn't verify your face", with selfie tips that
+ * can't help when the camera never opened. Access refused goes to the page that sends the holder
+ * to Settings.
+ */
+export function livenessErrorOutcome(
+  code: string | undefined,
+): 'cancelled' | 'permissionDenied' | FaceFailureReason {
+  switch (code) {
+    case 'E_CANCELLED':
+      return 'cancelled';
+    case 'E_CAMERA_PERMISSION':
+      return 'permissionDenied';
+    case 'E_CAMERA_UNAVAILABLE':
+      return 'cameraUnavailable';
+    // The face check's own screen couldn't start (SDK failed to load or start, no screen to show
+    // it from, one already running). Not a face that couldn't be verified.
+    case 'E_LAUNCH_FAILED':
+    case 'E_NO_ACTIVITY':
+    case 'E_IN_PROGRESS':
+      return 'checkUnavailable';
+    default:
+      return 'notVerified';
+  }
+}
+
+/**
+ * The failure page's text keys (FaceScanner namespace) for a reason. The selfie tips are left out
+ * when they can't help: the card's photo could not be loaded, or the camera never opened.
+ */
+export function faceFailureTexts(reason: FaceFailureReason): {
+  title: string;
+  message: string;
+  tips: string[];
+} {
+  const selfieTips = ['tipLighting', 'tipCoverings', 'tipSteady'];
+  switch (reason) {
+    case 'mismatch':
+      return {
+        title: 'notMatchedTitle',
+        message: 'notMatchedMessage',
+        tips: selfieTips,
+      };
+    case 'portraitUnavailable':
+      return {
+        title: 'notMatchedTitle',
+        message: 'portraitUnavailableMessage',
+        tips: [],
+      };
+    case 'portraitInsecure':
+      return {
+        title: 'notMatchedTitle',
+        message: 'portraitInsecureMessage',
+        tips: [],
+      };
+    case 'portraitHasNoFace':
+      return {
+        title: 'notMatchedTitle',
+        message: 'portraitHasNoFaceMessage',
+        tips: [],
+      };
+    case 'cameraUnavailable':
+      return {
+        title: 'cameraUnavailableTitle',
+        message: 'cameraUnavailableMessage',
+        tips: [],
+      };
+    case 'checkUnavailable':
+      return {
+        title: 'checkUnavailableTitle',
+        message: 'checkUnavailableMessage',
+        tips: [],
+      };
+    default:
+      return {
+        title: 'notMatchedTitle',
+        message: 'notVerifiedMessage',
+        tips: selfieTips,
+      };
+  }
+}
+
 /** "We couldn't verify your face": tips, then a retry. Shown full screen over the share flow. */
 export const FaceVerificationFailedView: React.FC<{
   isVisible: boolean;
@@ -299,28 +428,14 @@ export const FaceVerificationFailedView: React.FC<{
   const {t} = useTranslation('FaceScanner');
   const {c} = useRevampTheme();
   const insets = useSafeAreaInsets();
-  // The tips are about the selfie; they don't help when the card's photo is the problem.
-  const photoProblem =
-    reason === 'portraitUnavailable' ||
-    reason === 'portraitInsecure' ||
-    reason === 'portraitHasNoFace';
-  const tips = photoProblem
-    ? []
-    : [t('tipLighting'), t('tipCoverings'), t('tipSteady')];
+  const texts = faceFailureTexts(reason);
+  const title = t(texts.title);
+  const message = t(texts.message);
+  const tips = texts.tips.map(tip => t(tip));
   // Another selfie can't help with an http photo link (an issuer set-up problem) or a card
   // photo with no face in it.
   const canRetry =
     reason !== 'portraitInsecure' && reason !== 'portraitHasNoFace';
-  const message =
-    reason === 'mismatch'
-      ? t('notMatchedMessage')
-      : reason === 'portraitUnavailable'
-      ? t('portraitUnavailableMessage')
-      : reason === 'portraitInsecure'
-      ? t('portraitInsecureMessage')
-      : reason === 'portraitHasNoFace'
-      ? t('portraitHasNoFaceMessage')
-      : t('notVerifiedMessage');
 
   return (
     <RNModal
@@ -382,7 +497,7 @@ export const FaceVerificationFailedView: React.FC<{
           <ScaledText
             accessibilityLiveRegion="polite"
             style={[styles.heading, {color: c.ink}]}>
-            {t('notMatchedTitle')}
+            {title}
           </ScaledText>
           <ScaledText style={[styles.message, {color: c.inkMuted}]}>
             {message}

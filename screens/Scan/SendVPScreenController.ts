@@ -451,7 +451,8 @@ export function useSendVPScreen(props) {
     DISMISS_POPUP,
     RETRY: () => openID4VPService.send(OpenID4VPEvents.RETRY()),
     FACE_VALID: () => openID4VPService.send(OpenID4VPEvents.FACE_VALID()),
-    FACE_INVALID: () => openID4VPService.send(OpenID4VPEvents.FACE_INVALID()),
+    FACE_INVALID: (reason?: string) =>
+      openID4VPService.send(OpenID4VPEvents.FACE_INVALID(reason)),
     RETRY_VERIFICATION: () =>
       openID4VPService.send(OpenID4VPEvents.RETRY_VERIFICATION()),
     GO_TO_HOME: () => {

@@ -4,6 +4,12 @@ import {isShareable} from '../../../shared/shareability';
 
 export const ScanGuards = () => {
   return {
+    // The camera or the face check itself couldn't start: not a face that failed, so it isn't
+    // logged as a failed verification and doesn't use up the retry.
+    isFaceCheckUnavailable: (_context: any, event: any) =>
+      event.reason === 'cameraUnavailable' ||
+      event.reason === 'checkUnavailable',
+
     showFaceAuthConsentScreen: context => {
       return context.showFaceAuthConsent;
     },

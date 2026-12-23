@@ -776,10 +776,13 @@ export const scanMachine =
                     'updateFaceCaptureBannerStatus',
                   ],
                 },
-                FACE_INVALID: {
-                  target: 'invalidIdentity',
-                  actions: 'logFailedVerification',
-                },
+                FACE_INVALID: [
+                  {cond: 'isFaceCheckUnavailable', target: 'invalidIdentity'},
+                  {
+                    target: 'invalidIdentity',
+                    actions: 'logFailedVerification',
+                  },
+                ],
                 CANCEL: [
                   {
                     cond: 'isFlowTypeSimpleShare',
