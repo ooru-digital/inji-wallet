@@ -28,6 +28,17 @@ const IMAGE_SIGNATURES: Array<{
   },
 ];
 
+/**
+ * Standard-alphabet base64 with no whitespace. A single character-class loop rather than groups
+ * of four, so a photo-sized string doesn't run into Hermes' regex backtracking limit; the
+ * padding is checked by length where it is used.
+ */
+const STANDARD_BASE64_CHARS = /^[A-Za-z0-9+/]+={0,2}$/;
+const isPaddedStandardBase64 = (text: string): boolean =>
+  text.length % 4 === 0 && STANDARD_BASE64_CHARS.test(text);
+/** Enough base64 characters (12 bytes) to cover the signatures above, WEBP's included. */
+const SIGNATURE_BASE64_CHARS = 16;
+
 /** Returns the detected image format, or undefined when the bytes are not an image. */
 export function detectImageFormat(bytes: Buffer): string | undefined {
   return IMAGE_SIGNATURES.find(
@@ -61,6 +72,16 @@ export function toDecodableImageBase64(value: unknown): string | undefined {
     const normalized = payload.trim().replace(/-/g, '+').replace(/_/g, '/');
     if (!normalized) {
       return undefined;
+    }
+    // Already padded standard base64: only the leading bytes say whether it is an image, so
+    // check those and keep the string. Decoding and re-encoding a whole photo in JavaScript
+    // took over half a second per photo and froze the screen while it ran.
+    if (isPaddedStandardBase64(normalized)) {
+      const head = Buffer.from(
+        normalized.slice(0, SIGNATURE_BASE64_CHARS),
+        'base64',
+      );
+      return detectImageFormat(head) ? normalized : undefined;
     }
     bytes = Buffer.from(normalized, 'base64');
   } else if (Array.isArray(value)) {

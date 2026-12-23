@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "app-store-review": {
+      "source": {
+        "source": "github",
+        "repo": "safaiyeh/app-store-review-skill"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "app-store-review@app-store-review": true
+  }
+}

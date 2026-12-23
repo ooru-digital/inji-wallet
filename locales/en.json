@@ -545,6 +545,8 @@
     "footer": "A product of Ooru Digital"
   },
   "IssuersScreen": {
+    "backToIssuers": "Back to issuers",
+    "noCardsPill": "Nothing to add",
     "selectCard": "Select Card",
     "title": "Add new card",
     "description": "Please choose your preferred issuer from the options below to add a new card.",
@@ -589,6 +591,10 @@
     },
     "goHome": "Go to Home",
     "errors": {
+      "credentialTypeListDownloadFailure": {
+        "title": "No cards to add",
+        "message": "This issuer doesn't offer any cards to add right now. Choose another issuer, or try again later."
+      },
       "noInternetConnection": {
         "title": "No internet connection",
         "message": "Please check your connection and retry"

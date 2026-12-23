@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: android/app/proguard-rules.pro
+    checksum: ecfc793dbd44dc022c191ed342ae9a3cd6ced2ff088f5b4b23eda41ae7a3a8fc
   - filename: shared/openID4VP/expandUnsignedRequestUri.ts
     checksum: ea052e3865881a51501a78eccbce8e8049d936e3ab4996ca6e100d069feb8dab
   - filename: shared/vcjs/verifyCredential.ts
@@ -73,6 +75,8 @@ fileignoreconfig:
     checksum: 7eb8e30d74b2eb616f5d676934c8d38f96fcb3299e4198d2f8862be2ae4fb5ff
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: machines/QrLogin/QrLoginSelectors.test.ts
+    checksum: c82412576c4651605802be9fd5adbebc21ac4830ba68c698e3143f40247eab79
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -102,9 +106,9 @@ fileignoreconfig:
   - filename: components/VC/common/VCProcessor.ts
     checksum: e4d65665ce4ef34805578961e8dbfd9845ded937bebbe57e6da35098ad31fbd3
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 7894949f973ea15a532a5fc537e09c5993e5e54b763195302f999afe5fc87d03
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 221b56a2aeb73f39677cdb7c7528bfe17e49092ce785431d20b2cdfffb96d9cf
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: screens/Settings/KeyManagementScreen.tsx
     checksum: bcee7f81ce1bb46b73927834b3a2b84d86f7ef065a2731610cda7ea07edc041d
   - filename: screens/Settings/KeyManagementScreen.tsx
