@@ -8,10 +8,21 @@ onFlowComplete:
 - runFlow: ../subflows/open-settings.yaml
 - tapOn: "Language"
 - tapOn: "عربى"
-# The app restarts right to left.
+# The app restarts right to left and comes back to the language list, without asking to unlock
+# (#104). The lock screen or Home are still accepted, in case the restart couldn't keep its pass.
 - extendedWaitUntil:
-    visible: "بطاقاتك مقفلة.|لا توجد بطاقات بعد"
+    visible: "يتغير لغة التطبيق.*|بطاقاتك مقفلة.|لا توجد بطاقات بعد"
     timeout: 60000
+- runFlow:
+    when:
+      visible: "يتغير لغة التطبيق.*"
+    commands:
+      - takeScreenshot: 0-language-list
+      - back
+      - extendedWaitUntil:
+          visible: "الأمان والخصوصية"
+          timeout: 15000
+      - tapOn: "الرئيسية|Home"
 - runFlow:
     when:
       visible: "بطاقاتك مقفلة."
@@ -42,10 +53,15 @@ onFlowComplete:
     centerElement: true
 - tapOn: "لغة"
 - tapOn: "English"
-# Settings comes back scrolled down to Language.
+# Back to the language list (#104), or Settings, the lock screen or Home.
 - extendedWaitUntil:
-    visible: "Your cards are locked.|No cards yet|Sharing history"
+    visible: "The app changes language.*|Your cards are locked.|No cards yet|Sharing history"
     timeout: 60000
+- runFlow:
+    when:
+      visible: "The app changes language.*"
+    commands:
+      - back
 - runFlow:
     when:
       visible: "Your cards are locked."

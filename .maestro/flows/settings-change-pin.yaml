@@ -13,8 +13,9 @@ name: Change PIN
     file: ../subflows/type-digit.yaml
     env:
       DIGIT: "2"
+# The current PIN goes through the shared wrong-passcode check (and its limit) since #108.
 - extendedWaitUntil:
-    visible: "That isn.t your current PIN.*"
+    visible: "Passcode did not match.*"
     timeout: 15000
 - runFlow: ../subflows/type-passcode.yaml
 - extendedWaitUntil:
