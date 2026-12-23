@@ -1,4 +1,4 @@
-import {VCMetadata, parseMetadatas, getVCMetadata} from './VCMetadata';
+import {VCMetadata, parseMetadatas, getVCMetadata, vcKeyOf} from './VCMetadata';
 import {VCFormat} from './VCFormat';
 import {UUID} from './Utils';
 
@@ -522,5 +522,26 @@ describe('getVCMetadata', () => {
 
     const resultEC = getVCMetadata(mockContext, 'ES256');
     expect(resultEC.downloadKeyType).toBe('ES256');
+  });
+});
+
+// The Share Request screen gives its cards plain copies of their VCMetadata. Asking one for its
+// key with getVcKey threw "undefined is not a function", which blanked the whole screen when the
+// app came back from the background (the camera permission prompt before the selfie).
+describe('vcKeyOf', () => {
+  const metadata = new VCMetadata({
+    id: 'card-1',
+    timestamp: '1700000000000',
+    issuer: 'Government of Utopia',
+  } as any);
+
+  it('gives the key of a VCMetadata', () => {
+    expect(vcKeyOf(metadata)).toBe(metadata.getVcKey());
+  });
+
+  it('gives the same key for a plain copy, which has no getVcKey', () => {
+    const plainCopy = JSON.parse(JSON.stringify(metadata));
+    expect(plainCopy.getVcKey).toBeUndefined();
+    expect(vcKeyOf(plainCopy)).toBe(metadata.getVcKey());
   });
 });
