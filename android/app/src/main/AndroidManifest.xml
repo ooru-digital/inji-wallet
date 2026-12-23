@@ -24,8 +24,12 @@
         tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.NFC" />
+    <!-- A short buzz when a passport chip is found, so the holder stops moving the phone. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- A tap is an extra way to share; phones without NFC still share by QR code. -->
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
+    <!-- Reading a passport chip (ICAO DTC). Optional: phones without NFC skip that card type. -->
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />

@@ -17,6 +17,7 @@ const formatName: Record<string, string> = {
   [VCFormat.mso_mdoc]: 'ISO mdoc',
   [VCFormat.vc_sd_jwt]: 'SD-JWT Credential',
   [VCFormat.dc_sd_jwt]: 'SD-JWT Credential',
+  [VCFormat.icao_dtc_type1]: 'ICAO Digital Travel Credential',
 };
 
 const DATE_KEYS = {

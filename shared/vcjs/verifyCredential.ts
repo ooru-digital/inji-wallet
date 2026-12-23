@@ -13,7 +13,8 @@ import {reportError} from '../crashlytics';
 import {TelemetryConstants} from '../telemetry/TelemetryConstants';
 import {getMosipIdentifier} from '../commonUtil';
 import {NativeModules} from 'react-native';
-import {isAndroid, isIOS} from '../constants';
+import {EXPIRED_VC_ERROR_CODE, isAndroid, isIOS} from '../constants';
+import {dtcCodec, isDtcDataVerified} from '../dtc/codec/DtcVcCodec';
 import {VCFormat, isSdJwtFormat} from '../VCFormat';
 import base64url from 'base64url';
 import {Buffer} from 'buffer';
@@ -50,6 +51,9 @@ export async function verifyCredential(
   credentialFormat: string,
   expiryCredential: unknown = verifiableCredential,
 ): Promise<VerificationResult> {
+  if (credentialFormat === VCFormat.icao_dtc_type1) {
+    return verifyStoredDtc(verifiableCredential);
+  }
   try {
     const result = isAndroid()
       ? await verifyCredentialForAndroid(
@@ -517,6 +521,31 @@ export const VerificationErrorMessage = {
   NETWORK_ERROR: 'NetworkError',
   EXPIRED: 'VC is expired',
 };
+
+/**
+ * A passport card was checked on the device when its chip was read (passive authentication:
+ * data-group hashes and the SOD signature). Re-checking needs no network, and there is no status
+ * list to consult; expiry comes from the passport's date of expiry.
+ */
+function verifyStoredDtc(stored: unknown): VerificationResult {
+  const envelope = dtcCodec.decode(stored);
+  if (!isDtcDataVerified(envelope)) {
+    return {
+      isVerified: false,
+      verificationMessage: 'Passport data could not be verified',
+      verificationErrorCode: VerificationErrorType.GENERIC_TECHNICAL_ERROR,
+    };
+  }
+  const expired =
+    !!envelope?.validUntil &&
+    new Date(envelope.validUntil).getTime() <= Date.now();
+  return {
+    isVerified: true,
+    verificationMessage: '',
+    verificationErrorCode: expired ? EXPIRED_VC_ERROR_CODE : '',
+    isRevoked: RevocationStatus.FALSE,
+  };
+}
 
 export interface VerificationResult {
   isVerified: boolean;

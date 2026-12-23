@@ -23,9 +23,13 @@ export function useCardQr(
   // The QR could not be built (too large, or the native module failed), so callers can say so
   // rather than wait for ever.
   const [failed, setFailed] = useState(false);
-  // An SD-JWT only ever shows CredIssuer's QR: with none, it shows no QR at all.
+  // Nor for a passport card: its chip data is never put in a QR. An SD-JWT only ever shows
+  // CredIssuer's QR: with none, it shows no QR at all.
   const supported =
-    !!meta && meta.format !== VCFormat.mso_mdoc && !isSdJwtFormat(meta.format);
+    !!meta &&
+    meta.format !== VCFormat.mso_mdoc &&
+    meta.format !== VCFormat.icao_dtc_type1 &&
+    !isSdJwtFormat(meta.format);
 
   useEffect(() => {
     if (!enabled || !supported || qr || !credential?.credential) return;

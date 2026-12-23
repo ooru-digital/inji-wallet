@@ -36,6 +36,7 @@ import {CARD_WIDTH, fonts, motion, radii, shadows} from './tokens';
 import {useRevampTheme} from './useRevampTheme';
 import {wt} from './walletText';
 import {CredentialCardData} from './useCredentialCard';
+import {PassportInformation} from './dtc/PassportInformation';
 import {PillButton} from '../ui/PillButton';
 
 export interface CardActions {
@@ -296,23 +297,28 @@ export const CredentialDetails = React.forwardRef<
           </Animated.View>
 
           <Animated.View style={[styles.actions, risen(2)]}>
-            <Action
-              label={wt('home.share')}
-              primary
-              size={56}
-              disabled={inactive}
-              onPress={actions.share}
-              icon={col => <ShareIcon color={col} />}
-            />
-            {actions.showQr ? (
-              <Action
-                label={wt('home.showQr')}
-                size={56}
-                disabled={inactive}
-                onPress={actions.showQr}
-                icon={col => <QrIcon color={col} />}
-              />
-            ) : null}
+            {/* A passport card has no QR and isn't shared through these routes yet. */}
+            {data.passport ? null : (
+              <>
+                <Action
+                  label={wt('home.share')}
+                  primary
+                  size={56}
+                  disabled={inactive}
+                  onPress={actions.share}
+                  icon={col => <ShareIcon color={col} />}
+                />
+                {actions.showQr ? (
+                  <Action
+                    label={wt('home.showQr')}
+                    size={56}
+                    disabled={inactive}
+                    onPress={actions.showQr}
+                    icon={col => <QrIcon color={col} />}
+                  />
+                ) : null}
+              </>
+            )}
             <Action
               label={wt('home.activity')}
               size={56}
@@ -322,7 +328,11 @@ export const CredentialDetails = React.forwardRef<
           </Animated.View>
 
           <Animated.View style={risen(3)}>
-            <CredentialInformation data={data} />
+            {data.passport ? (
+              <PassportInformation data={data} />
+            ) : (
+              <CredentialInformation data={data} />
+            )}
           </Animated.View>
 
           {revoked ? null : (

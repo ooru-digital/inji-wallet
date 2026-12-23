@@ -75,6 +75,11 @@ export const VCItemMachine = model.createMachine(
                       target: `#vc-item-machine.vcUtilitiesState.idle`,
                     },
                     {
+                      // Its data is missing (e.g. a save cut short): nothing to download.
+                      cond: 'isPassportCard',
+                      target: `#vc-item-machine.vcUtilitiesState.idle`,
+                    },
+                    {
                       actions: 'addVcToInProgressDownloads',
                       target: 'loadVcFromServer',
                     },

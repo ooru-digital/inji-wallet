@@ -102,7 +102,11 @@
       "title": "Search Issuers",
       "description": "Find an issuer in the list and download a credential from them."
     },
-    "signedNote": "Credentials come straight from the issuing authority, digitally signed. CredIssuer can't change them."
+    "signedNote": "Credentials come straight from the issuing authority, digitally signed. CredIssuer can't change them.",
+    "passport": {
+      "title": "Passport",
+      "description": "Read the chip in your e-passport to add a Digital Travel Credential."
+    }
   },
   "ScanToAdd": {
     "title": "Scan to Add",
@@ -1868,5 +1872,275 @@
     "readerGoneBody": "Tap the phones together again to share.",
     "bluetoothTitle": "Bluetooth is needed",
     "bluetoothBody": "Turn on Bluetooth and allow Nearby devices for the wallet, then try again. The reader is still waiting."
+  },
+  "Dtc": {
+    "title": "Passport",
+    "close": "Close",
+    "cancel": "Cancel",
+    "entry": {
+      "heading": "Enter your passport details",
+      "body": "Use the details on your passport's photo page. They unlock the chip; your passport needs the chip symbol on its cover.",
+      "documentNumber": {
+        "label": "Passport number",
+        "placeholder": "e.g. Z1234567",
+        "required": "Enter the passport number",
+        "invalid": "Passport numbers have at most 9 letters and digits"
+      },
+      "dateOfBirth": {
+        "label": "Date of birth",
+        "placeholder": "DD/MM/YYYY",
+        "required": "Enter your date of birth",
+        "invalid": "Enter a real date as DD/MM/YYYY"
+      },
+      "dateOfExpiry": {
+        "label": "Date of expiry",
+        "placeholder": "DD/MM/YYYY",
+        "required": "Enter the date of expiry",
+        "invalid": "Enter a real date as DD/MM/YYYY"
+      },
+      "privacy": "These details stay on this phone. They are used only to open the chip and are forgotten once it has been read.",
+      "submit": "Scan chip"
+    },
+    "reading": {
+      "heading": "Hold your phone to the passport",
+      "body": "Close the passport and lay the phone flat on the cover, near the camera. Don't move either until it says Done; it takes about 10 seconds.",
+      "waiting": "Waiting for the chip…",
+      "checking": "Checking the passport data…",
+      "readingFile": "Reading {{file}}… {{percent}}%",
+      "steps": {
+        "CONNECTING": "Chip found. Hold still…",
+        "ACCESS_CONTROL": "Chip found. Unlocking it, hold still…",
+        "READING": "Reading…",
+        "CHIP_AUTH": "Checking the chip is genuine…",
+        "DONE": "Done",
+        "RECONNECT": "Connection lost"
+      },
+      "lost": "Waiting for the chip again…",
+      "lostHeading": "Put the phone back on the passport",
+      "lostBody": "The phone lost the chip. Put it back in the same spot and keep it still: reading carries on from where it stopped.",
+      "weakHeading": "The signal is too weak here",
+      "weakBody": "The chip keeps dropping. Take the phone out of its case and move any cards away. Close the passport, put it on a table (not metal) and slide the phone slowly over the cover until it buzzes, then keep it still. If the front cover doesn't work, try the back cover."
+    },
+    "files": {
+      "COM": "chip index",
+      "SOD": "security data",
+      "DG1": "passport details",
+      "DG2": "photo",
+      "DG14": "chip keys",
+      "DG15": "chip keys"
+    },
+    "result": {
+      "title": "Passport read",
+      "passportOf": "Passport issued by {{state}}",
+      "fields": {
+        "documentNumber": "Passport number",
+        "nationality": "Nationality",
+        "dateOfBirth": "Date of birth",
+        "dateOfExpiry": "Date of expiry",
+        "sex": "Sex"
+      },
+      "checksHeading": "Checks",
+      "checks": {
+        "dataIntegrity": "Data unaltered",
+        "signature": "Issuer's signature",
+        "issuer": "Issuing country trusted",
+        "chip": "Chip genuine",
+        "access": "Chip access",
+        "holder": "Holder's face"
+      },
+      "pass": "Passed",
+      "fail": "Failed",
+      "altered": "Data has been altered",
+      "notChecked": "Not checked",
+      "trusted": "Yes ({{country}})",
+      "untrusted": "Issuer not trusted",
+      "trustListPending": "Not checked yet (signer: {{country}})",
+      "chipPass": "Passed ({{method}})",
+      "chipFail": "Failed ({{method}})",
+      "chipNone": "Not supported by this passport",
+      "photoJp2": "Photo is JPEG 2000; display coming soon",
+      "photoNone": "No photo found",
+      "done": "Done",
+      "checkError": "Couldn't check ({{detail}})",
+      "addToWallet": "Add to wallet",
+      "notNow": "Not now",
+      "saveNote": "Before it's added, a quick face check confirms you're the passport holder: your live face is compared with the chip photo on this phone. The selfie isn't kept. The passport is stored on this phone only, encrypted and locked with your PIN or fingerprint.",
+      "cannotSave": "This passport can't be added: its data or signature didn't check out.",
+      "saveError": {
+        "duplicate": "This passport is already in your wallet.",
+        "failed": "Couldn't add the passport. Please try again."
+      },
+      "holder": {
+        "pending": "Checked when you add it",
+        "checking": "Look at the camera…",
+        "match": "Matches the chip photo",
+        "mismatch": "Your face didn't match the passport photo. Only the passport holder can add it.",
+        "notLive": "The face check couldn't confirm a live person. Try again in good light, without glasses or a mask.",
+        "unusable": "No clear face was found. Try again in good light, looking straight at the camera.",
+        "unavailable": "Face check isn't available in this test build; added without it.",
+        "retry": "Try the face check again",
+        "cancelled": "Face check cancelled. Tap Add to wallet to try again."
+      },
+      "revoked": "Revoked by the issuing country",
+      "trustedNoRevocation": "Trusted ({{country}}); revocation list unavailable"
+    },
+    "errors": {
+      "retry": "Try again",
+      "editDetails": "Check details",
+      "openSettings": "Turn on NFC",
+      "NFC_UNSUPPORTED": {
+        "title": "This phone can't read passports",
+        "body": "Reading a passport chip needs NFC, which this phone doesn't have."
+      },
+      "NFC_DISABLED": {
+        "title": "NFC is off",
+        "body": "Turn on NFC in your phone's settings, then try again."
+      },
+      "TAG_LOST": {
+        "title": "Connection lost",
+        "body": "The phone lost the chip. Keep the phone flat and still on the passport and try again; you don't need to enter the details again."
+      },
+      "ACCESS_DENIED": {
+        "title": "The chip didn't accept the details",
+        "body": "Check the passport number, date of birth and date of expiry against the photo page."
+      },
+      "UNSUPPORTED_DOCUMENT": {
+        "title": "This passport can't be read",
+        "body": "The chip doesn't hold the data a Digital Travel Credential needs, or it isn't an e-passport."
+      },
+      "TIMEOUT": {
+        "title": "No chip found",
+        "body": "Hold the phone against the passport's photo page and try again. Try moving the phone slowly to find the chip."
+      },
+      "CANCELLED": {
+        "title": "Reading stopped",
+        "body": "You can try again whenever you're ready."
+      },
+      "detail": "Error: {{detail}}",
+      "screen": {
+        "title": "Something went wrong",
+        "body": "The passport screen hit a problem and closed. Nothing was saved. Please send us a screenshot of this page."
+      },
+      "WEAK_SIGNAL": {
+        "title": "The chip keeps dropping",
+        "body": "The phone and the chip couldn't keep a connection in this position. Take the phone out of its case, move any bank or metro cards away, close the passport and lay it on a table that isn't metal. Then try again and slide the phone slowly over the front cover (or the back cover) until it buzzes, and keep it still."
+      }
+    },
+    "card": {
+      "title": "Passport",
+      "issuer": "{{country}} · read from chip",
+      "number": "Passport no.",
+      "shareLater": "Sharing a passport is coming soon.",
+      "qrNotAvailable": "A passport has no QR code. Sharing is coming soon."
+    },
+    "view": {
+      "chipVerified": "Verified from chip",
+      "chipNotVerified": "Not verified",
+      "readOn": "Read from the passport chip on {{date}}",
+      "issuerPendingNote": "The wallet doesn't hold {{country}}'s passport signing root yet, so it can't confirm the signer belongs to {{country}}. The data and its signature did check out.",
+      "sections": {
+        "holder": "Holder",
+        "document": "Passport",
+        "checks": "Verification"
+      },
+      "fields": {
+        "surname": "Surname",
+        "givenNames": "Given names",
+        "nationality": "Nationality",
+        "birthDate": "Date of birth",
+        "sex": "Sex",
+        "documentType": "Document type",
+        "documentNumber": "Passport number",
+        "issuingCountry": "Issuing country",
+        "expiryDate": "Date of expiry"
+      },
+      "sex": {
+        "male": "Male",
+        "female": "Female",
+        "unspecified": "Unspecified"
+      },
+      "documentTypes": {
+        "passport": "Passport",
+        "diplomatic": "Diplomatic passport",
+        "service": "Service passport",
+        "official": "Official passport",
+        "emergency": "Emergency passport"
+      },
+      "checks": {
+        "data": "Data unaltered",
+        "signature": "Issuer's signature",
+        "issuer": "Issuing country trusted",
+        "chip": "Chip genuine",
+        "holder": "Holder's face",
+        "access": "Chip access"
+      },
+      "values": {
+        "unaltered": "Yes",
+        "altered": "Altered",
+        "valid": "Valid",
+        "invalid": "Invalid",
+        "trusted": "Yes",
+        "untrusted": "Not trusted",
+        "notCheckedYet": "Not checked yet",
+        "genuineCa": "Yes (chip authentication)",
+        "genuineAa": "Yes (active authentication)",
+        "notConfirmed": "Not confirmed",
+        "notSupported": "Not supported by this passport",
+        "pace": "PACE",
+        "bac": "BAC",
+        "faceMatched": "Matched the chip photo (live)",
+        "notChecked": "Not checked",
+        "revoked": "No: its signer certificate is revoked",
+        "trustedRevocationUnknown": "Yes (revocation not checked yet)"
+      }
+    },
+    "share": {
+      "title": "Share your passport?",
+      "requestedBy": "Requested by",
+      "address": "Sends to {{host}}",
+      "purpose": "Why: {{purpose}}",
+      "nameNotVerified": "The name above is how the requester describes itself. Check the address is one you expect before you share.",
+      "passportOf": "Passport · {{country}}",
+      "willShare": "They will receive",
+      "items": {
+        "name": "Full name",
+        "nationality": "Nationality",
+        "documentNumber": "Passport number",
+        "dateOfBirth": "Date of birth",
+        "dateOfExpiry": "Date of expiry",
+        "sex": "Sex",
+        "photo": "Your passport photo",
+        "security": "The chip's security data, so they can check it with your country's signature"
+      },
+      "allOrNothing": "A passport can't share only some of its details: it is sent as signed by your country, in full.",
+      "confirm": "Share passport",
+      "decline": "Don't share",
+      "sending": "Sending to {{verifier}}…",
+      "sent": {
+        "title": "Shared with {{verifier}}",
+        "body": "They received your passport and will check it with your country's signature."
+      },
+      "done": "Done",
+      "retry": "Try again",
+      "failed": {
+        "title": "Couldn't share",
+        "body": "Your passport was not received. Check your connection and try again."
+      },
+      "httpError": "The verifier answered with an error ({{status}}).",
+      "badRequest": {
+        "title": "Can't answer this request",
+        "body": "This passport request isn't one the wallet can answer safely."
+      },
+      "noPassport": {
+        "title": "No passport in your wallet",
+        "body": "Add your passport first (Add a card → Passport), then scan the code again."
+      },
+      "faceFirst": "Before it is sent, a quick face check confirms you're the passport holder. The selfie stays on this phone.",
+      "face": {
+        "title": "Confirm it's you",
+        "body": "Look at the camera. Your face is compared with your passport photo on this phone.",
+        "failedTitle": "Not shared"
+      }
+    }
   }
 }

@@ -309,12 +309,21 @@ export const storeMachine =
             ],
             STORE_RESPONSE: {
               actions: [
-                send(
-                  (_, event) => model.events.STORE_RESPONSE(event.response),
+                // Like STORE_ERROR below: only reply when a requester exists. A request sent
+                // to the store from outside a machine (no origin) has none, and a send with an
+                // undefined target goes to this machine itself, which then forwards the
+                // response to itself again, forever, starving the JS thread.
+                choose([
                   {
-                    to: (_, event) => event.requester,
+                    cond: (_, event) => !!event.requester,
+                    actions: send(
+                      (_, event) => model.events.STORE_RESPONSE(event.response),
+                      {
+                        to: (_, event) => event.requester,
+                      },
+                    ),
                   },
-                ),
+                ]),
                 sendUpdate(),
                 'releaseHeldAfterReplay',
               ],

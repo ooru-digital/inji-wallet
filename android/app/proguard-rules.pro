@@ -22,6 +22,22 @@
 -keep class com.google.mediapipe.** { *; }
 -keep class com.google.protobuf.** { *; }
 
+# ICAO DTC passport reading: JMRTD/SCUBA load security-info and LDS classes by OID/name.
+-keep class org.jmrtd.** { *; }
+-keep class net.sf.scuba.** { *; }
+-keep class org.ejbca.cvc.** { *; }
+-dontwarn org.jmrtd.**
+-dontwarn net.sf.scuba.**
+-dontwarn org.ejbca.cvc.**
+# JJ2000 (JPEG 2000 portraits). Its display/command-line classes use AWT, which Android lacks.
+-keep class jj2000.** { *; }
+-keep class colorspace.** { *; }
+-keep class icc.** { *; }
+-dontwarn jj2000.**
+-dontwarn colorspace.**
+-dontwarn icc.**
+-dontwarn java.awt.**
+
 # Security providers are instantiated by name through java.security.
 -keep class org.bouncycastle.** { *; }
 -keep class org.spongycastle.** { *; }

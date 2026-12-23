@@ -8,6 +8,7 @@ import {
   SNAPKYC_DEBUG_SKIP_FACE_IMAGE,
   CREDISSUER_API_HOST,
   CREDISSUER_API_TOKEN,
+  FEATURE_DTC,
   CLIENT_ASSERTION_CLIENT_ID,
   CLIENT_ASSERTION_PRIVATE_JWK,
   SKIP_SHARE_FACE_CHECK,
@@ -32,6 +33,9 @@ export const SNAPKYC_RELAYING_PARTY_NAME_VALUE =
   (SNAPKYC_RELAYING_PARTY_NAME || '').trim().replace(/\s+/g, ' ') ||
   'YourRelyingPartyName';
 /** Debug-only: launch liveness without the credential portrait, to isolate SDK start failures. */
+/** ICAO Digital Travel Credential (passport chip) support. Off unless the build turns it on. */
+export const FEATURE_DTC_ENABLED = FEATURE_DTC === 'true';
+
 export const SNAPKYC_DEBUG_SKIP_FACE_IMAGE_ENABLED =
   SNAPKYC_DEBUG_SKIP_FACE_IMAGE === 'true';
 

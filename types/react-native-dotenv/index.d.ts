@@ -56,6 +56,11 @@ declare module 'react-native-dotenv' {
   export const SNAPKYC_DEBUG_SKIP_FACE_IMAGE: string;
 
   /**
+   * 'true' turns on reading passports as ICAO Digital Travel Credentials. Off by default.
+   */
+  export const FEATURE_DTC: string;
+
+  /**
    * CredIssuer API host, used to fetch a fresh issuer QR code for a credential.
    * Defaults to https://api.credissuer.com
    */

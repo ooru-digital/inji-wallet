@@ -20,6 +20,7 @@ import {ScaledText} from './ScaledText';
 import {NewCardDot} from './NewCardDot';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
+import {VCFormat} from '../../shared/VCFormat';
 import {wt} from './walletText';
 import {watchCardRemoval} from '../../shared/cardRemovedNotice';
 import {Copilot} from '../ui/Copilot';
@@ -370,6 +371,8 @@ export const WalletHome: React.FC<{
 
   const actionsFor = ({key, vcMetadata}: HomeEntry): CardActions => {
     const card = loaded[key];
+    // A passport card is not shared through these routes yet (see shared/shareability.ts).
+    const isPassport = vcMetadata.format === VCFormat.icao_dtc_type1;
     const issuerQr = card?.data.issuerQr;
     // An SD-JWT shows only CredIssuer's QR, so with none (and no lookup pending) it has no Show QR.
     const hasQr =
@@ -377,6 +380,10 @@ export const WalletHome: React.FC<{
       !!(issuerQr?.url || issuerQr?.isFetching);
     return {
       share: () => {
+        if (isPassport) {
+          flash(t('Dtc:card.shareLater'));
+          return;
+        }
         if (!card) return;
         const {serviceRefs, ...vcData} = card.service.getSnapshot().context;
         scanService.send(
@@ -386,6 +393,10 @@ export const WalletHome: React.FC<{
       },
       showQr: hasQr
         ? () => {
+            if (isPassport) {
+              flash(t('Dtc:card.qrNotAvailable'));
+              return;
+            }
             // CredIssuer's page when the card has its QR or is still looking it up; it shows the
             // wallet-generated QR itself if the lookup then comes back empty.
             setQrInIssuerDialog(!!(issuerQr?.url || issuerQr?.isFetching));
