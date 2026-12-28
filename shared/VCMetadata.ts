@@ -162,6 +162,21 @@ export const getVcKey = (vcData: VC) => {
 export const vcKeyOf = (vcMetadata: VCMetadata | object): string =>
   VCMetadata.fromVcMetadataString(vcMetadata).getVcKey();
 
+/**
+ * The wallet's current metadata for a card, given the copy stored inside the card. Status checks
+ * and pinning update the card list (myVcsMetadata), not that copy, so the copy can be out of
+ * date. A card screen working from it could save the old pin or status back over the new one.
+ * Falls back to the copy (as a real VCMetadata) when the card isn't in the list.
+ */
+export const currentVcMetadata = (
+  storedCopy: VCMetadata | object,
+  myVcsMetadata: VCMetadata[],
+): VCMetadata => {
+  const copy = VCMetadata.fromVcMetadataString(storedCopy);
+  const key = copy.getVcKey();
+  return myVcsMetadata.find(entry => entry.getVcKey() === key) ?? copy;
+};
+
 export const getVCMetadata = (context: object, keyType: string) => {
   const issuerHost =
     context.selectedIssuer.credential_issuer_host ??

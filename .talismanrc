@@ -222,7 +222,7 @@ fileignoreconfig:
   - filename: injitest/README.md
     checksum: 82974a6b9363512472272245e9b433f92e63377e58ba306980876b745181a09c
   - filename: shared/VCMetadata.ts
-    checksum: 6e235b49ac41968e841a01eac8a42963448177463a2e81fd725a42088f9bb10a
+    checksum: c1b6ea9eac148b8cf3e0ca667cac843cb0815e8017c93af2840035ec0e5866e1
   - filename: ios/Podfile.lock
     checksum: e61dcd04044d6b7b7a1eccdb0242ba4b1797c477fd09dd344ec0cdc2c3dd86a8
   - filename: ios/Podfile.lock
@@ -418,7 +418,7 @@ fileignoreconfig:
   - filename: screens/Settings/ReceivedCardsModal.tsx
     checksum: 6dee9153a61009b0252d294154c88d5e1b241a517c76e930b391a39d7bc52392
   - filename: machines/VerifiableCredential/VCItemMachine/VCItemActions.ts
-    checksum: 511f6f95c0491ad16b03236cd7cc3ef5f4a89d336be1a0202f3f0aaf9e29497d
+    checksum: d54ea57da30623a1118c6aedc48480b456fdbdd0a29205ebd0dc7c73d3c53a17
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaEvents.ts
     checksum: 99f95487c31edda7473896d34ab073f9931d8590fa24efeb7df26209a36c9402
   - filename: machines/app.ts
@@ -434,7 +434,7 @@ fileignoreconfig:
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiOpenId4VPModule.java
     checksum: 6b315164dca5de95c11e0dc8cbb480207b19c312b1c9135adc39ef74a1ff7e35
   - filename: screens/Scan/SendVPScreenController.ts
-    checksum: aa228c43a01e653b9da6ee354a39c942bec25848aa9631650611d1b5f85623d7
+    checksum: abd1c8afeab12df8b574e8a150d17d3b84787cb52e806cfdf0997df5cb247b15
   - filename: screens/Scan/SendVPScreen.tsx
     checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
