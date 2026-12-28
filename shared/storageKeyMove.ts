@@ -118,7 +118,10 @@ export async function makeStorageKeyFollowUnlockChoice({
   setStringVerified(STORAGE_KEY_ALIAS_RECORD, move.to);
   setStringVerified(STORAGE_KEY_BINDING_RECORD, move.binding);
   if (move.window) {
-    setStringVerified(STORAGE_KEY_AUTH_WINDOW_RECORD, String(move.window));
+    setStringVerified(
+      STORAGE_KEY_AUTH_WINDOW_RECORD,
+      JSON.stringify({alias: move.to, window: move.window}),
+    );
   } else {
     MMKV.removeItem(STORAGE_KEY_AUTH_WINDOW_RECORD);
   }
@@ -207,11 +210,27 @@ function keyIsUpToDate(wanted: StorageKeyBinding): boolean {
   if (MMKV.getString(STORAGE_KEY_BINDING_RECORD) !== wanted) {
     return false;
   }
-  return (
-    wanted === 'none' ||
-    MMKV.getString(STORAGE_KEY_AUTH_WINDOW_RECORD) ===
-      String(STORAGE_KEY_AUTH_WINDOW)
-  );
+  return wanted === 'none' || keyHasCurrentWindow();
+}
+
+/**
+ * Whether the window on record is the current one and belongs to the key in use. A build without
+ * the record (installed over this one) can make a new 5-minute key and leave the old record
+ * behind; tied to its alias, that record no longer vouches for the new key.
+ */
+function keyHasCurrentWindow(): boolean {
+  try {
+    const record = JSON.parse(
+      MMKV.getString(STORAGE_KEY_AUTH_WINDOW_RECORD) || 'null',
+    );
+    return (
+      record?.window === STORAGE_KEY_AUTH_WINDOW &&
+      record?.alias === MMKV.getString(STORAGE_KEY_ALIAS_RECORD)
+    );
+  } catch {
+    // An older plain-number record has no alias: treat the key as not up to date.
+    return false;
+  }
 }
 
 /** The passcode (as stored, hashed) in the saved auth record; undefined if none is saved. */

@@ -440,11 +440,31 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
     expectEverythingUnder('B');
     expect(mockValues.get('storage.keyBinding')).toBe('biometric');
-    expect(mockValues.get('storage.keyAuthWindow')).toBe(String(WINDOW));
+    expect(JSON.parse(mockValues.get('storage.keyAuthWindow')!)).toEqual({
+      alias: 'B',
+      window: WINDOW,
+    });
 
     // The next start finds it up to date.
     await makeStorageKeyFollowUnlockChoice();
     expect(generateKey).toHaveBeenCalledTimes(1);
+  });
+
+  // Akshay on #129: a build without the window record (installed over this one) can make a new
+  // 5-minute key and leave the record behind. Tied to its alias, it no longer passes for that key.
+  it('moves again when the window on record belongs to another key', async () => {
+    oldWallet(true);
+    mockValues.set('storage.keyAlias', 'A');
+    mockValues.set('storage.keyBinding', 'biometric');
+    mockValues.set(
+      'storage.keyAuthWindow',
+      JSON.stringify({alias: 'OLD', window: WINDOW}),
+    );
+
+    await makeStorageKeyFollowUnlockChoice();
+
+    expect(generateKey).toHaveBeenCalledWith('B', true, WINDOW);
+    expectEverythingUnder('B');
   });
 
   it('leaves a passcode key alone: without the fingerprint it has no window to run out', async () => {
@@ -475,7 +495,10 @@ describe('makeStorageKeyFollowUnlockChoice', () => {
     expect(generateKey).toHaveBeenCalledWith('C', true, WINDOW);
     expectEverythingUnder('C');
     expect(mockValues.get('storage.keyAlias')).toBe('C');
-    expect(mockValues.get('storage.keyAuthWindow')).toBe(String(WINDOW));
+    expect(JSON.parse(mockValues.get('storage.keyAuthWindow')!)).toEqual({
+      alias: 'C',
+      window: WINDOW,
+    });
     expect(mockValues.has('storage.keyMove')).toBe(false);
   });
 });
