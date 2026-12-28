@@ -1,4 +1,6 @@
 fileignoreconfig:
+  - filename: machines/store.cardListWrites.test.ts
+    checksum: ade376a564a15896d81abc09c504e7a93f3f0f185565fb78e2e9a2b36ef2cf63
   - filename: machines/backupAndRestore/backup/backupMachine.ts
     checksum: 76ddcafadfedbccba6838577c8e38fe174456e1b6f75dbc56ac0e38bf4ca5953
   - filename: machines/store.answersAsker.test.ts
@@ -344,7 +346,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/androidTestCases/ActivateVcTest.java
     checksum: ef35bd00dfa77e62018f11fa5ae8864720b1abdfa5da04dc429c046c72bab7c8
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaActions.ts
-    checksum: 9ecc795971d202276f87689c301fea3012bb33723ef74731f6ac3996d0bdc6b8
+    checksum: d2354fc64db39b2703b9fb69e5e9271a15628fccf50371e57d4bd0ae8778786a
   - filename: injitest/src/test/java/androidTestCases/DeletingVcTest.java
     checksum: 8ce5adb75377348b48613c06fa759a63b9f0f9dc20d51218bbe13c4bf1f93d5d
   - filename: injitest/src/test/java/androidTestCases/GenerateUinOrVidTest.java
@@ -372,7 +374,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 596e9125ca9ee50036c697e50310eab2366784d4a3c19685c3a585b2af306b79
+    checksum: d8d395198585a195b39e0a5741fe72b82fbd414fad2b199cdb809d2dd8e9942c
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java

@@ -126,6 +126,10 @@ export function selectIsInvalid(state: State) {
   return state.matches('invalid');
 }
 
+export function selectIsQuickShareNotSaved(state: State) {
+  return state.matches('quickShareNotSaved');
+}
+
 export function selectIsLocationDenied(state: State) {
   return state.matches('checkingLocationState.denied');
 }

@@ -51,7 +51,8 @@ export interface Typegen0 {
       | 'REMOVE_VC_METADATA'
       | 'RESTORE_BACKUP'
       | 'SET'
-      | 'UPDATE';
+      | 'UPDATE'
+      | 'UPDATE_IN_LIST';
     holdFailedRequest: 'BIOMETRIC_CANCELLED';
     holdIncomingRequest:
       | 'APPEND'
@@ -66,7 +67,8 @@ export interface Typegen0 {
       | 'REMOVE_VC_METADATA'
       | 'RESTORE_BACKUP'
       | 'SET'
-      | 'UPDATE';
+      | 'UPDATE'
+      | 'UPDATE_IN_LIST';
     notifyParent:
       | 'KEY_RECEIVED'
       | 'READY'
@@ -92,7 +94,8 @@ export interface Typegen0 {
       | 'REMOVE_VC_METADATA'
       | 'RESTORE_BACKUP'
       | 'SET'
-      | 'UPDATE';
+      | 'UPDATE'
+      | 'UPDATE_IN_LIST';
   };
   eventsCausingServices: {
     checkFreshInstall: 'BIOMETRIC_CANCELLED' | 'xstate.init';

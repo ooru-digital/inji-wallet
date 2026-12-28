@@ -1355,7 +1355,9 @@
     "notCardOfferTitle": "This code can’t add a card",
     "notCardOfferMessage": "It isn’t a card offer from an issuer. If a verifier is asking for your details, add a card to your wallet first, then scan their code again.",
     "scanAgain": "Scan again",
-    "backToWallet": "Back to wallet"
+    "backToWallet": "Back to wallet",
+    "quickShareNotSavedTitle": "Card not saved",
+    "quickShareNotSavedMessage": "The wallet couldn't open your saved cards, so this card wasn't added. Close the wallet, open it again, then scan the code once more."
   },
   "SelectVcOverlay": {
     "header": "Share Card",

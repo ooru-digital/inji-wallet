@@ -74,6 +74,8 @@ const model = createModel(
       APPEND: (key: string, value: unknown) => ({key, value}),
       PREPEND: (key: string, value: unknown) => ({key, value}),
       UPDATE: (key: string, value: string) => ({key, value}),
+      // Replaces one card's metadata in the stored list, in place (see updateInList).
+      UPDATE_IN_LIST: (key: string, value: unknown) => ({key, value}),
       REMOVE: (key: string, value: string) => ({key, value}),
       REMOVE_VC_METADATA: (key: string, value: string) => ({key, value}),
       REMOVE_ITEMS: (key: string, values: string[]) => ({key, values}),
@@ -285,6 +287,10 @@ export const storeMachine =
               {actions: 'forwardStoreRequest'},
             ],
             UPDATE: [
+              {cond: 'isHolding', actions: 'holdIncomingRequest'},
+              {actions: 'forwardStoreRequest'},
+            ],
+            UPDATE_IN_LIST: [
               {cond: 'isHolding', actions: 'holdIncomingRequest'},
               {actions: 'forwardStoreRequest'},
             ],
@@ -513,7 +519,22 @@ export const storeMachine =
         },
 
         store: context => (callback, onReceive: Receiver<ForwardedEvent>) => {
-          onReceive(async event => {
+          // Writes to a card list run one at a time. Each reads the stored list, changes it and
+          // writes it back, so two at once could each miss the other's change: a card update
+          // saved while a new card was being added could drop the new card (Akshay on #131).
+          let cardListWrites: Promise<unknown> = Promise.resolve();
+          onReceive(event => {
+            if (
+              CARD_LIST_WRITES.includes(event.type) &&
+              CARD_LIST_KEYS.includes((event as {key?: string}).key ?? '')
+            ) {
+              const run = cardListWrites.then(() => handle(event));
+              cardListWrites = run.catch(() => undefined);
+              return run;
+            }
+            return handle(event);
+          });
+          async function handle(event: ForwardedEvent) {
             try {
               let response: unknown;
               switch (event.type) {
@@ -569,6 +590,15 @@ export const storeMachine =
                     context.encryptionKey,
                   );
 
+                  response = event.value;
+                  break;
+                }
+                case 'UPDATE_IN_LIST': {
+                  await updateInList(
+                    event.key,
+                    event.value,
+                    context.encryptionKey,
+                  );
                   response = event.value;
                   break;
                 }
@@ -655,7 +685,7 @@ export const storeMachine =
                 callback(model.events.STORE_ERROR(e, event.requester));
               }
             }
-          });
+          }
         },
         generateEncryptionKey: () => async callback => {
           // A failure here used to escape the service unseen, leaving start-up on a blank page.
@@ -771,6 +801,17 @@ export const STORED_LIST_UNREADABLE =
   'The stored card list could not be opened';
 
 const CARD_LIST_KEYS = [MY_VCS_STORE_KEY, RECEIVED_VCS_STORE_KEY];
+// Requests that read a card list, change it and write it back (or overwrite it).
+const CARD_LIST_WRITES = [
+  'SET',
+  'APPEND',
+  'PREPEND',
+  'UPDATE',
+  'UPDATE_IN_LIST',
+  'REMOVE',
+  'REMOVE_VC_METADATA',
+  'REMOVE_ITEMS',
+];
 
 export async function getItem(
   key: string,
@@ -870,6 +911,30 @@ export async function appendItem(
     console.error('error appendItem:', e);
     throw e;
   }
+}
+
+/**
+ * Replaces one card's metadata in the stored list, keeping its place. Pinning a card unpins the
+ * others, as the card list machine does in memory. Only this card changes, so a card added to the
+ * stored list meanwhile is kept, which saving the whole in-memory list would drop.
+ */
+export async function updateInList(
+  key: string,
+  value: unknown,
+  encryptionKey: string,
+) {
+  const updated = VCMetadata.fromVcMetadataString(value as object);
+  const updatedKey = updated.getVcKey();
+  const list = (await getItem(key, [], encryptionKey)) as object[];
+  const newList = list.map(entry => {
+    const metadata = VCMetadata.fromVcMetadataString(entry);
+    if (metadata.getVcKey() === updatedKey) return updated;
+    if (updated.isPinned && metadata.isPinned) {
+      return new VCMetadata({...metadata, isPinned: false});
+    }
+    return entry;
+  });
+  await setItem(key, newList, encryptionKey);
 }
 
 export async function prependItem(

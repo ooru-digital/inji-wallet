@@ -114,6 +114,9 @@ export const WalletHome: React.FC<{
   onHighlightTaken?: () => void;
   onNotifications: () => void;
   hasUnreadNotifications?: boolean;
+  /** A message shown under the header, above the cards. The header handles the status bar and
+   * notch, so a notice placed here never sits under them. */
+  notice?: React.ReactNode;
 }> = ({
   vcMetadatas,
   searchIndex,
@@ -128,6 +131,7 @@ export const WalletHome: React.FC<{
   onHighlightTaken,
   onNotifications,
   hasUnreadNotifications,
+  notice,
 }) => {
   const {t, i18n} = useTranslation();
   const insets = useSafeAreaInsets();
@@ -455,6 +459,7 @@ export const WalletHome: React.FC<{
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        {notice}
         {visible.length === 0 && !showPinned ? (
           <NoResults
             onReset={() => {

@@ -27,7 +27,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {isIOS} from '../../shared/constants';
 import {BannerNotificationContainer} from '../../components/BannerNotificationContainer';
 import {AlertSheet} from '../../components/revamp/Page';
-import {QrUnknownIcon} from '../../components/revamp/Icons';
+import {QrUnknownIcon, WarningIcon} from '../../components/revamp/Icons';
 import {SvgImage} from '../../components/ui/svg';
 import {LocationPermissionRational} from './LocationPermissionRational';
 import {FaceVerificationAlertOverlay} from './FaceVerificationAlertOverlay';
@@ -305,6 +305,9 @@ export const ScanScreen: React.FC = () => {
     if (scanScreenController.selectIsInvalid) {
       return displayInvalidQRpopup();
     }
+    if (scanScreenController.isQuickShareNotSaved) {
+      return displayQuickShareNotSavedPopup();
+    }
     if (scanScreenController.isNearByDevicesPermissionDenied) {
       return allowNearbyDevicesPermissionComponent();
     }
@@ -376,6 +379,31 @@ export const ScanScreen: React.FC = () => {
           onRequestClose={scanScreenController.DISMISS}
         />
       )
+    );
+  }
+
+  // A Quick Share card that couldn't be added because the stored card list can't be opened.
+  function displayQuickShareNotSavedPopup(): React.ReactNode {
+    return (
+      <AlertSheet
+        testID="quickShareNotSavedPopup"
+        isVisible={scanScreenController.isQuickShareNotSaved}
+        tone="warn"
+        icon={colour => <WarningIcon color={colour} />}
+        title={t('quickShareNotSavedTitle')}
+        message={t('quickShareNotSavedMessage')}
+        primary={{
+          testID: 'quickShareNotSavedScanAgain',
+          title: t('scanAgain'),
+          onPress: scanScreenController.DISMISS,
+        }}
+        secondary={{
+          testID: 'quickShareNotSavedBackToWallet',
+          title: t('backToWallet'),
+          onPress: scanScreenController.GOTO_HOME,
+        }}
+        onRequestClose={scanScreenController.DISMISS}
+      />
     );
   }
 

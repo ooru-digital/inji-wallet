@@ -282,9 +282,11 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
     }
     isTourWaitingForCards.current = false;
     isTourStarting.current = true;
-    // The "Add a card" step is only there while the wallet is empty.
+    // The "Add a card" step is only there while the wallet is empty, and not while the card list
+    // can't be opened (adding is off then): starting on it would silently start nothing.
     const isWalletEmpty = controller.vcMetadatas.length === 0;
-    start(t(isWalletEmpty ? 'copilot:addCardTitle' : 'copilot:historyTitle'));
+    const startsOnAddCard = isWalletEmpty && !controller.areVcsUnreadable;
+    start(t(startsOnAddCard ? 'copilot:addCardTitle' : 'copilot:historyTitle'));
     // `start` retries until the step has registered and then gives up without a word, so
     // the guard lapses rather than blocking every later start.
     setTimeout(() => {
@@ -501,23 +503,26 @@ export const MyVcsTab: React.FC<HomeScreenTabProps> = props => {
             testId={'downloadingVcPopup'}
           />
         )}
-        {showWalletHome && controller.areVcsUnreadable && (
-          // Cards loaded earlier stay on screen, but the latest read failed: say so, with retry.
-          <View style={emptyStyles.notice} testID="cardsUnreadableNotice">
-            <PageHeading
-              size="medium"
-              title={t('unreadableTitle')}
-              body={t('unreadableBody')}
-            />
-            <PageButton
-              testID="retryOpeningCardsNotice"
-              title={t('unreadableRetry')}
-              onPress={controller.REFRESH}
-            />
-          </View>
-        )}
         {showWalletHome ? (
           <WalletHome
+            notice={
+              controller.areVcsUnreadable ? (
+                // Cards loaded earlier stay on screen, but the latest read failed: say so, with
+                // retry. Shown under the header, which keeps it clear of the status bar.
+                <View style={emptyStyles.notice} testID="cardsUnreadableNotice">
+                  <PageHeading
+                    size="medium"
+                    title={t('unreadableTitle')}
+                    body={t('unreadableBody')}
+                  />
+                  <PageButton
+                    testID="retryOpeningCardsNotice"
+                    title={t('unreadableRetry')}
+                    onPress={controller.REFRESH}
+                  />
+                </View>
+              ) : undefined
+            }
             vcMetadatas={vcMetadataOrderedByPinStatus}
             searchIndex={searchIndex}
             refreshing={controller.isRefreshingVcs}
