@@ -34,7 +34,8 @@ export const PrivacyPolicyPage: React.FC<{
   const webViewRef = useRef<WebView>(null);
   const canGoBack = useRef(false);
 
-  // Back steps back through pages opened from the policy, then closes it.
+  // Back, from the header or the phone, steps back through pages opened from the policy, then
+  // closes it.
   const onBack = () => {
     if (canGoBack.current) {
       webViewRef.current?.goBack();
@@ -66,7 +67,7 @@ export const PrivacyPolicyPage: React.FC<{
     <PageModal visible={isVisible} onRequestClose={onBack}>
       <Page
         testID="privacyPolicyPage"
-        header={<PageHeader title={title} onBack={onDismiss} />}>
+        header={<PageHeader title={title} onBack={onBack} />}>
         <PolicyWebView
           webViewRef={webViewRef}
           onNavigationStateChange={state => {
