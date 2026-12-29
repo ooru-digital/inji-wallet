@@ -10,7 +10,7 @@ fileignoreconfig:
   - filename: shared/languageRestartPass.test.ts
     checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
   - filename: screens/SplashScreen.tsx
-    checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
+    checksum: a9391ff30a4abb95c4008c4eb488618c6202dbbdbb954c0e9bdf23d3ab5c34b8
   - filename: ios/RNDeepLinkIntentModule.swift
     checksum: 555f7e528518cdf03c6276de2fb7f3dd4c19dc94110c359198b5bd3f0c2f6e9e
   - filename: ios/RNDeepLinkIntentModule.m
@@ -29,8 +29,12 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: shared/startupUnlock.ts
+    checksum: 7c0eb8174ce9330d186d31798104aa6d957ec642d710fa5298ca8f8671bcb72b
+  - filename: shared/startupUnlock.test.ts
+    checksum: 047c7140ebcaa18fbda7bdc49271bcb4c07648fa0c978fa4426bc21abc566679
   - filename: machines/QrLogin/QrLoginSelectors.test.ts
-    checksum: 9232baccbd848585f88baabeb18d3a00bd3d45a08b5a2278f12a6139ffe649b5
+    checksum: c82412576c4651605802be9fd5adbebc21ac4830ba68c698e3143f40247eab79
   - filename: components/revamp/walletText.ts
     checksum: fcf693a3501a4965cd08d8fb1914013d8c8ddc8c3ea16ad1bdd7600d7fa0ceba
   - filename: shared/displayLanguage.ts
@@ -44,9 +48,9 @@ fileignoreconfig:
   - filename: components/VC/common/VCProcessor.ts
     checksum: e4d65665ce4ef34805578961e8dbfd9845ded937bebbe57e6da35098ad31fbd3
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: components/VC/common/VCUtils.tsx
-    checksum: 865b0308347d63915bb4642021b2bab768d80c5d926ddf5669560a00c45b8d97
+    checksum: ba666dce7ee904ec4bae5933107d7d561d6e7c4ada2c671c2ac62525dbe7af7b
   - filename: screens/Settings/KeyManagementScreen.tsx
     checksum: bcee7f81ce1bb46b73927834b3a2b84d86f7ef065a2731610cda7ea07edc041d
   - filename: screens/Settings/KeyManagementScreen.tsx
@@ -366,7 +370,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
+    checksum: 0752ba3dfdd61c0e682e2051a58d26daf3ca6b23c8464ce2f67db16255f851b0
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -404,7 +408,7 @@ fileignoreconfig:
   - filename: App.tsx
     checksum: 710054379336d9b8efd178c0a7d30428035d11dffa16296df37e878ab8cfdf64
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
-    checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
+    checksum: 28ae750e8559c18dd12f511c1c16cea67e7b695362b6162621902ea70996f400
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java
     checksum: cef9be4bfafb54e2c885b2459f2819554cad6448b5dc372976706894df704e5d
   - filename: android/app/src/main/AndroidManifest.xml
