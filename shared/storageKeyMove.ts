@@ -6,7 +6,6 @@ import Storage, {
   setStringVerified,
 } from './storage';
 import {
-  AUTH_TIMEOUT,
   ENCRYPTION_ID,
   encryptJson,
   setStorageKeyAlias,
@@ -19,6 +18,8 @@ import {
 import {VCMetadata} from './VCMetadata';
 import {
   STORAGE_KEY_ALIAS_RECORD,
+  STORAGE_KEY_AUTH_WINDOW,
+  STORAGE_KEY_AUTH_WINDOW_RECORD,
   STORAGE_KEY_BINDING_RECORD,
   STORAGE_KEY_MOVE_RECORD,
   STORAGE_KEY_RECORDS,
@@ -27,7 +28,13 @@ import {
 
 const {RNSecureKeystoreModule} = NativeModules;
 
-type Move = {from: string; to: string; binding: StorageKeyBinding};
+type Move = {
+  from: string;
+  to: string;
+  binding: StorageKeyBinding;
+  /** Absent on moves recorded before it existed: those keys have the old 5 minutes. */
+  window?: number;
+};
 
 /**
  * Puts the storage key in use, from the records, before anything is read. During an unfinished
@@ -77,6 +84,7 @@ function newStorageKeyAlias(): string {
  * try both keys).
  *
  * Wallets from before this existed have no record of their key's binding, so they move once.
+ * So do fingerprint-bound keys made with the old 5-minute window (see STORAGE_KEY_AUTH_WINDOW).
  */
 export async function makeStorageKeyFollowUnlockChoice({
   newAlias = newStorageKeyAlias,
@@ -87,19 +95,21 @@ export async function makeStorageKeyFollowUnlockChoice({
   if (!move) {
     const current = loadStorageKeyAlias();
     const wanted = await wantedBinding();
-    if (
-      wanted === undefined ||
-      MMKV.getString(STORAGE_KEY_BINDING_RECORD) === wanted
-    ) {
+    if (wanted === undefined || keyIsUpToDate(wanted)) {
       return;
     }
     const to = newAlias();
     await RNSecureKeystoreModule.generateKey(
       to,
       wanted === 'biometric',
-      AUTH_TIMEOUT,
+      STORAGE_KEY_AUTH_WINDOW,
     );
-    move = {from: current, to, binding: wanted};
+    move = {
+      from: current,
+      to,
+      binding: wanted,
+      window: STORAGE_KEY_AUTH_WINDOW,
+    };
     // Nothing moves until the move is on record, so a later start knows to carry it on.
     setStringVerified(STORAGE_KEY_MOVE_RECORD, JSON.stringify(move));
     setStorageKeyAlias(current, to);
@@ -107,6 +117,14 @@ export async function makeStorageKeyFollowUnlockChoice({
   await moveEverything(move);
   setStringVerified(STORAGE_KEY_ALIAS_RECORD, move.to);
   setStringVerified(STORAGE_KEY_BINDING_RECORD, move.binding);
+  if (move.window) {
+    setStringVerified(
+      STORAGE_KEY_AUTH_WINDOW_RECORD,
+      JSON.stringify({alias: move.to, window: move.window}),
+    );
+  } else {
+    MMKV.removeItem(STORAGE_KEY_AUTH_WINDOW_RECORD);
+  }
   MMKV.removeItem(STORAGE_KEY_MOVE_RECORD);
   setStorageKeyAlias(move.to);
   // A move carried on from an earlier start may be for a choice the holder has changed since
@@ -181,10 +199,38 @@ async function storedSettings(): Promise<string | undefined> {
 
 /** Whether the storage key is known to match this unlock choice already. */
 export function storageKeyMatches(biometricUnlock: boolean): boolean {
-  return (
-    MMKV.getString(STORAGE_KEY_BINDING_RECORD) ===
-    (biometricUnlock ? 'biometric' : 'none')
-  );
+  return keyIsUpToDate(biometricUnlock ? 'biometric' : 'none');
+}
+
+/**
+ * Whether the key in use is the one this choice wants: the same binding and, when it needs the
+ * fingerprint, the current window. A key without the fingerprint has no window to run out.
+ */
+function keyIsUpToDate(wanted: StorageKeyBinding): boolean {
+  if (MMKV.getString(STORAGE_KEY_BINDING_RECORD) !== wanted) {
+    return false;
+  }
+  return wanted === 'none' || keyHasCurrentWindow();
+}
+
+/**
+ * Whether the window on record is the current one and belongs to the key in use. A build without
+ * the record (installed over this one) can make a new 5-minute key and leave the old record
+ * behind; tied to its alias, that record no longer vouches for the new key.
+ */
+function keyHasCurrentWindow(): boolean {
+  try {
+    const record = JSON.parse(
+      MMKV.getString(STORAGE_KEY_AUTH_WINDOW_RECORD) || 'null',
+    );
+    return (
+      record?.window === STORAGE_KEY_AUTH_WINDOW &&
+      record?.alias === MMKV.getString(STORAGE_KEY_ALIAS_RECORD)
+    );
+  } catch {
+    // An older plain-number record has no alias: treat the key as not up to date.
+    return false;
+  }
 }
 
 /** The passcode (as stored, hashed) in the saved auth record; undefined if none is saved. */
