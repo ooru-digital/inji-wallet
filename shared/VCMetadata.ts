@@ -153,6 +153,30 @@ export const getVcKey = (vcData: VC) => {
   return VCMetadata.fromVcMetadataString(vcData.vcMetadata).getVcKey();
 };
 
+/**
+ * A card's key from its VCMetadata, or from a plain copy of one. Cards on the Share Request
+ * screen get plain copies (they come through the OpenID4VP machine), and calling getVcKey on
+ * one threw. That took down the whole screen when the app came back from the background, e.g.
+ * after the camera permission prompt before the selfie.
+ */
+export const vcKeyOf = (vcMetadata: VCMetadata | object): string =>
+  VCMetadata.fromVcMetadataString(vcMetadata).getVcKey();
+
+/**
+ * The wallet's current metadata for a card, given the copy stored inside the card. Status checks
+ * and pinning update the card list (myVcsMetadata), not that copy, so the copy can be out of
+ * date. A card screen working from it could save the old pin or status back over the new one.
+ * Falls back to the copy (as a real VCMetadata) when the card isn't in the list.
+ */
+export const currentVcMetadata = (
+  storedCopy: VCMetadata | object,
+  myVcsMetadata: VCMetadata[],
+): VCMetadata => {
+  const copy = VCMetadata.fromVcMetadataString(storedCopy);
+  const key = copy.getVcKey();
+  return myVcsMetadata.find(entry => entry.getVcKey() === key) ?? copy;
+};
+
 export const getVCMetadata = (context: object, keyType: string) => {
   const issuerHost =
     context.selectedIssuer.credential_issuer_host ??

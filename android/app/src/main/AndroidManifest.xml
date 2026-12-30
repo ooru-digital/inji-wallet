@@ -57,21 +57,19 @@
         android:usesCleartextTraffic="false"
         android:extractNativeLibs="true"
         tools:replace="usesCleartextTraffic">
+        <!-- Over-the-air updates are off: the app only ever runs the JavaScript built into it. -->
         <meta-data
             android:name="expo.modules.updates.ENABLED"
-            android:value="true" />
+            android:value="false" />
         <meta-data
             android:name="expo.modules.updates.EXPO_SDK_VERSION"
             android:value="48.0.0" />
         <meta-data
             android:name="expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH"
-            android:value="ALWAYS" />
+            android:value="NEVER" />
         <meta-data
             android:name="expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS"
             android:value="0" />
-        <meta-data
-            android:name="expo.modules.updates.EXPO_UPDATE_URL"
-            android:value="https://exp.host/@anonymous/inji" />
 
         <activity
             android:name=".MainActivity"

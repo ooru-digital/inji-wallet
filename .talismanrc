@@ -1,4 +1,8 @@
 fileignoreconfig:
+  - filename: android/app/proguard-rules.pro
+    checksum: ecfc793dbd44dc022c191ed342ae9a3cd6ced2ff088f5b4b23eda41ae7a3a8fc
+  - filename: shared/VCMetadata.test.ts
+    checksum: cdab67e5a87e948d6e6d91ff025833c713e977f984a7b5bca75cf18d0e3acd56
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
@@ -10,7 +14,7 @@ fileignoreconfig:
   - filename: shared/languageRestartPass.test.ts
     checksum: 8ada19e29b8ba8e4fca37782e891f3bcfd447516f1cab23f6b3e607c14d06a89
   - filename: screens/SplashScreen.tsx
-    checksum: 7802d2a3b7c636787bfa1a22da63135a6e6407c4acb1f71d061d6b781c63e50f
+    checksum: a9391ff30a4abb95c4008c4eb488618c6202dbbdbb954c0e9bdf23d3ab5c34b8
   - filename: ios/RNDeepLinkIntentModule.swift
     checksum: 555f7e528518cdf03c6276de2fb7f3dd4c19dc94110c359198b5bd3f0c2f6e9e
   - filename: ios/RNDeepLinkIntentModule.m
@@ -31,6 +35,10 @@ fileignoreconfig:
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
   - filename: screens/Scan/consentNoteParts.ts
     checksum: b590179dd1769d1f4f28ff73d8c9f8c67fd9a5a03c0e09fc279172ace2ab77b7
+  - filename: shared/startupUnlock.ts
+    checksum: 7c0eb8174ce9330d186d31798104aa6d957ec642d710fa5298ca8f8671bcb72b
+  - filename: shared/startupUnlock.test.ts
+    checksum: 047c7140ebcaa18fbda7bdc49271bcb4c07648fa0c978fa4426bc21abc566679
   - filename: machines/QrLogin/QrLoginSelectors.test.ts
     checksum: c82412576c4651605802be9fd5adbebc21ac4830ba68c698e3143f40247eab79
   - filename: components/revamp/walletText.ts
@@ -222,7 +230,7 @@ fileignoreconfig:
   - filename: injitest/README.md
     checksum: 82974a6b9363512472272245e9b433f92e63377e58ba306980876b745181a09c
   - filename: shared/VCMetadata.ts
-    checksum: c76bd3c825931ac241d8e4f76b8a7444789f49e3b4e45a599b4dcd574f7971c8
+    checksum: c1b6ea9eac148b8cf3e0ca667cac843cb0815e8017c93af2840035ec0e5866e1
   - filename: ios/Podfile.lock
     checksum: e61dcd04044d6b7b7a1eccdb0242ba4b1797c477fd09dd344ec0cdc2c3dd86a8
   - filename: ios/Podfile.lock
@@ -300,7 +308,7 @@ fileignoreconfig:
   - filename: __mocks__/en.mock.json
     checksum: b34340a3f40c691f06698f7758b8c068a09ed7215098a0d11baed191c0972e04
   - filename: ios/Inji/Info.plist
-    checksum: 9237e54ac8bbc0a4ad4c5d82ffe5b1ae4ccadfce6745f59cee1260c469212701
+    checksum: 1d48305faf1d65e2b1a91662bc5f98fc7c480f35f876112008098faee14e30f5
   - filename: machines/backupAndRestore/backupRestore.ts
     checksum: 60a55a1d0ef6e79f7b9fa1e61ed31b933364afb429bff03cebbc56339c764499
   - filename: machines/backupAndRestore/backupRestore.typegen.ts
@@ -368,7 +376,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 5e20ff229c30e987c7c6eb23dc019f57cd896ce57acd25a18f49cbd405c59a65
+    checksum: 78c102451c75d8a64fe4ff69c5f0048ebc2afec6c06df8d56ed1c564b7758aa2
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -406,7 +414,7 @@ fileignoreconfig:
   - filename: App.tsx
     checksum: 710054379336d9b8efd178c0a7d30428035d11dffa16296df37e878ab8cfdf64
   - filename: android/app/src/main/java/io/mosip/residentapp/RNSecureKeystoreModule.java
-    checksum: db9d36d21607f247e2791d0ade02f2868700c432333636b0ae5a542649b69f3a
+    checksum: 28ae750e8559c18dd12f511c1c16cea67e7b695362b6162621902ea70996f400
   - filename: android/app/src/main/java/io/mosip/residentapp/RNPixelpassModule.java
     checksum: cef9be4bfafb54e2c885b2459f2819554cad6448b5dc372976706894df704e5d
   - filename: android/app/src/main/AndroidManifest.xml
@@ -418,7 +426,7 @@ fileignoreconfig:
   - filename: screens/Settings/ReceivedCardsModal.tsx
     checksum: 6dee9153a61009b0252d294154c88d5e1b241a517c76e930b391a39d7bc52392
   - filename: machines/VerifiableCredential/VCItemMachine/VCItemActions.ts
-    checksum: 511f6f95c0491ad16b03236cd7cc3ef5f4a89d336be1a0202f3f0aaf9e29497d
+    checksum: d54ea57da30623a1118c6aedc48480b456fdbdd0a29205ebd0dc7c73d3c53a17
   - filename: machines/VerifiableCredential/VCMetaMachine/VCMetaEvents.ts
     checksum: 99f95487c31edda7473896d34ab073f9931d8590fa24efeb7df26209a36c9402
   - filename: machines/app.ts
@@ -434,7 +442,7 @@ fileignoreconfig:
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiOpenId4VPModule.java
     checksum: 6b315164dca5de95c11e0dc8cbb480207b19c312b1c9135adc39ef74a1ff7e35
   - filename: screens/Scan/SendVPScreenController.ts
-    checksum: aa228c43a01e653b9da6ee354a39c942bec25848aa9631650611d1b5f85623d7
+    checksum: 7917c79d0171ab4305e5fbd1e1f8a4042720df6bad7c056df0ed91a3e11a0c56
   - filename: screens/Scan/SendVPScreen.tsx
     checksum: deeacb43e74508c1842d11a0a6b2806c49b15bb1b099923e0aca6dd6510cc4f4
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts

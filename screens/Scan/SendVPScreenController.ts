@@ -51,11 +51,14 @@ import {
 } from '../../machines/openID4VP/openID4VPSelectors';
 import {OpenID4VPEvents} from '../../machines/openID4VP/openID4VPMachine';
 import {selectMyVcs} from '../../machines/QrLogin/QrLoginSelectors';
-import {selectShareableVcs} from '../../machines/VerifiableCredential/VCMetaMachine/VCMetaSelectors';
+import {
+  selectMyVcsMetadata,
+  selectShareableVcs,
+} from '../../machines/VerifiableCredential/VCMetaMachine/VCMetaSelectors';
 import {RootRouteProps} from '../../routes';
 import {BOTTOM_TAB_ROUTES} from '../../routes/routesConstants';
 import {GlobalContext} from '../../shared/GlobalContext';
-import {getVcKey, VCMetadata} from '../../shared/VCMetadata';
+import {currentVcMetadata, getVcKey, VCMetadata} from '../../shared/VCMetadata';
 import {
   DisclosuresByRequest,
   MatchingVcsResult,
@@ -108,6 +111,7 @@ export function useSendVPScreen(props) {
   const shareableVcs = useSelector(vcMetaService, selectShareableVcs);
 
   const myVcs = useSelector(vcMetaService, selectMyVcs);
+  const myVcsMetadata = useSelector(vcMetaService, selectMyVcsMetadata);
 
   const isGetVCsSatisfyingAuthRequest = useSelector(
     openID4VPService,
@@ -371,6 +375,10 @@ export function useSendVPScreen(props) {
   }
 
   return {
+    // A card's current metadata from the card list: the copy inside the card isn't updated by
+    // status checks or pinning, and the card screen could save it back over the newer one.
+    currentVcMetadata: (vcData: any) =>
+      currentVcMetadata(vcData.vcMetadata, myVcsMetadata),
     isAuthorizationFlow: useSelector(openID4VPService, selectIsAuthorization),
     isSendingVP: useSelector(openID4VPService, selectIsSharingVP),
     showLoadingScreen: useSelector(openID4VPService, selectIsShowLoadingScreen),
