@@ -9,6 +9,8 @@ export const VCMetamodel = createModel(
   {
     serviceRefs: {} as AppServices,
     myVcsMetadata: [] as VCMetadata[],
+    /** The stored card list couldn't be opened; cleared by the next successful load. */
+    myVcsUnreadable: false as boolean,
     receivedVcsMetadata: [] as VCMetadata[],
     myVcs: {} as Record<string, VC>,
     receivedVcs: {} as Record<string, VC>,

@@ -33,6 +33,7 @@ import {__AppId} from './GlobalVariables';
 import {TelemetryConstants} from './telemetry/TelemetryConstants';
 import {getErrorEventData, sendErrorEvent} from './telemetry/TelemetryUtils';
 import {VCMetadata} from './VCMetadata';
+import {reportError} from './crashlytics';
 
 export const MMKV = new MMKVLoader().initialize();
 const {RNSecureKeystoreModule} = NativeModules;
@@ -242,6 +243,14 @@ class Storage {
           TelemetryConstants.ErrorId.tampered,
           'VC is corrupted and will be deleted from storage',
         ),
+      );
+      // The card is deleted after this (it fails its integrity check). sendErrorEvent goes
+      // nowhere, so without this a card vanishing left no trace (credflow-api#5900).
+      reportError(
+        new Error('A card failed its integrity check and is deleted'),
+        `Card integrity check failed (data ${
+          data === null ? 'missing' : 'present'
+        })`,
       );
       console.debug(
         '[Inji-406]: VC is corrupted and will be deleted from storage',

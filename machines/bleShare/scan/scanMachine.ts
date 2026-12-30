@@ -479,6 +479,11 @@ export const scanMachine =
             STORE_RESPONSE: {
               target: 'loadVCS',
             },
+            // The card list couldn't be opened (credflow-api#5900): the card can't be added, and
+            // this step would otherwise wait for a response that never comes.
+            STORE_ERROR: {
+              target: 'quickShareNotSaved',
+            },
           },
         },
         loadVCS: {
@@ -487,6 +492,9 @@ export const scanMachine =
             STORE_RESPONSE: {
               actions: ['refreshVCs', 'setShowQuickShareSuccessBanner'],
               target: '.navigatingToHome',
+            },
+            STORE_ERROR: {
+              target: 'quickShareNotSaved',
             },
           },
           initial: 'idle',
@@ -833,6 +841,13 @@ export const scanMachine =
           },
         },
         invalid: {
+          on: {
+            DISMISS: {
+              target: '#scan.clearingConnection',
+            },
+          },
+        },
+        quickShareNotSaved: {
           on: {
             DISMISS: {
               target: '#scan.clearingConnection',

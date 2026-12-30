@@ -125,6 +125,11 @@ export const VCMetaActions = (model: any) => {
       myVcsMetadata: (_context, event) => {
         return parseMetadatas((event.response.vcsMetadata || []) as object[]);
       },
+      myVcsUnreadable: () => false,
+    }),
+
+    setMyVcsUnreadable: model.assign({
+      myVcsUnreadable: () => true,
     }),
 
     setReceivedVcs: model.assign({
@@ -222,10 +227,11 @@ export const VCMetaActions = (model: any) => {
       inProgressVcDownloads: new Set<string>(),
     }),
 
+    // Saves only the updated card. Saving the whole in-memory list could overwrite a card the
+    // store added meanwhile (a download whose save was still in flight), dropping it.
     setUpdatedVcMetadatas: send(
-      (context: any) => {
-        return StoreEvents.SET(MY_VCS_STORE_KEY, context.myVcsMetadata);
-      },
+      (_context: any, event: any) =>
+        StoreEvents.UPDATE_IN_LIST(MY_VCS_STORE_KEY, event.vcMetadata),
       {to: (context: any) => context.serviceRefs.store},
     ),
 

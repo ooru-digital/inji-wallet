@@ -590,6 +590,10 @@
     },
     "goHome": "Go to Home",
     "errors": {
+      "cardNotSaved": {
+        "title": "Card not saved",
+        "message": "Your card was downloaded, but the wallet couldn't open your saved cards, so it couldn't add it. Close the wallet, open it again, then ask the issuer for a new offer if needed."
+      },
       "credentialTypeListDownloadFailure": {
         "title": "No cards to add",
         "message": "This issuer doesn't offer any cards to add right now. Choose another issuer, or try again later."
@@ -908,6 +912,9 @@
     },
     "emptyTitle": "No cards yet",
     "emptyBody": "Add your first card by scanning the QR code your issuer gives you.",
+    "unreadableTitle": "We couldn't open your cards",
+    "unreadableBody": "Your cards are still on this phone, but the wallet couldn't open them just now. Try again; if it keeps happening, close the wallet and open it again.",
+    "unreadableRetry": "Try again",
     "addCard": "Add a card"
   },
   "OnboardingOverlay": {
@@ -1344,7 +1351,9 @@
     "notCardOfferTitle": "This code can’t add a card",
     "notCardOfferMessage": "It isn’t a card offer from an issuer. If a verifier is asking for your details, add a card to your wallet first, then scan their code again.",
     "scanAgain": "Scan again",
-    "backToWallet": "Back to wallet"
+    "backToWallet": "Back to wallet",
+    "quickShareNotSavedTitle": "Card not saved",
+    "quickShareNotSavedMessage": "The wallet couldn't open your saved cards, so this card wasn't added. Close the wallet, open it again, then scan the code once more."
   },
   "SelectVcOverlay": {
     "header": "Share Card",

@@ -337,6 +337,7 @@ export interface Typegen0 {
     | 'loadVCS.idle'
     | 'loadVCS.navigatingToHome'
     | 'nearByDevicesPermissionDenied'
+    | 'quickShareNotSaved'
     | 'recheckBluetoothState'
     | 'recheckBluetoothState.checking'
     | 'recheckBluetoothState.enabled'

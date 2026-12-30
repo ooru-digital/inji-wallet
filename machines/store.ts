@@ -43,6 +43,7 @@ import {VC} from './VerifiableCredential/VCMetaMachine/vc';
 import {isVCStorageInitialised} from '../shared/fileStorage';
 import {clearApiMemoryCache} from '../shared/apiMemoryCache';
 import {forgetPresentmentKey} from '../shared/mdoc/presentmentKeyCache';
+import {reportError} from '../shared/crashlytics';
 
 export const keyinvalidatedString =
   'Key Invalidated due to biometric enrollment';
@@ -77,6 +78,8 @@ const model = createModel(
       APPEND: (key: string, value: unknown) => ({key, value}),
       PREPEND: (key: string, value: unknown) => ({key, value}),
       UPDATE: (key: string, value: string) => ({key, value}),
+      // Replaces one card's metadata in the stored list, in place (see updateInList).
+      UPDATE_IN_LIST: (key: string, value: unknown) => ({key, value}),
       REMOVE: (key: string, value: string) => ({key, value}),
       REMOVE_VC_METADATA: (key: string, value: string) => ({key, value}),
       REMOVE_ITEMS: (key: string, values: string[]) => ({key, values}),
@@ -288,6 +291,10 @@ export const storeMachine =
               {actions: 'forwardStoreRequest'},
             ],
             UPDATE: [
+              {cond: 'isHolding', actions: 'holdIncomingRequest'},
+              {actions: 'forwardStoreRequest'},
+            ],
+            UPDATE_IN_LIST: [
               {cond: 'isHolding', actions: 'holdIncomingRequest'},
               {actions: 'forwardStoreRequest'},
             ],
@@ -524,7 +531,22 @@ export const storeMachine =
         },
 
         store: context => (callback, onReceive: Receiver<ForwardedEvent>) => {
-          onReceive(async event => {
+          // Writes to a card list run one at a time. Each reads the stored list, changes it and
+          // writes it back, so two at once could each miss the other's change: a card update
+          // saved while a new card was being added could drop the new card (Akshay on #131).
+          let cardListWrites: Promise<unknown> = Promise.resolve();
+          onReceive(event => {
+            if (
+              CARD_LIST_WRITES.includes(event.type) &&
+              CARD_LIST_KEYS.includes((event as {key?: string}).key ?? '')
+            ) {
+              const run = cardListWrites.then(() => handle(event));
+              cardListWrites = run.catch(() => undefined);
+              return run;
+            }
+            return handle(event);
+          });
+          async function handle(event: ForwardedEvent) {
             try {
               let response: unknown;
               switch (event.type) {
@@ -583,6 +605,15 @@ export const storeMachine =
                   response = event.value;
                   break;
                 }
+                case 'UPDATE_IN_LIST': {
+                  await updateInList(
+                    event.key,
+                    event.value,
+                    context.encryptionKey,
+                  );
+                  response = event.value;
+                  break;
+                }
                 case 'REMOVE': {
                   await removeItem(
                     event.key,
@@ -626,6 +657,11 @@ export const storeMachine =
               }
               callback(model.events.STORE_RESPONSE(response, event.requester));
             } catch (e) {
+              // Which request failed, so a requester with several in flight (the card list
+              // machine loads its list and also saves card updates) can tell them apart.
+              if (e && typeof e === 'object') {
+                (e as {storeRequest?: string}).storeRequest = event.type;
+              }
               sendErrorEvent(
                 getErrorEventData(
                   TelemetryConstants.FlowType.fetchData,
@@ -634,15 +670,20 @@ export const storeMachine =
                   {e},
                 ),
               );
+              // These two only told the app, so whoever asked waited for an answer that never
+              // came: the card list stayed "loading" and Home's refresh spinner never stopped
+              // (credflow-api#5899). The asker now gets the error too.
               if (e.message.includes(keyinvalidatedString)) {
                 await clear();
                 callback(model.events.KEY_INVALIDATE_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (
                 e.message.includes('JSON') ||
                 e.message.includes('decrypt')
               ) {
                 callback(model.events.DECRYPT_ERROR());
+                callback(model.events.STORE_ERROR(e as Error, event.requester));
                 sendUpdate();
               } else if (e instanceof BiometricCancellationError) {
                 callback(
@@ -656,7 +697,7 @@ export const storeMachine =
                 callback(model.events.STORE_ERROR(e, event.requester));
               }
             }
-          });
+          }
         },
         generateEncryptionKey: () => async callback => {
           // A failure here used to escape the service unseen, leaving start-up on a blank page.
@@ -762,6 +803,28 @@ export async function getVCsData(key: string, encryptionKey: string) {
   }
 }
 
+/**
+ * Thrown when a stored card list is there but can't be opened (credflow-api#5900). Read as the
+ * default (an empty list), the wallet showed "No cards yet" with every card still stored, and
+ * adding a card then saved a list of just that card over the real one. The text avoids "JSON"
+ * and "decrypt": the store reads those as its own decrypt failure and doesn't reply.
+ */
+export const STORED_LIST_UNREADABLE =
+  'The stored card list could not be opened';
+
+const CARD_LIST_KEYS = [MY_VCS_STORE_KEY, RECEIVED_VCS_STORE_KEY];
+// Requests that read a card list, change it and write it back (or overwrite it).
+const CARD_LIST_WRITES = [
+  'SET',
+  'APPEND',
+  'PREPEND',
+  'UPDATE',
+  'UPDATE_IN_LIST',
+  'REMOVE',
+  'REMOVE_VC_METADATA',
+  'REMOVE_ITEMS',
+];
+
 export async function getItem(
   key: string,
   defaultValue: unknown,
@@ -838,6 +901,12 @@ export async function getItem(
         `Exception in getting item for ${key}: ${e}`,
       ),
     );
+    if (CARD_LIST_KEYS.includes(key)) {
+      // sendErrorEvent above goes nowhere (telemetry is off); Crashlytics is the only place this
+      // can be seen from a tester's phone (credflow-api#5900).
+      reportError(e, `Card list could not be opened: ${key}`);
+      throw new Error(STORED_LIST_UNREADABLE);
+    }
     return defaultValue;
   }
 }
@@ -854,6 +923,30 @@ export async function appendItem(
     console.error('error appendItem:', e);
     throw e;
   }
+}
+
+/**
+ * Replaces one card's metadata in the stored list, keeping its place. Pinning a card unpins the
+ * others, as the card list machine does in memory. Only this card changes, so a card added to the
+ * stored list meanwhile is kept, which saving the whole in-memory list would drop.
+ */
+export async function updateInList(
+  key: string,
+  value: unknown,
+  encryptionKey: string,
+) {
+  const updated = VCMetadata.fromVcMetadataString(value as object);
+  const updatedKey = updated.getVcKey();
+  const list = (await getItem(key, [], encryptionKey)) as object[];
+  const newList = list.map(entry => {
+    const metadata = VCMetadata.fromVcMetadataString(entry);
+    if (metadata.getVcKey() === updatedKey) return updated;
+    if (updated.isPinned && metadata.isPinned) {
+      return new VCMetadata({...metadata, isPinned: false});
+    }
+    return entry;
+  });
+  await setItem(key, newList, encryptionKey);
 }
 
 export async function prependItem(

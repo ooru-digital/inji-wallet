@@ -166,6 +166,11 @@ export const IssuersActions = (model: any) => {
       errorMessage: '',
     }),
 
+    // The card list couldn't be opened, so the new card wasn't saved (credflow-api#5900).
+    setCardNotSavedError: model.assign({
+      errorMessage: () => ErrorMessage.CARD_NOT_SAVED,
+    }),
+
     loadKeyPair: assign({
       publicKey: (_, event: any) => event.data?.publicKey as string,
       privateKey: (context: any, event: any) =>

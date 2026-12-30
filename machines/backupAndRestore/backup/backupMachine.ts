@@ -134,6 +134,19 @@ export const backupMachine = model.createMachine(
           checkDataAvailabilityForBackup: {
             entry: ['loadVcs'],
             on: {
+              // The card list couldn't be opened (credflow-api#5900): the backup fails rather
+              // than waiting for good.
+              STORE_ERROR: [
+                {
+                  cond: 'checkIfAutoBackup',
+                  actions: 'setBackupErrorReason',
+                  target: 'silentFailure',
+                },
+                {
+                  actions: 'setBackupErrorReason',
+                  target: 'failure',
+                },
+              ],
               STORE_RESPONSE: [
                 {
                   cond: 'isVCFound',

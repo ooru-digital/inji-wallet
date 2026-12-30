@@ -487,6 +487,10 @@
     },
     "goHome": "Pumunta sa Home",
     "errors": {
+      "cardNotSaved": {
+        "title": "Hindi na-save ang card",
+        "message": "Na-download ang iyong card, pero hindi mabuksan ng wallet ang iyong mga naka-save na card, kaya hindi ito naidagdag. Isara ang wallet, buksan itong muli, at humingi ng bagong alok sa issuer kung kailangan."
+      },
       "credentialTypeListDownloadFailure": {
         "title": "Walang card na maidaragdag",
         "message": "Walang inaalok na card ang issuer na ito sa ngayon. Pumili ng ibang issuer, o subukang muli mamaya."
@@ -805,6 +809,9 @@
     },
     "emptyTitle": "Wala pang card",
     "emptyBody": "Idagdag ang una mong card sa pag-scan ng QR code mula sa iyong issuer.",
+    "unreadableTitle": "Hindi mabuksan ang iyong mga card",
+    "unreadableBody": "Nasa teleponong ito pa rin ang iyong mga card, pero hindi ito mabuksan ng wallet sa ngayon. Subukang muli; kung mangyari ulit, isara ang wallet at buksan itong muli.",
+    "unreadableRetry": "Subukang muli",
     "addCard": "Magdagdag ng card"
   },
   "OnboardingOverlay": {
@@ -1173,7 +1180,9 @@
     "notCardOfferTitle": "Hindi makakapagdagdag ng card ang code na ito",
     "notCardOfferMessage": "Hindi ito card offer mula sa isang issuer. Kung may verifier na humihingi ng iyong detalye, magdagdag muna ng card sa iyong wallet, saka i-scan muli ang kanilang code.",
     "scanAgain": "I-scan muli",
-    "backToWallet": "Bumalik sa wallet"
+    "backToWallet": "Bumalik sa wallet",
+    "quickShareNotSavedTitle": "Hindi na-save ang card",
+    "quickShareNotSavedMessage": "Hindi mabuksan ng wallet ang iyong mga naka-save na card, kaya hindi naidagdag ang card na ito. Isara ang wallet, buksan itong muli, at i-scan ulit ang code."
   },
   "SelectVcOverlay": {
     "header": "Ibahagi ang card",

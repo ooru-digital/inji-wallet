@@ -144,6 +144,14 @@ export const QrLoginActions = (model: any) => {
       });
     },
 
+    // Short, as the error overlay uses it as its title and only offers to dismiss.
+    setCardsUnreadableError: assign({
+      errorMessage: () =>
+        i18n.t('unreadableTitle', {
+          ns: 'MyVcsTab',
+        }),
+    }),
+
     SetErrorMessage: assign({
       errorMessage: (context, event) => {
         const message = event.data.name;

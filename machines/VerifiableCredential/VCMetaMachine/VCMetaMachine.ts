@@ -50,13 +50,28 @@ export const vcMetaMachine =
                   actions: 'setMyVcs',
                   target: 'receivedVcs',
                 },
+                // The stored list is there but couldn't be opened (credflow-api#5900): say so
+                // instead of showing an empty wallet. REFRESH_MY_VCS (pull to refresh, Try
+                // again) loads it again.
+                STORE_ERROR: {
+                  cond: 'isListLoadError',
+                  actions: 'setMyVcsUnreadable',
+                  target: 'myVcsUnreadable',
+                },
               },
             },
+            myVcsUnreadable: {},
             receivedVcs: {
               entry: 'loadReceivedVcs',
               on: {
                 STORE_RESPONSE: {
                   actions: 'setReceivedVcs',
+                  target: 'showTamperedPopup',
+                },
+                // Received cards that can't be opened: carry on, so the tampered-card check on
+                // the cards already loaded still runs and loading ends.
+                STORE_ERROR: {
+                  cond: 'isListLoadError',
                   target: 'showTamperedPopup',
                 },
               },
@@ -133,6 +148,7 @@ export const vcMetaMachine =
               actions: 'removeVcFromMyVcsMetadata',
             },
             VC_METADATA_UPDATED: {
+              cond: 'isUpdatedVcInMyVcs',
               actions: ['updateMyVcsMetadata', 'setUpdatedVcMetadatas'],
             },
             VC_DOWNLOADED: {

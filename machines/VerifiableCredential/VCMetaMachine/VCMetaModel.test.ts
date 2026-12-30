@@ -114,9 +114,9 @@ describe('VCMetaModel', () => {
       expect(initialContext).toHaveProperty('DownloadingCredentialsSuccess');
     });
 
-    it('should have exactly 18 properties in initial context', () => {
+    it('should have exactly 19 properties in initial context', () => {
       const propertyCount = Object.keys(initialContext).length;
-      expect(propertyCount).toBe(18);
+      expect(propertyCount).toBe(19);
     });
 
     it('should start with no request to check every card', () => {

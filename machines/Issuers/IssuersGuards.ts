@@ -1,3 +1,4 @@
+import {VCMetadata} from '../../shared/VCMetadata';
 import {isSignedInResult} from '../../shared/CloudBackupAndRestoreUtils';
 import {ErrorMessage, OIDCErrors} from '../../shared/openId4VCI/Utils';
 import {BiometricCancellationError} from '../../shared/error/BiometricCancellationError';
@@ -7,6 +8,19 @@ import {IssuanceFailure} from '../../shared/openId4VCI/issuanceFailure';
 
 export const IssuersGuards = () => {
   return {
+    /** The store's answer to this download's card list entry (its PREPEND). */
+    isCardListEntrySaved: (context: any, event: any) => {
+      try {
+        return (
+          VCMetadata.fromVC(event.response).getVcKey() ===
+          VCMetadata.fromVC(context.vcMetadata).getVcKey()
+        );
+      } catch {
+        return false;
+      }
+    },
+    isCardListEntrySaveError: (_context: any, event: any) =>
+      event.error?.storeRequest === 'PREPEND',
     /**
      * True when the wallet already holds a credential of the same specific type. The lookup itself
      * happens in the `setDuplicateCredentials` action, which records every matched card so
