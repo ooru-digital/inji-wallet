@@ -1,0 +1,11 @@
+# Types the test passcode 482915. One digit at a time: each of the six boxes takes one digit and
+# moves focus to the next itself, and the passcode submits on the sixth. It isn't an easy one like
+# 111111, which the wallet refuses when a passcode is set.
+appId: io.ooru.credissuerwallet
+---
+- inputText: "4"
+- inputText: "8"
+- inputText: "2"
+- inputText: "9"
+- inputText: "1"
+- inputText: "5"

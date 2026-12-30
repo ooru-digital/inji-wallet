@@ -1,0 +1,77 @@
+appId: io.ooru.credissuerwallet
+name: Arabic
+onFlowComplete:
+  - runFlow: ../subflows/back-to-english.yaml
+---
+# The app in Arabic, right to left: Home, Activity and Settings, then back to English.
+- startRecording: recording
+- runFlow: ../subflows/open-settings.yaml
+- tapOn: "Language"
+- tapOn: "عربى"
+# The app restarts right to left and comes back to the language list, without asking to unlock
+# (#104). The lock screen or Home are still accepted, in case the restart couldn't keep its pass.
+- extendedWaitUntil:
+    visible: "يتغير لغة التطبيق.*|بطاقاتك مقفلة.|لا توجد بطاقات بعد"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "يتغير لغة التطبيق.*"
+    commands:
+      - takeScreenshot: 0-language-list
+      - back
+      - extendedWaitUntil:
+          visible: "الأمان والخصوصية"
+          timeout: 15000
+      - tapOn: "الرئيسية|Home"
+- runFlow:
+    when:
+      visible: "بطاقاتك مقفلة."
+    commands:
+      - tapOn: "فتح القفل"
+      - extendedWaitUntil:
+          visible: "أدخل رمز المرور.*"
+          timeout: 15000
+      - runFlow: ../subflows/type-passcode.yaml
+- extendedWaitUntil:
+    visible: "لا توجد بطاقات بعد"
+    timeout: 30000
+- takeScreenshot: 1-home
+# The tab labels are English until the wallet's text is translated (credflow-api#5448).
+- tapOn: "النشاط|Activity"
+- extendedWaitUntil:
+    visible: "الإشعارات"
+    timeout: 15000
+- takeScreenshot: 2-activity
+- tapOn: "الإعدادات|إعدادات|Settings"
+- extendedWaitUntil:
+    visible: "الأمان والخصوصية"
+    timeout: 15000
+- takeScreenshot: 3-settings
+- scrollUntilVisible:
+    element: "لغة"
+    direction: DOWN
+    centerElement: true
+- tapOn: "لغة"
+- tapOn: "English"
+# Back to the language list (#104), or Settings, the lock screen or Home.
+- extendedWaitUntil:
+    visible: "The app changes language.*|Your cards are locked.|No cards yet|Sharing history"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "The app changes language.*"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible: "Your cards are locked."
+    commands:
+      - tapOn: "Unlock"
+      - extendedWaitUntil:
+          visible: "Enter your passcode"
+          timeout: 15000
+      - runFlow: ../subflows/type-passcode.yaml
+- extendedWaitUntil:
+    visible: "No cards yet|Sharing history"
+    timeout: 30000
+- stopRecording
