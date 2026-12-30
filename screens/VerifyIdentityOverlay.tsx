@@ -19,7 +19,7 @@ export const VerifyIdentityOverlay: React.FC<
     useState<FaceFailureReason>('notVerified');
   const onFaceInvalid = (reason?: FaceFailureReason) => {
     setFailureReason(reason ?? 'notVerified');
-    props.onFaceInvalid();
+    props.onFaceInvalid(reason);
   };
 
   // The face verification page draws its own header.
@@ -75,7 +75,8 @@ export interface VerifyIdentityOverlayProps {
   isVerifyingIdentity: boolean;
   onCancel: () => void;
   onFaceValid: () => void;
-  onFaceInvalid: () => void;
+  /** The reason lets the share flows tell a camera problem from a face that failed. */
+  onFaceInvalid: (reason?: FaceFailureReason) => void;
   isInvalidIdentity: boolean;
   onNavigateHome: () => void;
   onRetryVerification: () => void;

@@ -1,7 +1,8 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   AccessibilityInfo,
   Animated,
+  AppState,
   Easing,
   StyleSheet,
   View,
@@ -35,17 +36,19 @@ export const QrScanFrame: React.FC<QrScanFrameProps> = ({
 }) => {
   const onBarcodeScanned = (event: BarcodeScanningResult) =>
     onQrFound(event.data);
+  const {isAppActive, cameraKey} = useAppForeground();
 
   return (
     <View style={{width: size, height: size}}>
       <View style={styles.cameraWindow}>
         {hasCameraPermission && (
           <CameraView
+            key={cameraKey}
             {...testIDProps('camera')}
             style={StyleSheet.absoluteFill}
             facing={CameraPosition.BACK}
-            active={isCameraActive}
-            enableTorch={isTorchOn && isCameraActive}
+            active={isCameraActive && isAppActive}
+            enableTorch={isTorchOn && isCameraActive && isAppActive}
             barcodeScannerSettings={{barcodeTypes: ['qr']}}
             onBarcodeScanned={isScanning ? onBarcodeScanned : undefined}
           />
@@ -59,6 +62,37 @@ export const QrScanFrame: React.FC<QrScanFrameProps> = ({
     </View>
   );
 };
+
+/**
+ * Whether the app is in front, and a key that changes each time it comes back. The camera stayed
+ * black after the app came back from the background (another app, Settings): it is switched off
+ * while away and mounted afresh on return, so it gets a new camera session.
+ */
+export function useAppForeground(): {isAppActive: boolean; cameraKey: number} {
+  const [isAppActive, setIsAppActive] = useState(
+    AppState.currentState === 'active' || AppState.currentState == null,
+  );
+  const [cameraKey, setCameraKey] = useState(0);
+  const wasAway = useRef(false);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        if (wasAway.current) {
+          wasAway.current = false;
+          setCameraKey(key => key + 1);
+        }
+        setIsAppActive(true);
+      } else if (state === 'background') {
+        wasAway.current = true;
+        setIsAppActive(false);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return {isAppActive, cameraKey};
+}
 
 /** Sweeps down and back across the frame; holds still when the phone asks for reduced motion. */
 const ScanLine: React.FC<{frameSize: number}> = ({frameSize}) => {

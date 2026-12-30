@@ -1,6 +1,8 @@
 fileignoreconfig:
+  - filename: android/app/proguard-rules.pro
+    checksum: ecfc793dbd44dc022c191ed342ae9a3cd6ced2ff088f5b4b23eda41ae7a3a8fc
   - filename: shared/VCMetadata.test.ts
-    checksum: 6c9b6d22d0d154d70b8b2ec810fe998f3bdab042ec42a7d757778762702380c5
+    checksum: cdab67e5a87e948d6e6d91ff025833c713e977f984a7b5bca75cf18d0e3acd56
   - filename: shared/snapKyc/compressFaceImage.test.ts
     checksum: 56db12806dd730f17aa67cccd37f892b3b8abd596348726b61f775f14b7ad308
   - filename: shared/passcodeStrength.test.ts
@@ -31,6 +33,10 @@ fileignoreconfig:
     checksum: cd64407bd8833fce4a8d29f761e43b05eee5f1e841c2508d3b7dae5e258f5327
   - filename: shared/mdoc/presentmentKeyCache.test.ts
     checksum: 4224643a00fd13b8667bf6a7794c5c2fcb5a48603fc281ed95c15e3a1c3c2106
+  - filename: components/ui/QrScanFrame.tsx
+    checksum: 0fe477fd786f040a63eb6d0b4e7d74daed9d5ef49ec93de6269661eb427661ab
+  - filename: components/FaceScanner/SnapKycFaceScanner.test.tsx
+    checksum: f94bd91c96b3161ef9ef07d68953631cf3911adbea54a6a713bd35e3d87cd2b1
   - filename: shared/startupUnlock.ts
     checksum: 7c0eb8174ce9330d186d31798104aa6d957ec642d710fa5298ca8f8671bcb72b
   - filename: shared/startupUnlock.test.ts
@@ -196,7 +202,7 @@ fileignoreconfig:
   - filename: components/BackupAndRestoreAllScreenBanner.tsx
     checksum: 2c98e7e83959c9dac4dd12da32f81483c3d334bd05e279637cf465475fbf54b8
   - filename: locales/en.json
-    checksum: 24b5efcf6f837329025338ccae1efd4b4ccbe6ab884388271712246c97091725
+    checksum: 4c175067c61dc3975c114826de7be481e210e290c5f43f969d1fbe2764c913b0
   - filename: locales/hin.json
     checksum: 324a632e242323b9a860f9b858b8a8ac65ddf4f5e469793f9842e25de09f774f
   - filename: locales/kan.json
@@ -208,7 +214,7 @@ fileignoreconfig:
   - filename: locales/spa.json
     checksum: a03c5fa839d761f7bf5bbf0ea9bbd48da57116430a99e1d22f0e7184435d468c
   - filename: locales/fil.json
-    checksum: 41182392d526108bfd1dceb19ee8f19adfa5af10a9d77f6ee94b5aceb0f72b1b
+    checksum: 4a0a1fa91586ede49e994c58849d4d07221436f1467fad7edb820b765eda7c90
   - filename: locales/hin.json
     checksum: a8225a5b29f16269a29b0cfd948c482cd555a3d682165bfd17982227af6b1d40
   - filename: locales/kan.json
@@ -304,7 +310,7 @@ fileignoreconfig:
   - filename: __mocks__/en.mock.json
     checksum: b34340a3f40c691f06698f7758b8c068a09ed7215098a0d11baed191c0972e04
   - filename: ios/Inji/Info.plist
-    checksum: 9237e54ac8bbc0a4ad4c5d82ffe5b1ae4ccadfce6745f59cee1260c469212701
+    checksum: 1d48305faf1d65e2b1a91662bc5f98fc7c480f35f876112008098faee14e30f5
   - filename: machines/backupAndRestore/backupRestore.ts
     checksum: 60a55a1d0ef6e79f7b9fa1e61ed31b933364afb429bff03cebbc56339c764499
   - filename: machines/backupAndRestore/backupRestore.typegen.ts
@@ -372,7 +378,7 @@ fileignoreconfig:
   - filename: injitest/src/test/java/iosTestCases/VerifyHistoryTest.java
     checksum: 8a00278af4c8744c713c57328991bbca438eb5d5d89b492a7f5234c47362f44b
   - filename: machines/store.ts
-    checksum: 0752ba3dfdd61c0e682e2051a58d26daf3ca6b23c8464ce2f67db16255f851b0
+    checksum: 78c102451c75d8a64fe4ff69c5f0048ebc2afec6c06df8d56ed1c564b7758aa2
   - filename: components/BannerNotificationContainer.tsx
     checksum: 9e5b4a61b87e86666f0bee550d410df2b8576dfe5ec374de0ab139a468a234f7
   - filename: injitest/src/test/java/iosTestCases/PinVcTest.java
@@ -438,11 +444,11 @@ fileignoreconfig:
   - filename: android/app/src/main/java/io/mosip/residentapp/InjiOpenId4VPModule.java
     checksum: 6b315164dca5de95c11e0dc8cbb480207b19c312b1c9135adc39ef74a1ff7e35
   - filename: screens/Scan/SendVPScreenController.ts
-    checksum: abd1c8afeab12df8b574e8a150d17d3b84787cb52e806cfdf0997df5cb247b15
+    checksum: c17256f474e19ff5bdbba129411201ae697c46532e02f6b895e46aba2e692be4
   - filename: screens/Scan/SendVPScreen.tsx
     checksum: de80cb9a932ed99e224438a8c373d117807101a39a440e97977654ef6935af6c
   - filename: machines/openID4VP/openID4VPMachine.typegen.ts
-    checksum: a87664e146d420fb3140a0f6579980aaf82041928b502f8b301b4ebff048351c
+    checksum: 470c775055f2d1071c8d3b6c00c34017efe0acbd29e50303a0c4a0432e0c481f
   - filename: ios/RNOpenID4VPModule.swift
     checksum: c62c80577be28a06e1aa27bf6a56c3787cd05c59b92f914e6e50b34e04a2b06f
   - filename: assets/InjiHomeLogoSmall.svg

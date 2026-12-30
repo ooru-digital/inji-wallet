@@ -34,6 +34,12 @@ export const openID4VPGuards = () => {
     isFaceVerificationRetryAttempt: (context: any) =>
       context.isFaceVerificationRetryAttempt,
 
+    // The camera or the face check itself couldn't start: not a face that failed, so it isn't
+    // logged as a failed verification and doesn't use up the retry.
+    isFaceCheckUnavailable: (_context: any, event: any) =>
+      event.reason === 'cameraUnavailable' ||
+      event.reason === 'checkUnavailable',
+
     isClientValidationRequred: (_, event) => event.data,
 
     hasNoMatchingVCs: (context: any) => {

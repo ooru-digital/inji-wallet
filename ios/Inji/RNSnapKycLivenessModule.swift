@@ -197,6 +197,9 @@ class RNSnapKycLivenessModule: NSObject, RCTBridgeModule {
         reject("E_CANCELLED", "Liveness session cancelled", nil)
       } catch BioChqLivenessError.cameraAccessDenied {
         reject("E_CAMERA_PERMISSION", "Camera permission not granted", nil)
+      } catch BioChqLivenessError.cameraUnavailable(let reason) {
+        // The camera couldn't be opened: said as such, not as a face that didn't match.
+        reject("E_CAMERA_UNAVAILABLE", reason, nil)
       } catch {
         reject("E_LAUNCH_FAILED", error.localizedDescription, error)
       }
