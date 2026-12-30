@@ -70,7 +70,8 @@ export function useScanScreen() {
     locationError.button = t('errors.locationDisabled.button');
   } else if (isLocationDenied) {
     locationError.message = t('errors.locationDenied.message');
-    locationError.button = t('errors.locationDenied.button');
+    // The button opens Settings, and Apple asks that it say so.
+    locationError.button = t('openSettings');
   }
   type ScanScreenNavigation = NavigationProp<MainBottomTabParamList>;
   const navigation = useNavigation<ScanScreenNavigation>();

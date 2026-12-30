@@ -256,8 +256,13 @@ export const VCItemActions = model => {
       },
     ),
 
+    // Always a real VCMetadata: a plain copy (as the Share Request screen once passed) has no
+    // getVcKey, and actions here call it.
     setVcMetadata: assign({
-      vcMetadata: (_, event) => event.vcMetadata,
+      vcMetadata: (_, event: any) =>
+        event.vcMetadata instanceof VCMetadata
+          ? event.vcMetadata
+          : VCMetadata.fromVcMetadataString(event.vcMetadata),
     }),
 
     setIssuerQrCode: assign({

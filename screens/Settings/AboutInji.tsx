@@ -13,14 +13,27 @@ import {CheckIcon, CopyIcon} from '../../components/revamp/Icons';
 import {ScaledText} from '../../components/revamp/ScaledText';
 import {fonts, radii} from '../../components/revamp/tokens';
 import {useRevampTheme} from '../../components/revamp/useRevampTheme';
+import {SettingsRow, settingsIcons} from '../../components/revamp/SettingsList';
 import testIDProps from '../../shared/commonUtil';
+import {isIOS} from '../../shared/constants';
 import CredIssuerMark from '../../assets/CredIssuerMark.svg';
+import {openPrivacyPolicyOnIOS, PrivacyPolicyPage} from './PrivacyPolicy';
 
 export const AboutInji: React.FC<AboutInjiProps> = ({appId, renderTrigger}) => {
   const {t} = useTranslation('AboutInji');
   const {c} = useRevampTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Android only: iOS opens the policy in Safari View Controller instead.
+  const [isPrivacyPolicyOpen, setIsPrivacyPolicyOpen] = useState(false);
+
+  const openPrivacyPolicy = () => {
+    if (isIOS()) {
+      openPrivacyPolicyOnIOS();
+    } else {
+      setIsPrivacyPolicyOpen(true);
+    }
+  };
 
   const copyAppId = () => {
     Clipboard.setString(appId ?? '');
@@ -85,9 +98,21 @@ export const AboutInji: React.FC<AboutInjiProps> = ({appId, renderTrigger}) => {
                   </ScaledText>
                 </Pressable>
               </View>
+              <SettingsRow
+                testID="privacyPolicy"
+                icon={settingsIcons.document}
+                label={t('SettingScreen:privacyPolicy')}
+                onPress={openPrivacyPolicy}
+              />
             </ChoiceList>
           </ScrollView>
         </Page>
+        {/* Inside the About page's modal so it opens over it. */}
+        <PrivacyPolicyPage
+          isVisible={isPrivacyPolicyOpen}
+          title={t('SettingScreen:privacyPolicy')}
+          onDismiss={() => setIsPrivacyPolicyOpen(false)}
+        />
       </PageModal>
     </React.Fragment>
   );

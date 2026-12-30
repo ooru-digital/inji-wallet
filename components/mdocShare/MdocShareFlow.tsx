@@ -1,5 +1,6 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import {Modal, StatusBar, StyleSheet, View} from 'react-native';
+import {activateKeepAwakeAsync, deactivateKeepAwake} from 'expo-keep-awake';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Theme} from '../ui/styleUtils';
 import type {
@@ -29,6 +30,19 @@ const NAVY_STEPS: MdocShareStep[] = [
 ];
 
 /**
+ * Steps where the share is still going. The screen stays on through them: locking it drops the
+ * Bluetooth connection to the verifier, and the share has to start over.
+ */
+const KEEP_AWAKE_STEPS: MdocShareStep[] = [
+  'loading',
+  'showQr',
+  'connecting',
+  'consent',
+  'sending',
+];
+const KEEP_AWAKE_TAG = 'mdoc-share';
+
+/**
  * One full-screen Modal for the whole mDoc proximity share. Steps swap inside it rather than
  * stacking separate Modals, so moving between them never flashes the screen underneath.
  */
@@ -36,6 +50,17 @@ export const MdocShareFlow: React.FC<MdocShareFlowProps> = props => {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 16);
   const isNavy = NAVY_STEPS.includes(props.step);
+  const keepAwake = props.visible && KEEP_AWAKE_STEPS.includes(props.step);
+
+  useEffect(() => {
+    if (!keepAwake) {
+      return;
+    }
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    };
+  }, [keepAwake]);
 
   function handleHardwareBack() {
     switch (props.step) {
