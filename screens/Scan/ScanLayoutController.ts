@@ -100,7 +100,8 @@ export function useScanLayout() {
     locationError.button = t('errors.locationDisabled.button');
   } else if (isLocationDenied) {
     locationError.message = t('errors.locationDenied.message');
-    locationError.button = t('errors.locationDenied.button');
+    // The button opens Settings, and Apple asks that it say so.
+    locationError.button = t('openSettings');
   }
   const DISMISS = () => scanService.send(ScanEvents.DISMISS());
   const CANCEL = () => scanService.send(ScanEvents.CANCEL());

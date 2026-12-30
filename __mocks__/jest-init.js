@@ -21,6 +21,11 @@ jest.mock('react-native-securerandom');
 
 jest.mock('expo-local-authentication', () => mockLocalAuthentication);
 
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn().mockResolvedValue(undefined),
+  deactivateKeepAwake: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock('react-native-rsa-native', () =>
   require('react-native-rsa-native.mock'),
 );

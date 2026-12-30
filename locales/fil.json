@@ -398,7 +398,6 @@
     "helpAndSupport": "Tulong at suporta",
     "helpAndSupportBody": "Malapit nang idagdag dito ang impormasyon tungkol sa tulong at suporta.",
     "privacyPolicy": "Patakaran sa privacy",
-    "privacyPolicyBody": "Malapit nang idagdag dito ang patakaran sa privacy.",
     "pinChanged": "Napalitan ang PIN",
     "pinChangedMessage": "Gamitin ang iyong bagong PIN sa susunod na pag-unlock mo ng wallet.",
     "done": "Tapos na",
@@ -1052,7 +1051,6 @@
     "bluetoothStateIos": "Naka-OFF ang Bluetooth, paki-ON ito mula sa control center",
     "bluetoothStateAndroid": "Naka-OFF ang Bluetooth, paki-ON ito mula sa control center",
     "enableBluetoothMessage": "Mangyaring paganahin ang mga pahintulot ng bluetooth upang suportahan ang lokal na pagbabahagi",
-    "enableBluetoothButtonText": "Payagan ang mga pahintulot ng bluetooth",
     "scanningGuide": "Panatilihin ang telepono at i-scan ang QR code upang ibahagi ang iyong card.",
     "invalidQR": "Mangyaring mag-scan ng wastong QR",
     "unknownVerifier": "Hindi kilalang verifier",
@@ -1062,12 +1060,10 @@
         "button": "Buksan ang location services"
       },
       "locationDenied": {
-        "message": "Kinakailangan ang pahintulot sa lokasyon ng iyong mobile para maaaring makapag-scan",
-        "button": "Payagan ng pahintulot sa lokasyon"
+        "message": "Kinakailangan ang pahintulot sa lokasyon ng iyong mobile para maaaring makapag-scan"
       },
       "nearbyDevicesPermissionDenied": {
-        "message": "Kinakailangan ang pahintulot ng Mga Kalapit na Device upang makapagbahagi ng card",
-        "button": "Pahintulutan"
+        "message": "Kinakailangan ang pahintulot ng Mga Kalapit na Device upang makapagbahagi ng card"
       },
       "storageLimitReached": {
         "title": "Hindi sapat na Appdata",
@@ -1461,8 +1457,7 @@
     "camera": {
       "errors": {
         "missingPermission": "Ginagamit ng app na ito ang camera upang i-scan ang QR code ng isa pang device."
-      },
-      "allowAccess": "Payagan ang access sa camera"
+      }
     },
     "ignore": "Huwag pansinin",
     "errors": {

@@ -43,8 +43,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 /** Rows for features that are designed but not built yet; switch on when they are. */
 const SHOW_CONNECTED_VERIFIERS = false;
 const SHOW_APPEARANCE = false;
-/** Help and Privacy show placeholder text until their real content exists. */
-const SHOW_HELP_AND_PRIVACY = false;
+/** Help shows placeholder text until its real content exists. */
+const SHOW_HELP = false;
 
 export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
   const {t, i18n} = useTranslation('SettingScreen');
@@ -71,9 +71,9 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
     }
   };
 
-  const [page, setPage] = useState<
-    'changePin' | 'autoLock' | 'help' | 'privacy' | null
-  >(null);
+  const [page, setPage] = useState<'changePin' | 'autoLock' | 'help' | null>(
+    null,
+  );
   const [autoLockMinutes, setAutoLockMinutes] = useAutoLockSetting();
   const [showPinChanged, setShowPinChanged] = useState(false);
   // Whether the PIN page was opened to set a first PIN rather than change one.
@@ -266,20 +266,12 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
           </SettingsSection>
 
           <SettingsSection title={t('support')}>
-            {SHOW_HELP_AND_PRIVACY && (
+            {SHOW_HELP && (
               <SettingsRow
                 testID="helpAndSupport"
                 icon={settingsIcons.tour}
                 label={t('helpAndSupport')}
                 onPress={() => setPage('help')}
-              />
-            )}
-            {SHOW_HELP_AND_PRIVACY && (
-              <SettingsRow
-                testID="privacyPolicy"
-                icon={settingsIcons.document}
-                label={t('privacyPolicy')}
-                onPress={() => setPage('privacy')}
               />
             )}
             <AboutInji
@@ -393,13 +385,6 @@ export const SettingScreen: React.FC<SettingProps & RootRouteProps> = props => {
         isVisible={page === 'help'}
         title={t('helpAndSupport')}
         body={t('helpAndSupportBody')}
-        onDismiss={() => setPage(null)}
-      />
-      <InfoPage
-        testID="privacyPolicyPage"
-        isVisible={page === 'privacy'}
-        title={t('privacyPolicy')}
-        body={t('privacyPolicyBody')}
         onDismiss={() => setPage(null)}
       />
     </React.Fragment>

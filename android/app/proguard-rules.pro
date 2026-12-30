@@ -43,6 +43,10 @@
 -keep class io.setl.** { *; }
 -keep class jakarta.json.** { *; }
 -keep class org.glassfish.json.** { *; }
+# Android has org.json built in and always loads its own copy, not the one vcverifier, the
+# renderer and pixelpass bundle. Renamed calls (has -> m) then crashed the app at launch with
+# NoSuchMethodError.
+-keep class org.json.** { *; }
 # Ed25519 signatures: lazysodium calls libsodium through JNA, which maps classes by reflection;
 # the i2p EdDSA classes are registered as a security provider.
 -keep class com.goterl.** { *; }
