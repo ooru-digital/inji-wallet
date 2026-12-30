@@ -448,7 +448,7 @@ export const SendVPScreen: React.FC<ScanLayoutProps> = props => {
                             <VPShareCredentialCard
                               key={`${vcKey}-${inputDescriptorId}`}
                               testID={`shareRequestCard-${vcKey}`}
-                              vcMetadata={vcData.vcMetadata}
+                              vcMetadata={controller.currentVcMetadata(vcData)}
                               selected={
                                 !!controller.inputDescriptorIdToSelectedVcKeys[
                                   inputDescriptorId

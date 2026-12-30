@@ -225,7 +225,7 @@ export const ScanScreen: React.FC = () => {
       'enableBluetoothMessage',
       t('enableBluetoothMessage'),
       'enableBluetoothButton',
-      t('enableBluetoothButtonText'),
+      t('openSettings'),
       openSettings,
     );
   }
@@ -235,7 +235,7 @@ export const ScanScreen: React.FC = () => {
       'allowNearbyDevicesPermissionMessage',
       t('errors.nearbyDevicesPermissionDenied.message'),
       'allowNearbyDevicesPermissionButton',
-      t('errors.nearbyDevicesPermissionDenied.button'),
+      t('openSettings'),
       openSettings,
     );
   }
